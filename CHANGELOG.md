@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v1.0 (2026-12-27)
+
+The original's experience, complete but for the campaigns and the editors:
 
 - **Race treasures**: each character has a fortune, a twelfth of its skill levels, to spend on its race's treasures in the new Trésors tab. It takes the ones it chose into each of its games.
 - **Two players on one computer**: the original's split screen, the first player with the keyboard (the numeric pad moves a cursor), the second one with the mouse. The Multijoueur tab sets it up, or an online game.
