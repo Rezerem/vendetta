@@ -196,6 +196,8 @@
                     gap: 6px; margin: 6px 0; }
   #character .row span:nth-child(3) { text-align: center; }
   #about .window p { line-height: 1.45; margin: 8px 0; }
+  #character-skills label { display: flex; gap: 5px; align-items: center; }
+  #character-skills label input { flex: none; margin: 0; width: auto; }
   /* the reports of the games, as the original's page in the browser */
   #reports { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; background: #fff; color: #000; }
   #reports .buttons { flex: none; display: flex; gap: 8px; justify-content: flex-end; margin: 0; padding: 6px 10px; background: #f0f0f0; border-bottom: 1px solid #a0a0a0; }
@@ -1341,7 +1343,7 @@
           <div class="page look"><canvas id="character-look" width="24" height="32"></canvas>
             <button type="button" class="push" data-do="edit">Personnaliser</button>
             <button type="button" class="push" data-do="delete">Supprimer</button></div></div>
-        <div><div class="tabs" id="skill-tabs"><button type="button" role="tab" data-tab="skills">Compétences</button><button type="button" role="tab" data-tab="bestiary">Bestiaire</button></div>
+        <div><div class="tabs" id="skill-tabs"><button type="button" role="tab" data-tab="skills">Compétences</button><button type="button" role="tab" data-tab="bestiary">Bestiaire</button><button type="button" role="tab" data-tab="treasures">Trésors</button></div>
           <div class="text" id="character-skills"></div></div></div>
      </div>
     </div>
@@ -2987,7 +2989,8 @@
     const raceName = (r, female) => (r.name[language] ?? r.name.FR)[female ? 1 : 0];
     const chosenCharacter = () => characters.find((c) => c.name === chosen);
     // a character as in `characters=` (none: empty), with what it kept from its earlier games
-    const characterText = (c, progress) => (c ? c.race + ":" + (c.female ? "f" : "m") + ":" + c.look.join(",") + (progress && c.progress ? ":" + c.progress : "") : "");
+    // and the treasures it chose (`treasures`: ranks from 1; none kept: the free ones)
+    const characterText = (c, progress) => (c ? c.race + ":" + (c.female ? "f" : "m") + ":" + c.look.join(",") + (progress && (c.progress || c.treasures) ? ":" + (c.progress || "") : "") + (progress && c.treasures ? ":" + c.treasures.join(",") : "") : "");
     // the race of a character so written, in the language (none: empty)
     const raceOfText = (text) => {
       const [race, sex] = text.split(":");
@@ -3201,7 +3204,7 @@
       const error = !name ? "Entrez un nom." : taken ? "Un autre personnage possède déjà ce nom." : "";
       $("character-error").textContent = t(error);
       if (error) return;
-      const made = { name, race: race().index, female: draft.female, look: files(), progress: editing?.progress, team: editing?.team };
+      const made = { name, race: race().index, female: draft.female, look: files(), progress: editing?.progress, team: editing?.team, treasures: editing?.race === race().index ? editing.treasures : undefined };
       if (editing) {
         characters[characters.indexOf(editing)] = made;
         renamedCharacter(editing.name, name);
@@ -3345,6 +3348,8 @@
       const name = maker.elements.name.value.trim();
       if (!races || nameError(name)) return;
       maker.elements.name.value = "";
+      // (as the original, on the treasures)
+      skillTab = "treasures";
       choose(addCharacter(name, races.races[making], maker.elements.sex.value === "f"));
       openSide("load");
     });
@@ -3454,10 +3459,44 @@
     const COEFS = { b: [20, 20, 20, 20, 400, 250], s: 20, r: 15, v: 20, o: 20 };
     const levelsOf = (progress, group) => (progress[group] ?? []).map((xp, i) => Math.floor((Math.sqrt(1 + (8 * xp) / (COEFS[group][i] ?? COEFS[group])) - 1) / 2 + 1e-9));
     let skillTab = "skills";
+    // The race's treasures, those the character takes along ticked, as its fortune allows
+    // (`Perso::fortune`, `World::load_talents`).
+    const showTreasures = (c, p) => {
+      const all = races?.races.find((r) => r.index === c.race)?.treasures ?? [];
+      const [total, left, lacking] = menu?.fortune[language] ?? menu?.fortune.FR ?? [];
+      const fortune = Math.floor(["s", "r", "v", "o"].flatMap((g) => levelsOf(p, g)).reduce((a, n) => a + n, 0) / 12);
+      const chosen = new Set(c.treasures ?? all.flatMap((o, i) => (o.price ? [] : [i + 1])));
+      const rest = () => fortune - all.reduce((a, o, i) => a + (chosen.has(i + 1) ? o.price : 0), 0);
+      const colon = language === "FR" ? " : " : ": ";
+      const remains = make("div", { textContent: left + colon + rest() });
+      const box = $("character-skills");
+      box.replaceChildren(
+        make("div", { textContent: total + colon + fortune }),
+        remains,
+        make("br"),
+        ...all.map((o, i) => {
+          const [name, description] = o.text[language] ?? o.text.FR;
+          const tick = make("input", { type: "checkbox", checked: chosen.has(i + 1) });
+          tick.addEventListener("change", () => {
+            if (tick.checked && o.price > rest()) {
+              tick.checked = false;
+              return alert(lacking + " " + name);
+            }
+            if (tick.checked) chosen.add(i + 1);
+            else chosen.delete(i + 1);
+            c.treasures = [...chosen].sort((a, b) => a - b);
+            saveCharacters();
+            remains.textContent = left + colon + rest();
+          });
+          return make("label", { title: description }, tick, make("span", { textContent: o.price ? `${name} (${o.price})` : name }));
+        }),
+      );
+    };
     const showSkills = () => {
       const c = chosenCharacter();
       const p = parseProgress(c?.progress);
       for (const b of $("skill-tabs").children) b.setAttribute("aria-selected", b.dataset.tab === skillTab);
+      if (c && skillTab === "treasures") return showTreasures(c, p);
       let lines = [];
       if (c && skillTab === "skills") {
         const all = [["s", "special"], ["r", "resources"], ["v", "services"], ["o", "objects"]].flatMap(([group, list]) => levelsOf(p, group).map((n, i) => [names(list)[i] ?? "?", n]));

@@ -173,6 +173,8 @@ pub struct CharacterSetup {
     pub look: Vec<String>,
     /// What it kept from its earlier games, if anything.
     pub progress: Option<crate::stats::Progress>,
+    /// The treasures it takes along, as ranks in its race's `objects` (None: the free ones).
+    pub treasures: Option<Vec<usize>>,
 }
 
 impl CharacterSetup {
@@ -333,6 +335,7 @@ impl World {
         // has drawn one, below).
         let mut looks = Vec::new();
         let mut progressed = Vec::new();
+        let mut treasures = Vec::new();
         for (k, &fief) in setup.players.iter().enumerate() {
             let mut free = world.persos.iter().position(|p| p.fief == fief && !p.player);
             if scenario {
@@ -358,6 +361,9 @@ impl World {
                     looks.push((i, look));
                     if let Some(progress) = &c.progress {
                         progressed.push((i, progress));
+                    }
+                    if let Some(chosen) = &c.treasures {
+                        treasures.push((i, chosen.as_slice()));
                     }
                 }
                 world.player.get_or_insert(i);
@@ -411,21 +417,22 @@ impl World {
         for (i, look) in looks {
             world.persos[i].look = look;
         }
-        // The race's free talents (`Changer_Race_Personnage_Equipement` for the NPCs; the player
-        // gets the same ones as its preselected talents, `Charger_Sauvegarde_Tresor`).
+        // the characters' XP from their earlier games (`Charger_Sauvegarde_Perso`)
+        for (i, progress) in progressed {
+            world.persos[i].set_progress(rules, progress);
+        }
+        // The race's free talents (`Changer_Race_Personnage_Equipement`) for the NPCs, and the
+        // treasures the players chose (`Charger_Sauvegarde_Tresor`).
         for i in 0..world.persos.len() {
             if world.persos[i].player {
-                world.load_talents(rules, i);
+                let chosen = treasures.iter().find(|t| t.0 == i).map(|t| t.1);
+                world.load_talents(rules, i, chosen);
             } else {
                 world.give_talents(rules, i);
             }
         }
         for p in &mut world.persos {
             p.update_bonus(rules);
-        }
-        // the characters' XP from their earlier games (`Charger_Sauvegarde_Perso`)
-        for (i, progress) in progressed {
-            world.persos[i].set_progress(rules, progress);
         }
         for f in 0..world.fiefs.len() {
             world.markets_refresh(f);

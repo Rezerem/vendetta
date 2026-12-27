@@ -414,6 +414,13 @@ impl Perso {
         v
     }
 
+    /// `Defnir_Score_Tresor`: what the character can spend on its race's treasures, a twelfth
+    /// of its skill levels.
+    pub fn fortune(&self) -> i64 {
+        let skills = self.special.iter().chain(&self.resource_skills).chain(&self.services).chain(&self.objects);
+        skills.map(|s| s.xp.level).sum::<i64>() / 12
+    }
+
     pub fn money(&self) -> f64 {
         self.money
     }

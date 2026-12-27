@@ -2,7 +2,8 @@
 //! races [assets] > dist/races.json` (build-web.sh). For each race: its index in the rules, the
 //! sexes it allows, whether its look is a whole sheet, its portrait, and its look's files for
 //! each sex (keys as `Files` lists them, one list per category); its name (male and female)
-//! and description in each language of `Langues.ini`, by suffix. Also the random names, male
+//! and description in each language of `Langues.ini`, by suffix; its treasures' prices, names
+//! and descriptions (`treasures`, by the same languages). Also the random names, male
 //! and female, what the setup screen's lists offer (`menu`, see [`menu`]), and what the window
 //! about the races tells of each (`info`, see [`race_info`]).
 
@@ -51,7 +52,8 @@ fn caption(s: &str) -> String {
 /// - `maps`: each folder of `Cartes/`, its number of castles, preview and description;
 /// - `scenarios` and `campaigns`: by language folder, their files and descriptions;
 /// - `captions`: by language, the original's captions from their French;
-/// - `report`: by language, the texts of the report of a game (spec/02-world.md §6.5).
+/// - `report`: by language, the texts of the report of a game (spec/02-world.md §6.5);
+/// - `fortune`: by language, the texts about the treasures (total, left, lacking).
 fn menu(files: &Files, folders: &[Language], langs: &[(String, Rules)]) -> String {
     let ini = |path: &str| files.text(path).map(Ini::parse);
     let setup = ini("Donnees/Partie.ini").expect("Partie.ini");
@@ -178,8 +180,13 @@ fn menu(files: &Files, folders: &[Language], langs: &[(String, Rules)]) -> Strin
         )
     });
 
+    let fortune = by_suffix(langs.iter().map(|(s, _)| (s, s)), |suffix| {
+        let globals = ini(&format!("Donnees/{}/Parametres_Globales.ini", folder_of(suffix)));
+        list(["EtiquetteFortuneTotale", "EtiquetteFortuneRestante", "MessageFortuneManquante"], |key| quote(&globals.as_ref().and_then(|f| f.get("Parametres_Globales", key)).map(caption).unwrap_or_default()))
+    });
+
     format!(
-        "{{\"report\":{report},\"lists\":{lists},\"sizes\":{sizes},\"abundances\":{abundances},\"resurrections\":{resurrections},\"speeds\":{speeds},\
+        "{{\"report\":{report},\"fortune\":{fortune},\"lists\":{lists},\"sizes\":{sizes},\"abundances\":{abundances},\"resurrections\":{resurrections},\"speeds\":{speeds},\
          \"difficulties\":{difficulties},\"objects\":{objects},\"maps\":{maps},\"scenarios\":{scenarios},\"campaigns\":{campaigns},\"captions\":{captions}}}"
     )
 }
@@ -310,9 +317,13 @@ fn main() {
         let by_lang = |f: &dyn Fn(&Rules) -> String| list(&langs, |(suffix, rules)| format!("{}:{}", quote(suffix), f(rules)));
         let names = by_lang(&|rules| list(&rules.races[i].name, |n| quote(n))).replacen('[', "{", 1);
         let descriptions = by_lang(&|rules| quote(&rules.races[i].description)).replacen('[', "{", 1);
+        let treasures = list(&r.objects, |&o| {
+            let named = by_suffix(langs.iter().map(|(s, rules)| (s, &rules.objects[o])), |o| list([&o.name, &o.description], |s| quote(s)));
+            format!("{{\"price\":{},\"text\":{named}}}", rules.objects[o].talent_price.max(0))
+        });
         let looks = list(&r.look_files, |lists| list(lists.iter().filter(|l| !l.is_empty()), |l| list(l, |f| quote(f))));
         format!(
-            "{{\"index\":{i},\"female\":{},\"male\":{},\"sheet\":{},\"portrait\":{},\"name\":{}}},\"description\":{}}},\"looks\":{looks}}}",
+            "{{\"index\":{i},\"female\":{},\"male\":{},\"sheet\":{},\"portrait\":{},\"name\":{}}},\"description\":{}}},\"treasures\":{treasures},\"looks\":{looks}}}",
             !r.no_female,
             !r.no_male,
             r.whole_sheet,

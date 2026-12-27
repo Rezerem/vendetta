@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Race treasures**: each character has a fortune, a twelfth of its skill levels, to spend on its race's treasures in the new Trésors tab. It takes the ones it chose into each of its games.
+
 ## v0.2 (2026-12-27)
 
 More of the original's menus:

@@ -22,7 +22,7 @@ fn load() -> Option<(Files, Rules)> {
 /// A character of `race` and sex, with the last file of each of its lists.
 fn character(rules: &Rules, race: usize, female: bool) -> CharacterSetup {
     let look = rules.races[race].look_files[female as usize].iter().filter(|l| !l.is_empty()).map(|l| l.last().unwrap().clone()).collect();
-    CharacterSetup { race, female, look, progress: None }
+    CharacterSetup { race, female, look, progress: None, treasures: None }
 }
 
 fn player(rules: &Rules, files: &Files, characters: Vec<Option<CharacterSetup>>) -> sim::perso::Perso {
@@ -91,6 +91,46 @@ fn keeps_its_progress() {
     assert_eq!(levels(&p), levels(&trained));
     assert_eq!(p.bars[0], p.bonus_max[0] as f64);
     assert_eq!(p.bestiary[2], 7);
+}
+
+/// The treasures a character takes along: the free ones unless it chose, and no more than its
+/// fortune pays; whatever they are, the game goes on with them.
+#[test]
+fn takes_its_treasures() {
+    use sim::stats::Progress;
+    let Some((files, rules)) = load() else { return };
+    let price = |o: usize| rules.objects[o].talent_price;
+    let owned = |p: &sim::perso::Perso, o: usize| p.inventory.iter().chain(&p.equipped).flatten().any(|it| it.object == o);
+    for race in (0..rules.races.len()).filter(|&r| rules.races[r].playable) {
+        let objects = &rules.races[race].objects;
+        let mut c = character(&rules, race, rules.races[race].no_male);
+        // new: no fortune
+        c.treasures = Some((0..objects.len()).collect());
+        let p = player(&rules, &files, vec![Some(c.clone())]);
+        assert_eq!(p.fortune(), 0);
+        assert!(objects.iter().all(|&o| price(o) <= 0 || !owned(&p, o)), "race {race}");
+        // each one alone, then all of them, with the fortune for it
+        if !rules.races[race].experience {
+            continue;
+        }
+        c.progress = Some(Progress { resources: vec![1e6; rules.resources.len()], ..Default::default() });
+        for chosen in (0..objects.len()).map(|k| vec![k]).chain([(0..objects.len()).collect()]) {
+            c.treasures = Some(chosen.clone());
+            let setup = WorldSetup { seed: 3, characters: vec![Some(c.clone())], ..Default::default() };
+            let mut w = World::create(&rules, &files, &setup).unwrap();
+            let p = &w.persos[w.player.unwrap()];
+            assert!(p.fortune() > 500);
+            if let [k] = chosen[..] {
+                // (those used at once are gone, or worn)
+                let o = objects[k];
+                assert!(owned(p, o) || rules.objects[o].auto_use, "race {race}: {}", rules.objects[o].name);
+                assert!(objects.iter().all(|&other| other == o || !owned(p, other)), "race {race}");
+            }
+            for _ in 0..30 {
+                w.step(&rules, &[]);
+            }
+        }
+    }
 }
 
 /// The text of a progress: short, and only numbers.

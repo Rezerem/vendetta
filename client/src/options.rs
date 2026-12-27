@@ -109,7 +109,9 @@ pub struct Options {
     /// `characters=…`: the human players' characters, in the order of `players`, each
     /// percent-encoded `race:f|m:file,file…` (the race from 0, in `Parametres_Races.ini`'s
     /// order; the look's files as `Files` lists them), then optionally `:` and what it kept
-    /// from its earlier games (`sim::stats::Progress::text`); an empty one for none.
+    /// from its earlier games (`sim::stats::Progress::text`), then `:` and the treasures it
+    /// chose (`1,4`: ranks in its race's from 1, as the original's `Tresor1`); an empty one
+    /// for none.
     pub characters: Vec<Option<sim::world::CharacterSetup>>,
     /// `stats=saved`: in network play, the characters come with what they kept from their
     /// earlier games; otherwise they start like new ones (what they earn is still theirs, see
@@ -342,7 +344,7 @@ fn clamp_size(v: usize) -> usize {
 
 /// A character of `characters=`, None when it is not one.
 fn character(s: &str) -> Option<sim::world::CharacterSetup> {
-    let mut parts = s.splitn(4, ':');
+    let mut parts = s.splitn(5, ':');
     let race = parts.next()?.parse().ok()?;
     let female = match parts.next()? {
         "f" => true,
@@ -350,8 +352,9 @@ fn character(s: &str) -> Option<sim::world::CharacterSetup> {
         _ => return None,
     };
     let look = parts.next()?.split(',').filter(|f| !f.is_empty()).map(str::to_owned).collect();
-    let progress = parts.next().and_then(sim::stats::Progress::parse);
-    Some(sim::world::CharacterSetup { race, female, look, progress })
+    let progress = parts.next().filter(|p| !p.is_empty()).and_then(sim::stats::Progress::parse);
+    let treasures = parts.next().map(|t| t.split(',').filter_map(|k| k.parse::<usize>().ok()?.checked_sub(1)).collect());
+    Some(sim::world::CharacterSetup { race, female, look, progress, treasures })
 }
 
 /// Undoes `encodeURIComponent` (`%XX` bytes, UTF-8).
@@ -377,6 +380,17 @@ fn percent_decode(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn characters_with_treasures() {
+        let c = character("6:f:a.png,b.png:r=1,2:1,4").unwrap();
+        assert_eq!((c.race, c.female, c.look.len()), (6, true, 2));
+        assert_eq!(c.progress.map(|p| p.resources), Some(vec![1.0, 2.0]));
+        assert_eq!(c.treasures, Some(vec![0, 3]));
+        let none = character("6:m:a.png::").unwrap();
+        assert_eq!((none.progress, none.treasures), (None, Some(vec![])));
+        assert_eq!(character("6:m:a.png:r=1").unwrap().treasures, None);
+    }
 
     #[test]
     fn older_games_keep_their_key() {
