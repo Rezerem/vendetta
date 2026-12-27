@@ -8,6 +8,7 @@ pub mod economy;
 pub mod event;
 pub mod fief;
 pub mod items;
+pub mod menu;
 pub mod landscape;
 pub mod modes;
 pub mod files;

@@ -11,6 +11,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 /// The font for the characters the interface's font lacks (Chinese, Japanese: see `set_fallback`).
 static FALLBACK: Mutex<Option<fontdue::Font>> = Mutex::new(None);
+/// The fonts for what that one lacks too (the menus, which name every language).
+static OTHERS: Mutex<Vec<fontdue::Font>> = Mutex::new(Vec::new());
 /// Counts the changes of `FALLBACK`, after which the glyphs are rasterised again.
 static FALLBACK_CHANGES: AtomicU32 = AtomicU32::new(0);
 
@@ -25,6 +27,13 @@ pub fn set_fallback(bytes: Option<&[u8]>) {
         }
     });
     *FALLBACK.lock().unwrap() = font;
+    FALLBACK_CHANGES.fetch_add(1, Ordering::Relaxed);
+}
+
+/// Sets the fonts for what the others lack; one that does not load is left out.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn set_others(fonts: &[Vec<u8>]) {
+    *OTHERS.lock().unwrap() = fonts.iter().filter_map(|b| fontdue::Font::from_bytes(b.as_slice(), fontdue::FontSettings::default()).ok()).collect();
     FALLBACK_CHANGES.fetch_add(1, Ordering::Relaxed);
 }
 
@@ -101,10 +110,9 @@ impl TextRenderer {
 
     fn rasterise(&self, c: char) -> Glyph {
         let fallback = FALLBACK.lock().unwrap();
-        let font = match &*fallback {
-            Some(fallback) if self.font.lookup_glyph_index(c) == 0 => fallback,
-            _ => &self.font,
-        };
+        let others = OTHERS.lock().unwrap();
+        let has = |f: &&fontdue::Font| f.lookup_glyph_index(c) != 0;
+        let font = std::iter::once(&self.font).chain(&*fallback).chain(&*others).find(has).or(fallback.as_ref()).unwrap_or(&self.font);
         let (m, alpha) = font.rasterize(c, self.px * self.scale.get());
         let texture = (m.width > 0 && m.height > 0).then(|| {
             let (w, h) = (m.width as u16, m.height as u16);

@@ -5,10 +5,10 @@
 //! Then what "Résumé" counts (`summary`).
 
 use super::{by_suffix, caption, list, quote};
-use sim::files::Files;
-use sim::ini::{Ini, vb_val};
-use sim::params::{Kind, Params, Record};
-use sim::rules::{Language, Rules};
+use crate::files::Files;
+use crate::ini::{Ini, vb_val};
+use crate::params::{Kind, Params, Record};
+use crate::rules::{Language, Rules};
 
 struct Page<'a> {
     rules: &'a Rules,

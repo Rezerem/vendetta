@@ -44,9 +44,124 @@ unsafe extern "C" {
     fn vendetta_speed(speed: u32, network: bool);
 }
 
+/// What the browser's page keeps for the game, natively: how the menus started it, and the
+/// menu open during it.
 #[cfg(not(target_arch = "wasm32"))]
-fn file(key: &str) -> String {
-    format!("vendetta-{key}.dat")
+struct Session {
+    /// The game's options; none from the menus: the program's arguments.
+    options: Option<String>,
+    menu: Menu,
+    asked: std::collections::VecDeque<MenuCommand>,
+    /// The game's speed, and whether it cannot change (network play).
+    speed: (i64, bool),
+    closing: bool,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone, Copy, PartialEq)]
+enum Menu {
+    Closed,
+    /// Not drawn yet.
+    Opening,
+    Open,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+static SESSION: std::sync::Mutex<Session> =
+    std::sync::Mutex::new(Session { options: None, menu: Menu::Closed, asked: std::collections::VecDeque::new(), speed: (10, false), closing: false });
+
+#[cfg(not(target_arch = "wasm32"))]
+fn session<T>(f: impl FnOnce(&mut Session) -> T) -> T {
+    f(&mut SESSION.lock().unwrap())
+}
+
+/// The options of the next game, from the menus.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn set_options(options: String) {
+    session(|s| s.options = Some(options));
+}
+
+/// Whether the in-game menu is to be drawn, and for the first time since it opened.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn menu_frame() -> Option<bool> {
+    session(|s| {
+        let was = s.menu;
+        if was == Menu::Opening {
+            s.menu = Menu::Open;
+        }
+        (was != Menu::Closed).then_some(was == Menu::Opening)
+    })
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn close_menu() {
+    session(|s| s.menu = Menu::Closed);
+    crate::controls::block(false);
+    macroquad::input::show_mouse(false);
+}
+
+/// What the in-game menu asks of the game.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn ask(command: MenuCommand) {
+    session(|s| s.asked.push_back(command));
+}
+
+/// The game's speed, and whether it cannot change.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn speed() -> (i64, bool) {
+    session(|s| s.speed)
+}
+
+/// The player closes the window: the game saves and ends, and the program after it.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn close() {
+    session(|s| {
+        s.closing = true;
+        s.asked.push_back(MenuCommand::Quit);
+    });
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn closing() -> bool {
+    session(|s| s.closing)
+}
+
+/// Deletes what is kept under a key.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn remove(key: &str) {
+    if let Err(e) = std::fs::remove_file(file(key))
+        && e.kind() != std::io::ErrorKind::NotFound
+    {
+        eprintln!("deleting {}: {e}", file(key).display());
+    }
+}
+
+/// The player's own folder for the game: `%APPDATA%\Vendetta`, or `~/.local/share/vendetta`
+/// (`VENDETTA_DATA` for another one).
+#[cfg(not(target_arch = "wasm32"))]
+fn folder() -> std::path::PathBuf {
+    use std::path::PathBuf;
+    let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
+    let user = || match cfg!(windows) {
+        true => var("APPDATA").map(|d| d.join("Vendetta")),
+        false => var("XDG_DATA_HOME").or_else(|| var("HOME").map(|h| h.join(".local/share"))).map(|d| d.join("vendetta")),
+    };
+    var("VENDETTA_DATA").or_else(user).unwrap_or_default()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn file(key: &str) -> std::path::PathBuf {
+    // (a name with an extension is the file's)
+    folder().join(if key.contains('.') { key.to_owned() } else { format!("{key}.dat") })
+}
+
+/// Writes a file whole or not at all: beside it first, then in its place.
+#[cfg(not(target_arch = "wasm32"))]
+fn write(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
+    std::fs::create_dir_all(folder())?;
+    let new = path.with_extension("tmp");
+    std::fs::write(&new, bytes)?;
+    std::fs::rename(&new, path)
 }
 
 pub fn store(key: &str, bytes: &[u8]) {
@@ -59,8 +174,8 @@ pub fn store(key: &str, bytes: &[u8]) {
         vendetta_store(key.as_ptr(), key.len(), bytes.as_ptr(), bytes.len())
     };
     #[cfg(not(target_arch = "wasm32"))]
-    if let Err(e) = std::fs::write(file(key), bytes) {
-        eprintln!("saving {}: {e}", file(key));
+    if let Err(e) = write(&file(key), bytes) {
+        eprintln!("saving {}: {e}", file(key).display());
     }
 }
 
@@ -130,9 +245,8 @@ pub fn cursor(kind: i32, size: i32, rgba: &[u8]) {
     let _ = (kind, size);
 }
 
-/// What the page's in-game menu asks of the game (natively, nothing).
+/// What the in-game menu asks of the game.
 #[derive(PartialEq)]
-#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 pub enum MenuCommand {
     None,
     /// Back to the pre-game menus, once the game is saved.
@@ -147,13 +261,19 @@ pub enum MenuCommand {
     Language,
 }
 
-/// Opens the page's in-game menu (natively, there is none).
+/// Opens the in-game menu: the page's, or `menu::ingame`.
 pub fn open_menu() {
     #[cfg(target_arch = "wasm32")]
     // SAFETY: no arguments.
     unsafe {
         vendetta_open_menu()
     };
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        session(|s| s.menu = Menu::Opening);
+        crate::controls::block(true);
+        macroquad::input::show_mouse(true);
+    }
 }
 
 /// Whether the page's in-game menu is open.
@@ -162,7 +282,7 @@ pub fn menu_open() -> bool {
     // SAFETY: no arguments.
     return unsafe { vendetta_menu_open() };
     #[cfg(not(target_arch = "wasm32"))]
-    false
+    session(|s| s.menu != Menu::Closed)
 }
 
 /// The next thing the page's in-game menu asks of the game.
@@ -180,7 +300,7 @@ pub fn menu_command() -> MenuCommand {
         _ => MenuCommand::None,
     };
     #[cfg(not(target_arch = "wasm32"))]
-    MenuCommand::None
+    session(|s| s.asked.pop_front()).unwrap_or(MenuCommand::None)
 }
 
 /// Tells the page what the player's character has now (`sim::stats::Progress::text`), from
@@ -199,10 +319,16 @@ pub fn progress(text: &str, new_game: bool, seat: usize, frags: [i64; 3], deaths
         vendetta_progress(text.as_ptr(), text.len(), new_game, seat as u32, frags[0] as u32, frags[1] as u32, frags[2] as u32, deaths as u32)
     };
     #[cfg(not(target_arch = "wasm32"))]
-    let _ = (text, new_game, seat, frags, deaths);
+    {
+        // (a game started by the menus is one of their character's)
+        if session(|s| s.options.is_some()) {
+            crate::menu::profile::earned(text, new_game, seat);
+        }
+        let _ = (frags, deaths);
+    }
 }
 
-/// The game is saved: the page goes back to its menus (natively, the game ends).
+/// The game is saved: back to the menus (natively, once `play` returns).
 pub fn quit() {
     #[cfg(target_arch = "wasm32")]
     // SAFETY: no arguments.
@@ -210,7 +336,7 @@ pub fn quit() {
         vendetta_quit()
     };
     #[cfg(not(target_arch = "wasm32"))]
-    std::process::exit(0);
+    close_menu();
 }
 
 /// Tells the page the game's speed, for its menu.
@@ -221,7 +347,7 @@ pub fn show_speed(speed: i64, network: bool) {
         vendetta_speed(speed as u32, network)
     };
     #[cfg(not(target_arch = "wasm32"))]
-    let _ = (speed, network);
+    session(|s| s.speed = (speed, network));
 }
 
 /// The interface the menu chose: touch (true), desktop (false), or none.
@@ -301,7 +427,7 @@ pub fn language() -> Option<String> {
         return (!suffix.is_empty()).then_some(suffix);
     }
     #[cfg(not(target_arch = "wasm32"))]
-    None
+    session(|s| s.options.is_some()).then(|| crate::menu::profile::get(|p| p.language.clone()))
 }
 
 /// What a volume setting is for.
@@ -310,19 +436,23 @@ pub enum Sounds {
     Effects = 1,
 }
 
-/// The volume the player chose for `kind`, 0 to 1 (0 when turned off); natively, full.
+/// The volume the player chose for `kind`, 0 to 1 (0 when turned off).
 pub fn volume(kind: Sounds) -> f32 {
     #[cfg(target_arch = "wasm32")]
     // SAFETY: a plain number.
     return unsafe { vendetta_volume(kind as u32) }.clamp(0.0, 1.0);
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let _ = kind;
-        1.0
+        let (on, volume) = crate::menu::profile::get(|p| match kind {
+            Sounds::Music => (p.sound.music, p.sound.music_volume),
+            Sounds::Effects => (p.sound.effects, p.sound.effects_volume),
+        });
+        if on { (volume as f32 / 100.0).clamp(0.0, 1.0) } else { 0.0 }
     }
 }
 
-/// The options given to the game: the URL's hash in the browser, the arguments natively.
+/// The options given to the game: the URL's hash in the browser; natively the menus', or the
+/// program's arguments.
 pub fn options_text() -> String {
     #[cfg(target_arch = "wasm32")]
     {
@@ -335,5 +465,5 @@ pub fn options_text() -> String {
         String::from_utf8_lossy(&bytes).into_owned()
     }
     #[cfg(not(target_arch = "wasm32"))]
-    std::env::args().skip(1).collect::<Vec<_>>().join("&")
+    session(|s| s.options.clone()).unwrap_or_else(|| std::env::args().skip(1).collect::<Vec<_>>().join("&"))
 }

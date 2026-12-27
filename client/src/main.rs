@@ -1,3 +1,6 @@
+// (a release has no console window)
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod assets;
 mod atlas;
 mod controls;
@@ -7,12 +10,15 @@ mod layout;
 mod effects;
 mod speech;
 mod loading;
+#[cfg(not(target_arch = "wasm32"))]
+mod menu;
 mod music;
 mod net;
 mod options;
 mod perf;
 mod render;
 mod sharp;
+mod source;
 mod storage;
 mod text;
 mod touch;
@@ -307,7 +313,7 @@ fn take_language(files: &mut Files, folder: &str, (loaded, font): LanguageFiles)
 async fn load_game(progress: loading::Progress) -> Result<Loaded, String> {
     let mut manifest = assets::Manifest::load().await?;
     // the language first, for the loading screen's labels
-    let languages = load_string(manifest.url("Donnees/Langues.ini").unwrap_or_default()).await.unwrap_or_default();
+    let languages = source::read_text(manifest.url("Donnees/Langues.ini").unwrap_or_default()).await.unwrap_or_default();
     let languages = sim::rules::Language::list(&sim::ini::Ini::parse(&languages));
     let mut lang = lang::choose(&languages).folder;
     manifest.only_language(&languages, &lang);
@@ -317,7 +323,7 @@ async fn load_game(progress: loading::Progress) -> Result<Loaded, String> {
     let mut rules = Rules::load(&files, &lang)?;
     // the characters the interface's font lacks (Chinese, Japanese)
     if let Some(url) = manifest.url(&format!("Polices/{lang}.otf")) {
-        match load_file(url).await {
+        match source::read(url).await {
             Ok(bytes) => text::set_fallback(Some(&bytes)),
             Err(e) => {
                 warn!("Polices/{lang}.otf: {e}");
@@ -458,7 +464,18 @@ async fn load_game(progress: loading::Progress) -> Result<Loaded, String> {
 
 #[macroquad::main(window_conf)]
 async fn main() {
+    // Options given to the program start a game at once.
+    #[cfg(not(target_arch = "wasm32"))]
+    if std::env::args().len() < 2 {
+        return menu::run().await;
+    }
+    play().await;
+}
+
+/// Loads and plays a game, until the player quits it (natively: the page is left instead).
+async fn play() {
     show_mouse(false);
+    controls::select(Device::Both);
     let screen = loading::LoadingScreen::new();
     let task = start_coroutine(load_game(screen.progress.clone()));
     while !task.is_done() {
@@ -1053,6 +1070,14 @@ async fn main() {
                 hud.add_notice(&format!("{desync} {tick}{differ}"));
             }
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            menu::window::update();
+            menu::ingame::frame();
+            if is_quit_requested() {
+                storage::close();
+            }
+        }
         // The in-game menu (the page's): it pauses a solo game, not a network one, where the
         // character stands still meanwhile. Quitting saves first.
         for seat in &mut seats {
@@ -1151,6 +1176,12 @@ async fn main() {
         }
         if quit {
             storage::quit();
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                music.stop();
+                set_default_camera();
+                return;
+            }
         }
         // The mood's music, every frame (`FrmMoteur2D.frm:426-438`).
         let p = &world.persos[player];

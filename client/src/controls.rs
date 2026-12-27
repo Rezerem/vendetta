@@ -32,8 +32,16 @@ struct Pad {
 }
 
 thread_local! {
+    /// A menu over the game has the mouse and the keyboard.
+    static BLOCKED: Cell<bool> = const { Cell::new(false) };
     static DEVICE: Cell<Device> = const { Cell::new(Device::Both) };
     static PAD: Cell<Pad> = const { Cell::new(Pad { pos: None, speed: SPEED.0, wheel: 0.0, next_notch: 0.0 }) };
+}
+
+/// Keeps the mouse and the keyboard from the interface, or gives them back.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn block(blocked: bool) {
+    BLOCKED.set(blocked);
 }
 
 /// From here on, the interface reads this device.
@@ -52,6 +60,9 @@ fn of_pad(key: KeyCode) -> bool {
 }
 
 fn reads(key: KeyCode) -> bool {
+    if BLOCKED.get() {
+        return false;
+    }
     match device() {
         Device::Both => true,
         Device::Keyboard => !of_pad(key),
@@ -78,24 +89,36 @@ fn pad_button(button: MouseButton) -> Option<KeyCode> {
 }
 
 pub fn is_mouse_button_down(button: MouseButton) -> bool {
+    if BLOCKED.get() {
+        return false;
+    }
     if device() == Device::Keyboard { pad_button(button).is_some_and(mq::is_key_down) } else { mq::is_mouse_button_down(button) }
 }
 
 pub fn is_mouse_button_pressed(button: MouseButton) -> bool {
+    if BLOCKED.get() {
+        return false;
+    }
     if device() == Device::Keyboard { pad_button(button).is_some_and(mq::is_key_pressed) } else { mq::is_mouse_button_pressed(button) }
 }
 
 pub fn is_mouse_button_released(button: MouseButton) -> bool {
+    if BLOCKED.get() {
+        return false;
+    }
     if device() == Device::Keyboard { pad_button(button).is_some_and(mq::is_key_released) } else { mq::is_mouse_button_released(button) }
 }
 
 pub fn mouse_wheel() -> (f32, f32) {
+    if BLOCKED.get() {
+        return (0.0, 0.0);
+    }
     if device() == Device::Keyboard { (0.0, PAD.get().wheel) } else { mq::mouse_wheel() }
 }
 
 /// Whether the cursor is off the game (see `storage::pointer_out`); the numeric pad's never is.
 pub fn pointer_out() -> bool {
-    device() != Device::Keyboard && crate::storage::pointer_out()
+    BLOCKED.get() || (device() != Device::Keyboard && crate::storage::pointer_out())
 }
 
 /// Whether the browser may draw the cursor: it has only the mouse's.

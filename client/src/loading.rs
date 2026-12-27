@@ -89,7 +89,7 @@ impl Progress {
     /// of them may fail, the bar still works.
     pub async fn load_decoration(&self, manifest: &Manifest, lang: &str) {
         let url = manifest.url(&format!("Donnees/{lang}/Chargement.ini")).unwrap_or_default().to_owned();
-        let labels = load_string(&url).await.unwrap_or_default();
+        let labels = crate::source::read_text(&url).await.unwrap_or_default();
         self.0.lock().unwrap().labels = Ini::parse(&labels);
         if cfg!(target_arch = "wasm32") {
             return;
@@ -99,16 +99,23 @@ impl Progress {
         if !arts.is_empty() {
             rand::srand((miniquad::date::now() * 1000.0) as u64);
             let pick = arts[rand::gen_range(0, arts.len())];
-            let art = load_texture(manifest.url(pick).unwrap_or_default()).await.ok();
+            let art = texture(manifest.url(pick).unwrap_or_default()).await;
             self.0.lock().unwrap().art = art;
         }
-        let cursor = load_texture(manifest.url("Images/Curseurs/ArrowCursor.png").unwrap_or_default()).await.ok();
+        let cursor = texture(manifest.url("Images/Curseurs/ArrowCursor.png").unwrap_or_default()).await;
         let mut s = self.0.lock().unwrap();
         s.cursor = cursor;
         for t in s.art.iter().chain(&s.cursor) {
             t.set_filter(FilterMode::Nearest);
         }
     }
+}
+
+/// An image as a texture of its own, if it is there and well formed.
+async fn texture(url: &str) -> Option<Texture2D> {
+    let bytes = crate::source::read(url).await.ok()?;
+    let image = Image::from_file_with_format(&bytes, Some(ImageFormat::Png)).ok()?;
+    Some(Texture2D::from_image(&image))
 }
 
 pub struct LoadingScreen {

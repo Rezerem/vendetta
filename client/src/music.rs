@@ -3,7 +3,7 @@
 
 use crate::assets::Manifest;
 use crate::storage::{self, Sounds};
-use macroquad::audio::{PlaySoundParams, Sound, load_sound, play_sound, set_sound_volume, stop_sound};
+use macroquad::audio::{PlaySoundParams, Sound, load_sound_from_bytes, play_sound, set_sound_volume, stop_sound};
 use macroquad::experimental::coroutines::{Coroutine, start_coroutine};
 use macroquad::prelude::*;
 
@@ -65,12 +65,12 @@ impl Music {
         self.started = get_time();
         self.stop();
         let url = self.tracks[category][rand::gen_range(0, self.tracks[category].len())].clone();
-        self.loading = Some(start_coroutine(async move { load_sound(&url).await.ok() }));
+        self.loading = Some(start_coroutine(async move { load_sound_from_bytes(&crate::source::read(&url).await.ok()?).await.ok() }));
     }
 
     // No music key: the original's `ToucheMusique` is unbound by default, and Ctrl+M mutes
     // the tab in browsers anyway.
-    fn stop(&mut self) {
+    pub fn stop(&mut self) {
         if let Some(s) = self.playing.take() {
             stop_sound(&s);
         }

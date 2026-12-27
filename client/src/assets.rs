@@ -1,7 +1,8 @@
-//! Loading game files and textures, from disk natively or over HTTP in the browser.
+//! Loading game files and textures (see `source` for where from).
 
 use crate::atlas::Shelf;
 use crate::loading::Progress;
+use crate::source::{read, read_text};
 use std::future::Future;
 use std::pin::Pin;
 use std::task::Poll;
@@ -17,7 +18,7 @@ const PARALLEL: usize = 16;
 
 /// How long loading may work before letting the page breathe (draw, answer its menus): the
 /// game loads behind the page's menus, on the same thread.
-const SLICE: f64 = 0.008;
+const SLICE: f64 = if cfg!(target_arch = "wasm32") { 0.008 } else { 0.03 };
 
 /// Lets the page have the rest of this frame: loading goes on at the next one (the loading
 /// coroutine is polled once per frame).
@@ -80,7 +81,7 @@ pub fn image_work(bytes: u64) -> u64 {
 
 impl Manifest {
     pub async fn load() -> Result<Manifest, String> {
-        let text = load_string(&format!("{ROOT}/manifest.txt")).await.map_err(|e| format!("manifest: {e}"))?;
+        let text = read_text(&format!("{ROOT}/manifest.txt")).await.map_err(|e| format!("manifest: {e}"))?;
         let mut entries = Vec::new();
         let mut by_key = HashMap::new();
         for line in text.lines().filter(|l| !l.is_empty()) {
@@ -130,7 +131,7 @@ impl Manifest {
     }
 
     /// Data files the simulation reads at start (ini, txt, AI files, scenarios and maps).
-    fn is_data(path: &str) -> bool {
+    pub fn is_data(path: &str) -> bool {
         let lower = path.to_lowercase();
         let wanted = lower.ends_with(".ini")
             || lower.ends_with(".txt")
@@ -176,7 +177,7 @@ fn language_prefixes(folder: &str) -> [String; 3] {
 pub async fn load_language(wanted: Vec<(String, String)>, font: Option<String>) -> Result<(Vec<(String, Vec<u8>)>, Option<Vec<u8>>), String> {
     let jobs = wanted
         .into_iter()
-        .map(|(path, url)| -> Pin<Box<dyn Future<Output = _> + Send>> { Box::pin(async move { (load_file(&url).await, path) }) })
+        .map(|(path, url)| -> Pin<Box<dyn Future<Output = _> + Send>> { Box::pin(async move { (read(&url).await, path) }) })
         .collect();
     let mut loaded = Vec::new();
     let mut error = None;
@@ -189,7 +190,7 @@ pub async fn load_language(wanted: Vec<(String, String)>, font: Option<String>) 
         return Err(e);
     }
     let font = match font {
-        Some(url) => Some(load_file(&url).await.map_err(|e| format!("{url}: {e}"))?),
+        Some(url) => Some(read(&url).await.map_err(|e| format!("{url}: {e}"))?),
         None => None,
     };
     Ok((loaded, font))
@@ -210,7 +211,7 @@ pub async fn load_files(manifest: &Manifest, progress: &Progress) -> Result<File
         .map(|(path, size)| -> Pin<Box<dyn Future<Output = _> + Send>> {
             let url = manifest.url(&path).unwrap_or_default().to_owned();
             Box::pin(async move {
-                let data = load_file(&url).await;
+                let data = read(&url).await;
                 (path, size, data)
             })
         })
@@ -334,7 +335,7 @@ impl Textures {
             .into_iter()
             .map(|p| -> Pin<Box<dyn Future<Output = _> + Send>> {
                 let url = self.urls[&key(&p)].clone();
-                Box::pin(async move { (p, load_file(&url).await) })
+                Box::pin(async move { (p, read(&url).await) })
             })
             .collect();
         let mut images = Vec::new();
