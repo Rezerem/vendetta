@@ -58,10 +58,15 @@ pub enum Font {
     Huge,
     HugeBold,
     Title,
+    /// The documents'.
+    Document,
+    DocumentBold,
 }
 
 /// Each font's size in pixels, and whether it is bold.
-const FONTS: [(f32, bool); 7] = [(11.0, false), (11.0, true), (12.0, false), (12.0, true), (15.0, false), (15.0, true), (22.0, true)];
+const FONTS: [(f32, bool); 9] = [(11.0, false), (11.0, true), (12.0, false), (12.0, true), (15.0, false), (15.0, true), (22.0, true), (14.0, false), (14.0, true)];
+/// A line of a document.
+pub const DOCUMENT_H: f32 = 16.0;
 
 /// How a press on a line of a list selects it.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -135,10 +140,10 @@ pub struct Ui {
     wrapped: HashMap<(u64, u32, u8), Vec<String>>,
 }
 
-/// The files of Windows' own font of the time, or none.
-fn system_fonts() -> Option<(Vec<u8>, Vec<u8>)> {
+/// The files of one of Windows' own fonts, regular and bold, or none.
+fn system_fonts(name: &str, bold: &str) -> Option<(Vec<u8>, Vec<u8>)> {
     let folder = std::path::PathBuf::from(std::env::var_os("SystemRoot")?).join("Fonts");
-    Some((std::fs::read(folder.join("tahoma.ttf")).ok()?, std::fs::read(folder.join("tahomabd.ttf")).ok()?))
+    Some((std::fs::read(folder.join(name)).ok()?, std::fs::read(folder.join(bold)).ok()?))
 }
 
 impl Ui {
@@ -150,9 +155,14 @@ impl Ui {
     /// `own`: the regular and bold fonts for a system without the original's.
     pub fn new(own: (Vec<u8>, Vec<u8>)) -> Ui {
         // (theirs are wider)
-        let (files, k) = system_fonts().map_or((own, 0.88), |f| (f, 1.0));
-        let fonts = FONTS.map(|(px, bold)| TextRenderer::new(if bold { &files.1 } else { &files.0 }, px * k));
-        Ui::with(fonts.into())
+        let load = |name, bold| system_fonts(name, bold).map(|f| (f, 1.0));
+        let own = (own, 0.88);
+        let (menus, documents) = (load("tahoma.ttf", "tahomabd.ttf"), load("times.ttf", "timesbd.ttf"));
+        let fonts = FONTS.iter().enumerate().map(|(i, &(px, bold))| {
+            let (files, k) = if i >= Font::Document as usize { &documents } else { &menus }.as_ref().unwrap_or(&own);
+            TextRenderer::new(if bold { &files.1 } else { &files.0 }, px * k)
+        });
+        Ui::with(fonts.collect())
     }
 
     fn with(fonts: Vec<TextRenderer>) -> Ui {
@@ -294,6 +304,11 @@ impl Ui {
     /// Whether `key` was pressed for this layer: nothing is over it, and no text is typed.
     pub fn key(&self, key: KeyCode) -> bool {
         self.keys.contains(&key) && !self.covered()
+    }
+
+    /// Whether `key` was pressed, whatever is over this layer.
+    pub fn pressed_key(&self, key: KeyCode) -> bool {
+        self.keys.contains(&key)
     }
 
     /// The letter pressed with Ctrl, as the keyboard has it (the keys are known by their place).
@@ -492,7 +507,7 @@ impl Ui {
     /// The scroll bar on the right of `r`, for `h` pixels of content: returns how far down it is.
     pub fn scroll(&mut self, id: Id, r: Rect, h: f32) -> f32 {
         let most = (h - r.h).max(0.0);
-        let mut at = self.scrolls.get(&id).copied().unwrap_or(0.0).min(most);
+        let mut at = self.scrolls.get(&id).copied().unwrap_or(0.0).clamp(0.0, most);
         if most > 0.0 {
             if self.over(r) {
                 at -= self.wheel * ITEM_H * 3.0;
@@ -741,72 +756,8 @@ impl Ui {
             edit.text.clone_from(text);
             (edit.caret, edit.anchor) = (text.len(), text.len());
         }
-        let covered = self.covered();
+        self.type_in(&mut edit, most, takes, None);
         let at = |t: &str, chars: usize| t.char_indices().nth(chars).map_or(t.len(), |(i, _)| i);
-        let back = |t: &str, i: usize| t[..i].chars().next_back().map_or(0, |c| i - c.len_utf8());
-        let next = |t: &str, i: usize| t[i..].chars().next().map_or(t.len(), |c| i + c.len_utf8());
-        let typed: String = if covered { String::new() } else { self.chars.iter().filter(|&&c| takes(c) && !self.ctrl).collect() };
-        let put = |e: &mut Edit, new: &str| {
-            let (a, b) = (e.caret.min(e.anchor), e.caret.max(e.anchor));
-            let room = most.saturating_sub(e.text.chars().count() - e.text[a..b].chars().count());
-            let new: String = new.chars().filter(|&c| takes(c)).take(room).collect();
-            e.text.replace_range(a..b, &new);
-            e.caret = a + new.len();
-            e.anchor = e.caret;
-        };
-        if !typed.is_empty() {
-            put(&mut edit, &typed);
-        }
-        for &k in if covered { &[][..] } else { &self.keys[..] } {
-            edit.since = get_time();
-            let selection = edit.caret != edit.anchor;
-            let go = |e: &mut Edit, to: usize| {
-                e.caret = to;
-                if !self.shift {
-                    e.anchor = to;
-                }
-            };
-            match k {
-                KeyCode::Left => {
-                    let to = if selection && !self.shift { edit.caret.min(edit.anchor) } else { back(&edit.text, edit.caret) };
-                    go(&mut edit, to);
-                }
-                KeyCode::Right => {
-                    let to = if selection && !self.shift { edit.caret.max(edit.anchor) } else { next(&edit.text, edit.caret) };
-                    go(&mut edit, to);
-                }
-                KeyCode::Home => go(&mut edit, 0),
-                KeyCode::End => {
-                    let to = edit.text.len();
-                    go(&mut edit, to);
-                }
-                KeyCode::Backspace | KeyCode::Delete => {
-                    if !selection {
-                        edit.anchor = if k == KeyCode::Backspace { back(&edit.text, edit.caret) } else { next(&edit.text, edit.caret) };
-                    }
-                    put(&mut edit, "");
-                }
-                _ => {}
-            }
-        }
-        if let Some(k) = self.letter().filter(|_| !covered) {
-            edit.since = get_time();
-            match k {
-                'a' => (edit.anchor, edit.caret) = (0, edit.text.len()),
-                'c' | 'x' => {
-                    macroquad::miniquad::window::clipboard_set(&edit.text[edit.caret.min(edit.anchor)..edit.caret.max(edit.anchor)]);
-                    if k == 'x' {
-                        put(&mut edit, "");
-                    }
-                }
-                'v' => {
-                    if let Some(s) = macroquad::miniquad::window::clipboard_get() {
-                        put(&mut edit, &s);
-                    }
-                }
-                _ => {}
-            }
-        }
         let whole = self.width(&edit.text, font);
         let caret_x = self.width(&edit.text[..edit.caret], font);
         edit.shift = if whole <= inner.w - 2.0 {
@@ -846,6 +797,186 @@ impl Ui {
         text.clone_from(&edit.text);
         self.edit = Some(edit);
         *text != before
+    }
+
+    /// What the keyboard does to a text being typed; `line`: where the caret's line starts and
+    /// ends, if there are several.
+    fn type_in(&self, edit: &mut Edit, most: usize, takes: &dyn Fn(char) -> bool, line: Option<(usize, usize)>) {
+        let covered = self.covered();
+        let back = |t: &str, i: usize| t[..i].chars().next_back().map_or(0, |c| i - c.len_utf8());
+        let next = |t: &str, i: usize| t[i..].chars().next().map_or(t.len(), |c| i + c.len_utf8());
+        let typed: String = if covered { String::new() } else { self.chars.iter().filter(|&&c| takes(c) && !self.ctrl).collect() };
+        let put = |e: &mut Edit, new: &str| {
+            let (a, b) = (e.caret.min(e.anchor), e.caret.max(e.anchor));
+            let room = most.saturating_sub(e.text.chars().count() - e.text[a..b].chars().count());
+            let new: String = new.chars().filter(|&c| takes(c)).take(room).collect();
+            e.text.replace_range(a..b, &new);
+            e.caret = a + new.len();
+            e.anchor = e.caret;
+        };
+        if !typed.is_empty() {
+            put(edit, &typed);
+        }
+        for &k in if covered { &[][..] } else { &self.keys[..] } {
+            edit.since = get_time();
+            let selection = edit.caret != edit.anchor;
+            let go = |e: &mut Edit, to: usize| {
+                e.caret = to;
+                if !self.shift {
+                    e.anchor = to;
+                }
+            };
+            match k {
+                KeyCode::Left => {
+                    let to = if selection && !self.shift { edit.caret.min(edit.anchor) } else { back(&edit.text, edit.caret) };
+                    go(edit, to);
+                }
+                KeyCode::Right => {
+                    let to = if selection && !self.shift { edit.caret.max(edit.anchor) } else { next(&edit.text, edit.caret) };
+                    go(edit, to);
+                }
+                KeyCode::Home => {
+                    let to = line.map_or(0, |l| l.0);
+                    go(edit, to);
+                }
+                KeyCode::End => {
+                    let to = line.map_or(edit.text.len(), |l| l.1);
+                    go(edit, to);
+                }
+                KeyCode::Backspace | KeyCode::Delete => {
+                    if !selection {
+                        edit.anchor = if k == KeyCode::Backspace { back(&edit.text, edit.caret) } else { next(&edit.text, edit.caret) };
+                    }
+                    put(edit, "");
+                }
+                _ => {}
+            }
+        }
+        if let Some(k) = self.letter().filter(|_| !covered) {
+            edit.since = get_time();
+            match k {
+                'a' => (edit.anchor, edit.caret) = (0, edit.text.len()),
+                'c' | 'x' => {
+                    macroquad::miniquad::window::clipboard_set(&edit.text[edit.caret.min(edit.anchor)..edit.caret.max(edit.anchor)]);
+                    if k == 'x' {
+                        put(edit, "");
+                    }
+                }
+                'v' => {
+                    if let Some(s) = macroquad::miniquad::window::clipboard_get() {
+                        put(edit, &s);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// A text of several lines to type; whether it changed.
+    pub fn text_area(&mut self, id: Id, r: Rect, text: &mut String, most: usize) -> bool {
+        self.sunken(r, PAPER);
+        let font = Font::Normal;
+        let inner = Rect::new(r.x + 4.0, r.y + 4.0, r.w - 8.0 - BAR, r.h - 8.0);
+        let clicked = self.clicked(Rect::new(r.x, r.y, r.w - BAR, r.h));
+        let mine = self.edit.as_ref().is_some_and(|e| e.id == id);
+        if clicked {
+            self.focus = id;
+            self.held = id;
+        }
+        let mut edit = match self.edit.take() {
+            Some(e) if mine => e,
+            _ => Edit { id, text: text.clone(), caret: text.len(), anchor: text.len(), shift: 0.0, since: get_time() },
+        };
+        let before = (edit.text.clone(), edit.caret);
+        let mut rows = self.rows(&edit.text, inner.w);
+        // (at the end of a line cut in two, the caret is on the next one)
+        let row_of = |rows: &[(usize, usize)], caret: usize| rows.iter().rposition(|l| l.0 <= caret).unwrap_or(0);
+        if self.focus == id {
+            let row = row_of(&rows, edit.caret);
+            self.type_in(&mut edit, most, &|c| !c.is_control() || c == '\n', Some(rows[row]));
+            rows = self.rows(&edit.text, inner.w);
+            let row = row_of(&rows, edit.caret);
+            let by = self.key(KeyCode::Down) as isize - self.key(KeyCode::Up) as isize;
+            if self.key(KeyCode::Enter) || self.key(KeyCode::KpEnter) {
+                let (a, b) = (edit.caret.min(edit.anchor), edit.caret.max(edit.anchor));
+                edit.text.replace_range(a..b, "\n");
+                (edit.caret, edit.anchor) = (a + 1, a + 1);
+            } else if let Some(&to) = row.checked_add_signed(by).filter(|_| by != 0).and_then(|n| rows.get(n)) {
+                let x = self.width(&edit.text[rows[row].0..edit.caret], font);
+                edit.caret = self.nearest(&edit.text, to, x);
+                if !self.shift {
+                    edit.anchor = edit.caret;
+                }
+            }
+        }
+        if edit.text != before.0 {
+            rows = self.rows(&edit.text, inner.w);
+        }
+        // (the caret stays in view)
+        let bar = id ^ 2;
+        if edit.caret != before.1 && self.held != id {
+            let (top, from) = (row_of(&rows, edit.caret) as f32 * TEXT_H, self.scrolls.get(&bar).copied().unwrap_or(0.0));
+            self.scrolls.insert(bar, from.clamp((top + TEXT_H - inner.h).max(0.0).min(top), top));
+        }
+        let area = Rect::new(r.x + 1.0, r.y + 1.0, r.w - 2.0, r.h - 2.0);
+        let from = self.scroll(bar, area, rows.len() as f32 * TEXT_H + 6.0);
+        if self.held == id && self.down {
+            let row = (((self.mouse.y - inner.y + from) / TEXT_H).max(0.0) as usize).min(rows.len() - 1);
+            edit.caret = self.nearest(&edit.text, rows[row], self.mouse.x - inner.x);
+            if clicked && !self.shift {
+                edit.anchor = edit.caret;
+            }
+            edit.since = get_time();
+        }
+        self.clip(area);
+        let (a, b) = (edit.caret.min(edit.anchor), edit.caret.max(edit.anchor));
+        let caret_row = row_of(&rows, edit.caret);
+        for (k, &(start, end)) in rows.iter().enumerate() {
+            let y = inner.y + k as f32 * TEXT_H - from;
+            if y < r.y - TEXT_H || y > r.bottom() {
+                continue;
+            }
+            let x_of = |at: usize| inner.x + self.width(&edit.text[start..at.clamp(start, end)], font);
+            self.label(inner.x, y, &edit.text[start..end]);
+            if a < b && a <= end && b >= start {
+                let (xa, xb) = (x_of(a), x_of(b));
+                self.fill(Rect::new(xa, y, xb - xa, TEXT_H), BLUE);
+                self.text(xa, y, &edit.text[a.clamp(start, end)..b.clamp(start, end)], PAPER, font);
+            }
+            if k == caret_row && self.focus == id && ((get_time() - edit.since) * 2.0) as i64 % 2 == 0 {
+                self.fill(Rect::new(x_of(edit.caret), y, 1.0, LINE_H), INK);
+            }
+        }
+        self.unclip();
+        text.clone_from(&edit.text);
+        self.edit = Some(edit);
+        *text != before.0
+    }
+
+    /// Where the lines of `s` start and end in a column of `w` pixels.
+    fn rows(&mut self, s: &str, w: f32) -> Vec<(usize, usize)> {
+        let mut rows = Vec::new();
+        let mut at = 0;
+        for paragraph in s.split('\n') {
+            for line in self.wrap(paragraph, w, Font::Normal) {
+                rows.push((at, at + line.len()));
+                at += line.len();
+            }
+            at += 1;
+        }
+        rows
+    }
+
+    /// The place in a line of `s` the closest to `x`.
+    fn nearest(&self, s: &str, (start, end): (usize, usize), x: f32) -> usize {
+        let line = &s[start..end];
+        let places = line.char_indices().map(|(i, _)| i).chain([line.len()]);
+        start + places.min_by_key(|&i| ((self.width(&line[..i], Font::Normal) - x).abs() * 10.0) as i32).unwrap_or(0)
+    }
+
+    /// Moves a list or a text by `by` pixels.
+    pub fn scroll_by(&mut self, id: Id, by: f32) {
+        *self.scrolls.entry(id).or_default() += by;
     }
 
     /// A drop-down list of `items` (greyed ones cannot be picked); whether another was picked.

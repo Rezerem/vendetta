@@ -1,6 +1,7 @@
 //! The menu bar, its menus, and their keys.
 
 use super::ui::{FACE, Font, GREY, INK, PAPER, Ui};
+use super::documents::DOCUMENTS;
 use super::{About, Menus, setup::TABS};
 use crate::menu::characters::SkillTab;
 use crate::menu::profile::Tab;
@@ -37,6 +38,12 @@ pub enum Action {
     Show(&'static str),
     Music,
     Language(&'static str),
+    Note,
+    Import,
+    Export,
+    Document(&'static str),
+    Races,
+    Parameters,
     About,
 }
 
@@ -116,11 +123,15 @@ impl Menus {
             item(t("Niveau"), "", Show("level")).on(s.show == "level"),
             item(t("Expérience"), "", Show("xp")).on(s.show == "xp"),
         ];
+        let document = |k: usize| item(t(DOCUMENTS[k].1), DOCUMENTS[k].2, Document(DOCUMENTS[k].0));
+        let mut documents: Vec<Item> = (0..7).map(document).collect();
+        documents.insert(4, item(t("Races"), "F6", Races));
+        documents.insert(6, Item::Line);
         vec![
             (t("Partie"), game),
             (t("Mondes"), vec![
                 item(t("Renommer"), "", RenameSave).enabled(saved),
-                item(t("Commentaires"), "", None),
+                item(t("Commentaires"), "", Note).enabled(self.noted().is_some()),
                 Item::Line,
                 item(t("Supprimer"), "", DeleteSave).enabled(saved),
             ]),
@@ -128,9 +139,9 @@ impl Menus {
                 item(t("Nouveau"), "Ctrl+N", NewCharacter),
                 item(t("Charger"), "", LoadCharacter),
                 Item::Line,
-                item(t("Importer"), "", None),
-                item(t("Exporter"), "", None),
-                item(t("Fiche du personnage"), "", None),
+                item(t("Importer"), "", Import),
+                item(t("Exporter"), "", Export).enabled(playable || !self.marked.is_empty()),
+                item(t("Fiche du personnage"), "", Document("character")).enabled(playable),
                 Item::Line,
                 item(t("Personnaliser"), "", Customise).enabled(playable),
                 Item::Line,
@@ -139,10 +150,10 @@ impl Menus {
                 Item::Line,
                 item(t("Supprimer"), "Maj+Suppr", Delete).enabled(own || !self.marked.is_empty()),
             ]),
-            (t("Documents"), ["Bâtiments", "Bestiaire", "Objets", "Ressources", "Races", "Peuples", "", "Statistiques", "Artworks"].iter().map(|s| if s.is_empty() { Item::Line } else { item(t(s), "", None) }).collect()),
-            (t("Options"), vec![item(t("Paramètres"), "Ctrl+O", None), item(t("Musique"), "Ctrl+M", Music).on(self.p.sound.music)]),
+            (t("Documents"), documents),
+            (t("Options"), vec![item(t("Paramètres"), "Ctrl+O", Parameters), item(t("Musique"), "Ctrl+M", Music).on(self.p.sound.music)]),
             (t("Langue"), LANGUAGES.iter().map(|&(l, name)| item(name.to_owned(), "", Language(l)).on(l == self.p.language)).collect()),
-            ("?".to_owned(), vec![item(t("Résumé"), "", None), item(t("Aide de Jeu"), "", None), Item::Line, item(t("A propos"), "", About)]),
+            ("?".to_owned(), vec![document(7), document(8), Item::Line, item(t("A propos"), "", About)]),
         ]
     }
 
@@ -187,7 +198,15 @@ impl Menus {
 
     /// The keys of the menus.
     pub(super) fn shortcuts(&mut self) {
-        if self.sheet.is_some() || self.dialog.is_some() || self.ui.listing() {
+        let busy = self.sheet.is_some() || self.dialog.is_some() || self.note.is_some() || self.parameters.is_some() || self.picker.is_some();
+        if busy || self.ui.listing() {
+            return;
+        }
+        if self.document_keys() {
+            self.bar.open = None;
+            return;
+        }
+        if self.document.is_some() {
             return;
         }
         let typing = self.ui.typing();
@@ -201,6 +220,7 @@ impl Menus {
             Some('a') if !typing => Action::SelectAll,
             Some('i') => Action::Best(0),
             Some('m') => Action::Music,
+            Some('o') => Action::Parameters,
             Some('q') => Action::Quit,
             _ if self.ui.key(KeyCode::F5) && self.can_play() => Action::Play,
             _ if self.ui.shift && !typing && self.ui.key(KeyCode::Delete) => Action::Delete,
@@ -250,6 +270,12 @@ impl Menus {
                 self.dirty = true;
             }
             Action::Language(l) => self.set_language(l),
+            Action::Note => self.open_note(),
+            Action::Import => self.pick_import(),
+            Action::Export => self.export_characters(),
+            Action::Document(name) => self.open_document(name),
+            Action::Races => self.open_races(),
+            Action::Parameters => self.open_parameters(),
             Action::About => {
                 let text = "Vendetta : jeu de rôle, de construction et de combat du début des années 2000.\n\nJeu original : Sylvain Harlaut\nAdaptation en Rust : Quentin Santos (github.com/qsantos/vendetta)\nCette version : github.com/Rezerem/vendetta";
                 self.tell(text.to_owned());

@@ -78,6 +78,7 @@ pub struct Setup {
     pub skill_ids: Vec<String>,
     pub race_ids: Vec<String>,
     pub fortune: ByLang<Vec<String>>,
+    pub report: ByLang<Report>,
     pub lists: ByLang<HashMap<String, Vec<String>>>,
     /// Width, height, resources, peoples.
     pub sizes: Vec<[i64; 4]>,
@@ -96,6 +97,8 @@ pub struct Setup {
 #[derive(Deserialize)]
 pub struct Object {
     pub index: usize,
+    /// Its `mod_id`, empty for the game's own.
+    pub id: String,
     pub name: ByLang<String>,
 }
 
@@ -121,17 +124,68 @@ pub struct Campaign {
     pub missions: Vec<Game>,
 }
 
+/// The texts of the report of a game.
+#[derive(Deserialize)]
+pub struct Report {
+    pub heads: Vec<String>,
+    /// One and several characters, buildings, castles.
+    pub frags: Vec<[String; 2]>,
+    pub stats: Vec<String>,
+}
+
+/// The tables of the menu "Documents", and what "Résumé" counts.
+#[derive(Deserialize)]
+pub struct Documents {
+    pub tables: ByLang<HashMap<String, Table>>,
+    pub summary: Vec<i64>,
+}
+
+#[derive(Deserialize)]
+pub struct Table {
+    pub heads: Vec<String>,
+    /// How many of the last columns are not centred.
+    pub left: usize,
+    pub rows: Vec<Vec<Cell>>,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+pub enum Cell {
+    Text(String),
+    Image { image: String },
+}
+
+/// The files the data come from, to have them again with other mods.
+pub struct Source {
+    files: Files,
+    texts: Option<sim::menu::Texts>,
+    /// The races of each mod.
+    made: Vec<(String, Vec<usize>)>,
+}
+
+impl Source {
+    pub fn new(mut files: Files) -> Source {
+        let made = sim::menu::races_of_mods(&mut files);
+        Source { files, texts: None, made }
+    }
+
+    pub fn documents(&self) -> Result<Documents, String> {
+        let texts = self.texts.as_ref().ok_or("?")?;
+        serde_json::from_str(&sim::menu::documents(&self.files, texts)).map_err(|e| e.to_string())
+    }
+}
+
 impl Data {
     /// With the mods `mods` (their folders, as `mods=` writes them).
-    pub fn load(files: &mut Files, mods: &[String]) -> Result<Data, String> {
-        let made = sim::menu::races_of_mods(files);
+    pub fn load(source: &mut Source, mods: &[String]) -> Result<Data, String> {
+        let Source { files, texts: kept, made } = source;
         files.set_mods(&mods.iter().map(|m| m.replace('_', " ")).collect::<Vec<_>>());
         let texts = sim::menu::Texts::load(files);
         // (it leaves out the languages whose rules do not load: tell why)
         if texts.is_empty() {
             sim::rules::Rules::load(files, "Francais")?;
         }
-        serde_json::from_str(&sim::menu::races(files, &texts, &made)).map_err(|e| e.to_string())
+        serde_json::from_str(&sim::menu::races(files, kept.insert(texts), made)).map_err(|e| e.to_string())
     }
 
     /// A list of names of the setup screen in the language.

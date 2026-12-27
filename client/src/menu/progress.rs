@@ -5,7 +5,8 @@
 use std::collections::BTreeMap;
 
 /// The groups of numbers: characteristics, special skills, resources, services, objects, kills.
-const GROUPS: [&str; 6] = ["b", "s", "r", "v", "o", "k"];
+pub const GROUP_COUNT: usize = 6;
+const GROUPS: [&str; GROUP_COUNT] = ["b", "s", "r", "v", "o", "k"];
 pub const STATS: usize = 0;
 pub const OBJECTS: usize = 4;
 pub const KILLS: usize = 5;
@@ -20,13 +21,30 @@ pub struct Progress {
     pub kills: BTreeMap<String, f64>,
 }
 
+/// The levels in the skill of an object of a mod.
+pub fn object_level(xp: f64) -> i64 {
+    level(xp, coef(OBJECTS, 0))
+}
+
+/// The same, with the part of the way to the next one.
+pub fn level_with_part(xp: f64, coef: f64) -> f64 {
+    let whole = level(xp, coef) as f64;
+    whole + ((xp / coef - whole * (whole + 1.0) / 2.0) / (whole + 1.0)).clamp(0.0, 0.9999)
+}
+
+/// The experience such a level takes.
+pub fn xp_of(level: f64, coef: f64) -> f64 {
+    let whole = level.floor();
+    coef * (whole * (whole + 1.0) / 2.0 + level.fract() * (whole + 1.0))
+}
+
 /// The levels some experience is worth (`Gestion_Niveau`: the n-th takes n × `coef` more).
 fn level(xp: f64, coef: f64) -> i64 {
     (((1.0 + 8.0 * xp / coef).sqrt() - 1.0) / 2.0 + 1e-9).floor() as i64
 }
 
 /// (the coefficients of sim/src/stats.rs)
-fn coef(group: usize, i: usize) -> f64 {
+pub fn coef(group: usize, i: usize) -> f64 {
     match (group, i) {
         (STATS, 4) => 400.0,
         (STATS, 5) => 250.0,

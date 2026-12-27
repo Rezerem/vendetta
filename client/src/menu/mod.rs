@@ -8,10 +8,15 @@
 mod bar;
 mod characters;
 mod data;
+mod documents;
+mod exchange;
 pub mod ingame;
+mod parameters;
+mod picker;
 pub mod profile;
 mod progress;
 mod races;
+pub mod reports;
 mod setup;
 mod sheet;
 mod ui;
@@ -19,7 +24,7 @@ pub mod window;
 
 use crate::source;
 use bar::Bar;
-use data::Data;
+use data::{Data, Documents, Source};
 use macroquad::audio::{PlaySoundParams, Sound, load_sound_from_bytes, play_sound, set_sound_volume, stop_sound};
 use macroquad::prelude::*;
 use profile::Profile;
@@ -31,12 +36,16 @@ use ui::{FACE, Font, Ui, id};
 /// The size of the menus (the original's window was made for 1024×768).
 const SIZE: (f32, f32) = (1012.0, 702.0);
 const MAX_SCALE: f32 = 3.0;
+/// The height of the text of a window, at most.
+const MOST_TEXT: f32 = 300.0;
 /// `music::VOLUME`.
 const MUSIC_VOLUME: f32 = 0.6;
 
 /// The layers of what goes over the menus, from below (an open list is over them all).
 const BAR_LAYER: u8 = 50;
 const INFO_LAYER: u8 = 60;
+const PARAMETERS_LAYER: u8 = 80;
+const DOCUMENT_LAYER: u8 = 90;
 const SHEET_LAYER: u8 = 100;
 const DIALOG_LAYER: u8 = 120;
 
@@ -62,6 +71,8 @@ enum About {
     DeleteSave,
     RenameSave,
     DeleteCharacters,
+    /// What to do of a character whose name is taken.
+    Import,
 }
 
 struct Dialog {
@@ -87,6 +98,9 @@ pub struct Menus {
     /// The profile changed since it was last written.
     dirty: bool,
     data: Data,
+    source: Source,
+    /// The tables of the documents, once one is asked for.
+    tables: Option<Documents>,
     /// The path of each file, by its `key`.
     paths: HashMap<String, String>,
     textures: HashMap<String, Option<Texture2D>>,
@@ -98,6 +112,11 @@ pub struct Menus {
     maker: races::Maker,
     info: Option<races::InfoWindow>,
     sheet: Option<sheet::Sheet>,
+    parameters: Option<parameters::Parameters>,
+    document: Option<documents::Document>,
+    note: Option<setup::Note>,
+    picker: Option<picker::Picker>,
+    import: Option<exchange::Import>,
     /// Those selected with the chosen one.
     marked: HashSet<String>,
     skill_tab: characters::SkillTab,
@@ -121,7 +140,7 @@ pub async fn run() {
             return;
         }
     }
-    let (data, paths) = loop {
+    let loaded = loop {
         match loading.join().unwrap_or_else(|_| Err("menus".to_owned())) {
             Ok(loaded) => break loaded,
             Err(e) => {
@@ -137,7 +156,7 @@ pub async fn run() {
             }
         }
     };
-    let mut menus = Menus::new(data, paths);
+    let mut menus = Menus::new(loaded);
     loop {
         let options = menus.choose().await;
         let Some(options) = options else { return };
@@ -151,8 +170,10 @@ pub async fn run() {
     }
 }
 
-/// The data of the menus, and the paths of the files.
-fn load() -> Result<(Data, HashMap<String, String>), String> {
+/// The data of the menus, where they come from, and the paths of the files.
+type Loaded = (Data, Source, HashMap<String, String>);
+
+fn load() -> Result<Loaded, String> {
     let mut files = Files::new();
     let manifest = String::from_utf8(source::native::read("manifest.txt")?).map_err(|e| e.to_string())?;
     let mut paths = HashMap::new();
@@ -165,7 +186,8 @@ fn load() -> Result<(Data, HashMap<String, String>), String> {
     }
     files.insert("manifest.txt", manifest.into_bytes());
     let mods = profile::get(|p| p.setup.mods.clone());
-    Ok((Data::load(&mut files, &mods)?, paths))
+    let mut source = Source::new(files);
+    Ok((Data::load(&mut source, &mods)?, source, paths))
 }
 
 /// How long an Ogg Vorbis file plays, in seconds, from its first and last pages.
@@ -196,7 +218,7 @@ fn gif_image(bytes: &[u8]) -> Option<Image> {
 }
 
 impl Menus {
-    fn new(data: Data, paths: HashMap<String, String>) -> Menus {
+    fn new((data, source, paths): Loaded) -> Menus {
         rand::srand((macroquad::miniquad::date::now() * 1000.0) as u64);
         let p = profile::get(Profile::clone);
         let mut tracks: Vec<String> = paths.values().filter(|p| p.starts_with("Musiques/Menu/") && p.ends_with(".ogg")).cloned().collect();
@@ -207,6 +229,8 @@ impl Menus {
             p,
             dirty: false,
             data,
+            source,
+            tables: None,
             paths,
             textures: HashMap::new(),
             tracks: Tracks { paths: tracks, last: usize::MAX, playing: None, volume: 0.0 },
@@ -215,6 +239,11 @@ impl Menus {
             maker: races::Maker::default(),
             info: None,
             sheet: None,
+            parameters: None,
+            document: None,
+            note: None,
+            picker: None,
+            import: None,
             marked: HashSet::new(),
             skill_tab: characters::SkillTab::Skills,
             campaign: (0, 0),
@@ -231,6 +260,24 @@ impl Menus {
         self.p = profile::get(Profile::clone);
         self.check();
         self.set_font();
+        if reports::written() && self.p.show.report {
+            self.open_document("reports");
+        }
+    }
+
+    /// The rules again, with the mods the player chose.
+    fn use_mods(&mut self) {
+        match Data::load(&mut self.source, &self.p.setup.mods) {
+            Ok(data) => {
+                // (the arms of the mods before, which others now have the places of)
+                let own: HashSet<usize> = self.data.menu.objects.iter().filter(|o| o.id.is_empty()).map(|o| o.index).collect();
+                self.p.setup.armies.iter_mut().for_each(|a| a.objects.retain(|o| own.contains(o)));
+                self.data = data;
+                (self.tables, self.info) = (None, None);
+                self.maker.first();
+            }
+            Err(e) => self.tell(e),
+        }
     }
 
     /// Whatever the files or the rules became, what is chosen exists.
@@ -311,10 +358,18 @@ impl Menus {
         self.menu_bar();
         self.ui.set_layer(INFO_LAYER);
         self.race_info();
+        self.ui.set_layer(PARAMETERS_LAYER);
+        self.show_parameters();
+        self.ui.set_layer(DOCUMENT_LAYER);
+        self.show_document();
         self.ui.set_layer(SHEET_LAYER);
         self.character_sheet();
+        self.show_note();
         self.ui.set_layer(DIALOG_LAYER);
         self.show_dialog();
+        if self.picking() {
+            self.ui.veil(0.45);
+        }
         self.ui.set_layer(0);
         self.shortcuts();
     }
@@ -395,6 +450,7 @@ impl Menus {
         if let Some(s) = &input {
             self.ui.focus_on(id("dialog", 0), s);
         }
+        self.ui.to_top(id("dialog", 1));
         self.dialog = Some(Dialog { title, text, buttons, input, about });
     }
 
@@ -410,14 +466,22 @@ impl Menus {
         const W: f32 = 420.0;
         let lines = u.wrap(&d.text, W - 30.0, Font::Normal);
         let field = if d.input.is_some() { 28.0 } else { 0.0 };
-        let h = 23.0 + 12.0 + lines.len() as f32 * ui::TEXT_H + field + 12.0 + 27.0 + 13.0;
+        // (a long one scrolls)
+        let text_h = lines.len() as f32 * ui::TEXT_H;
+        let boxed = text_h > MOST_TEXT;
+        let text_h = text_h.min(MOST_TEXT);
+        let h = 23.0 + 12.0 + text_h + field + 12.0 + 27.0 + 13.0;
         let r = Rect::new(((SIZE.0 - W) / 2.0).floor(), ((SIZE.1 - h) / 2.0).floor(), W, h);
         u.window(r, &d.title, false);
         let mut y = r.y + 35.0;
-        for l in &lines {
-            u.label(r.x + 15.0, y, l);
-            y += ui::TEXT_H;
+        if boxed {
+            u.text_box(id("dialog", 1), Rect::new(r.x + 14.0, y, W - 28.0, text_h), &d.text, ui::PAPER);
+        } else {
+            for (k, l) in lines.iter().enumerate() {
+                u.label(r.x + 15.0, y + k as f32 * ui::TEXT_H, l);
+            }
         }
+        y += text_h;
         if let Some(s) = &mut d.input {
             if u.focus == 0 && !u.pressed {
                 u.focus_on(id("dialog", 0), s);
@@ -442,11 +506,14 @@ impl Menus {
             self.dialog = Some(d);
             return;
         };
+        if d.about == About::Import {
+            return self.go_on_import(Some(answer));
+        }
         if answer > 0 {
             return;
         }
         match d.about {
-            About::Nothing => {}
+            About::Nothing | About::Import => {}
             About::DeleteCharacters => self.delete_characters(),
             About::RenameSave => {
                 let name = d.input.unwrap_or_default().trim().to_owned();
@@ -460,6 +527,7 @@ impl Menus {
                 crate::storage::remove("setup");
                 self.has_save = false;
                 self.p.save_name.clear();
+                self.p.save_note.clear();
                 self.p.last.clear();
                 self.p.records.clear();
                 self.dirty = true;

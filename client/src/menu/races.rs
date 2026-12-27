@@ -36,6 +36,13 @@ pub fn random_look(r: &Race, female: bool) -> Vec<String> {
     r.looks[female as usize].iter().filter(|l| !l.is_empty()).map(|l| l[rand::gen_range(0, l.len())].clone()).collect()
 }
 
+impl Maker {
+    /// The first race again: the list changed.
+    pub fn first(&mut self) {
+        self.race = 0;
+    }
+}
+
 impl Menus {
     /// What is wrong with the name of a new character; empty if nothing is.
     fn name_error(&self, name: &str) -> &'static str {
@@ -155,6 +162,12 @@ impl Menus {
     }
 
     /// Picking a race opens the original's window about them.
+    /// The races, from the menu "Documents".
+    pub(super) fn open_races(&mut self) {
+        self.making = true;
+        self.pick_race(self.maker.race);
+    }
+
     fn pick_race(&mut self, k: usize) {
         if k != self.maker.race {
             for n in 0..6 {

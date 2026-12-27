@@ -22,6 +22,13 @@ fn items(names: &[String]) -> Vec<(String, bool)> {
     names.iter().map(|n| (n.clone(), false)).collect()
 }
 
+/// The window of what the player says of a world: a scenario by its path, or the saved game.
+pub struct Note {
+    path: String,
+    title: String,
+    text: String,
+}
+
 impl Menus {
     pub(super) fn left(&mut self) {
         self.ui.page(Rect::new(4.0, 51.0, 693.0, 648.0));
@@ -367,7 +374,7 @@ impl Menus {
         let all: Vec<(String, String, String)> = self.data.scenarios(&self.p.language).iter().map(|s| (s.name.clone(), s.path.clone(), s.description.clone())).collect();
         let chosen = all.iter().position(|s| s.1 == self.p.setup.scenario).unwrap_or(0);
         let text = match all.get(chosen) {
-            Some(s) if !s.2.is_empty() => s.2.clone(),
+            Some(s) if !self.p.notes.get(&s.1).unwrap_or(&s.2).is_empty() => self.p.notes.get(&s.1).unwrap_or(&s.2).clone(),
             Some(_) => self.t("Aucune description."),
             None => self.t("Aucun scénario : leurs fichiers .snr manquent."),
         };
@@ -405,7 +412,56 @@ impl Menus {
         if let Some(r) = self.p.records.get("solo").filter(|r| !r.character.is_empty()) {
             lines.push(format!("{} : {}", self.t("Personnage"), r.character));
         }
+        if !self.p.save_note.is_empty() {
+            lines.extend([String::new(), self.p.save_note.clone()]);
+        }
         lines.join("\n")
+    }
+
+    /// What "Commentaires" is about: the saved game, or the scenario (its path).
+    pub(super) fn noted(&self) -> Option<String> {
+        match self.p.setup.tab {
+            Tab::Saved if self.has_save => Some(String::new()),
+            Tab::Scenario => Some(self.p.setup.scenario.clone()).filter(|s| !s.is_empty()),
+            _ => None,
+        }
+    }
+
+    pub(super) fn open_note(&mut self) {
+        let Some(path) = self.noted() else { return };
+        let (title, text) = if path.is_empty() {
+            (self.save_name(), self.p.save_note.clone())
+        } else {
+            let Some(s) = self.data.scenarios(&self.p.language).iter().find(|s| s.path == path) else { return };
+            (s.name.clone(), self.p.notes.get(&path).unwrap_or(&s.description).clone())
+        };
+        self.ui.focus = id("note", 0);
+        self.note = Some(Note { path, title, text });
+    }
+
+    pub(super) fn show_note(&mut self) {
+        let Some(mut n) = self.note.take() else { return };
+        let cancel = self.t("Annuler");
+        let u = &mut self.ui;
+        u.veil(0.45);
+        let r = Rect::new(((u.size.0 - 420.0) / 2.0).floor(), ((u.size.1 - 310.0) / 2.0).floor(), 420.0, 310.0);
+        u.window(r, &n.title, false);
+        u.text_area(id("note", 0), Rect::new(r.x + 15.0, r.y + 33.0, 390.0, 224.0), &mut n.text, 5000);
+        let w = u.width(&cancel, Font::Normal) + 28.0;
+        let x = (r.x + (420.0 - 48.0 - 12.0 - w) / 2.0).floor();
+        let ok = u.button(Rect::new(x, r.bottom() - 40.0, 48.0, 27.0), "OK", true);
+        let cancel = u.button(Rect::new(x + 60.0, r.bottom() - 40.0, w, 27.0), &cancel, true) || u.key(KeyCode::Escape);
+        if ok {
+            let text = n.text.trim().to_owned();
+            if n.path.is_empty() {
+                self.p.save_note = text;
+            } else {
+                self.p.notes.insert(n.path, text);
+            }
+            self.dirty = true;
+        } else if !cancel {
+            self.note = Some(n);
+        }
     }
 
     // --- playing
@@ -425,7 +481,9 @@ impl Menus {
             return;
         }
         if self.p.setup.tab == Tab::Saved {
-            self.start = Some(self.p.last.clone());
+            // (two rules hold for a saved game too)
+            let kept = self.p.last.split('&').filter(|o| !o.starts_with("summons=") && !o.starts_with("recharge=")).map(str::to_owned);
+            self.start = Some(kept.chain(self.p.setup.saved_rules()).collect::<Vec<_>>().join("&"));
             return;
         }
         let chosen = self.chosen().cloned();
@@ -452,6 +510,7 @@ impl Menus {
         }
         self.p.last = options.join("&");
         self.p.save_name.clear();
+        self.p.save_note.clear();
         self.p.records.insert("solo".into(), Record { character: chosen.map_or(String::new(), |c| c.name), last: None });
         self.dirty = true;
         self.start = Some(format!("{}&new", self.p.last));
@@ -461,10 +520,9 @@ impl Menus {
     fn options(&self) -> Vec<String> {
         let (s, m) = (&self.p.setup, &self.data.menu);
         let mut out = Vec::new();
-        let mods = (!s.mods.is_empty()).then(|| format!("mods={}", s.mods.join("+")));
         if s.tab == Tab::Scenario {
             out.push(format!("scenario={}", encoded(&s.scenario)));
-            out.extend(mods);
+            out.extend(s.rules());
             return out;
         }
         let battle = s.tab == Tab::Battle;
@@ -510,7 +568,7 @@ impl Menus {
         let [xp, castles] = m.difficulties.get(s.difficulty).copied().unwrap_or([0.0, 1.0]);
         put("xp", xp, 0.0);
         put("castles", castles, 1.0);
-        out.extend(mods);
+        out.extend(s.rules());
         out
     }
 

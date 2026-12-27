@@ -79,6 +79,13 @@ fn session<T>(f: impl FnOnce(&mut Session) -> T) -> T {
 #[cfg(not(target_arch = "wasm32"))]
 pub fn set_options(options: String) {
     session(|s| s.options = Some(options));
+    crate::menu::reports::start();
+}
+
+/// Whether the menus started the game (else its options are the program's arguments).
+#[cfg(not(target_arch = "wasm32"))]
+fn from_menus() -> bool {
+    session(|s| s.options.is_some())
 }
 
 /// Whether the in-game menu is to be drawn, and for the first time since it opened.
@@ -321,10 +328,10 @@ pub fn progress(text: &str, new_game: bool, seat: usize, frags: [i64; 3], deaths
     #[cfg(not(target_arch = "wasm32"))]
     {
         // (a game started by the menus is one of their character's)
-        if session(|s| s.options.is_some()) {
+        if from_menus() {
             crate::menu::profile::earned(text, new_game, seat);
+            crate::menu::reports::write(text, [frags[0], frags[1], frags[2], deaths], seat);
         }
-        let _ = (frags, deaths);
     }
 }
 
@@ -397,14 +404,16 @@ pub enum Show {
     AlliedGhosts,
 }
 
-/// Whether the player wants to see `what` (by default all but the allies' ghosts).
+/// What shows by default, a bit for each [`Show`]: all but the allies' ghosts.
+pub const USUAL_SHOW: u32 = !(1 << Show::AlliedGhosts as u32);
+
+/// Whether the player wants to see `what`.
 pub fn shows(what: Show) -> bool {
-    let default = !(1 << Show::AlliedGhosts as u32);
     #[cfg(target_arch = "wasm32")]
     // SAFETY: no arguments.
-    let mask = if crate::options::test_mode() { default } else { unsafe { vendetta_display() } };
+    let mask = if crate::options::test_mode() { USUAL_SHOW } else { unsafe { vendetta_display() } };
     #[cfg(not(target_arch = "wasm32"))]
-    let mask: u32 = default;
+    let mask = if from_menus() { crate::menu::profile::get(|p| p.show.mask) } else { USUAL_SHOW };
     mask & (1 << what as u32) != 0
 }
 
@@ -414,7 +423,7 @@ pub fn comment_time() -> Option<f64> {
     // SAFETY: no arguments.
     return Some(unsafe { vendetta_comment_time() }).filter(|&t| t > 0 && !crate::options::test_mode()).map(|t| t as f64 / 100.0);
     #[cfg(not(target_arch = "wasm32"))]
-    None
+    from_menus().then(|| crate::menu::profile::get(|p| p.show.comment_time as f64 / 100.0))
 }
 
 /// The language the menu chose, by its `Langues.ini` suffix.
@@ -427,7 +436,7 @@ pub fn language() -> Option<String> {
         return (!suffix.is_empty()).then_some(suffix);
     }
     #[cfg(not(target_arch = "wasm32"))]
-    session(|s| s.options.is_some()).then(|| crate::menu::profile::get(|p| p.language.clone()))
+    from_menus().then(|| crate::menu::profile::get(|p| p.language.clone()))
 }
 
 /// What a volume setting is for.

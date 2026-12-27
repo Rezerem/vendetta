@@ -1,5 +1,6 @@
 //! The right side, "Charger personnage": the characters, and what the chosen one is.
 
+use super::data::Data;
 use super::profile::{Character, Key, Profile};
 use super::progress::{BASE, KILLS, Progress, STATS};
 use super::ui::{Entry, Font, INK, PAPER, Pick, TEXT_H, id};
@@ -13,19 +14,20 @@ pub enum SkillTab {
     Treasures,
 }
 
-const STAT_NAMES: [&str; 6] = ["Vie", "Energie", "Magie", "Moral", "Attaque", "Défense"];
+pub const STAT_NAMES: [&str; 6] = ["Vie", "Energie", "Magie", "Moral", "Attaque", "Défense"];
 /// The lists of the skills, in the order of the groups of `Progress`.
-const SKILL_LISTS: [&str; 4] = ["special", "resources", "services", "objects"];
+pub const SKILL_LISTS: [&str; 4] = ["special", "resources", "services", "objects"];
+
+/// The player mods: folder as `mods=` writes it, name, what they add.
+pub const MODS: [(&str, &str, &str); 3] = [
+    ("sylpack", "SylPack", "Le centaure et le lutin, jouables, le peuple des golems, et 25 objets : armures légendaires, talents, pelle, pistolet mitrailleur…"),
+    ("magie_effigique", "Magie effigique", "L'atelier de sculpture, où fabriquer dix effigies de vie, de feu et de mort."),
+    ("magie_shamanique", "Magie shamanique", "Le bosquet, où appeler ours et tigres, et obtenir un ours de monte."),
+];
 
 /// The player mods as the menus call them, by their folder as `mods=` writes it.
 pub fn mod_names(mods: &[String]) -> String {
-    let name = |m: &String| match m.as_str() {
-        "magie_effigique" => "Magie effigique".to_owned(),
-        "magie_shamanique" => "Magie shamanique".to_owned(),
-        "sylpack" => "SylPack".to_owned(),
-        _ => m.clone(),
-    };
-    mods.iter().map(name).collect::<Vec<_>>().join(", ")
+    mods.iter().map(|m| MODS.iter().find(|k| k.0 == m).map_or(m.clone(), |k| k.1.to_owned())).collect::<Vec<_>>().join(", ")
 }
 
 impl Character {
@@ -43,11 +45,31 @@ impl Character {
 }
 
 /// A treasure of a race: how the profile keeps it, its price, its name and description.
-struct Treasure {
-    key: Key,
-    price: i64,
-    name: String,
+pub struct Treasure {
+    pub key: Key,
+    pub price: i64,
+    pub name: String,
     description: String,
+}
+
+/// The treasures of a race: the game's own by their rank, a mod's by its id.
+pub fn treasures_of(data: &Data, lang: &str, race: usize) -> Vec<Treasure> {
+    let Some(r) = data.race(race) else { return Vec::new() };
+    let mut rank = 0;
+    r.treasures
+        .iter()
+        .map(|t| {
+            let key = if t.id.is_empty() {
+                rank += 1;
+                Key::Rank(rank)
+            } else {
+                Key::Id(t.id.clone())
+            };
+            let text = super::data::of(&t.text, lang);
+            let part = |k: usize| text.and_then(|t| t.get(k)).cloned().unwrap_or_default();
+            Treasure { key, price: t.price, name: part(0), description: part(1) }
+        })
+        .collect()
 }
 
 impl Menus {
@@ -67,7 +89,7 @@ impl Menus {
         self.dirty = true;
     }
 
-    fn progress_of(&self, c: &Character) -> Progress {
+    pub(super) fn progress_of(&self, c: &Character) -> Progress {
         Progress::parse(&c.progress).placed(&self.data.menu.skill_ids, &self.data.menu.race_ids)
     }
 
@@ -155,27 +177,7 @@ impl Menus {
             return;
         };
         self.ui.centred(Rect::new(836.0, 65.0, 157.0, 14.0), &c.name, INK, Font::LargeBold);
-        let p = self.progress_of(&c);
-        let race = match self.data.race(c.race) {
-            Some(r) => super::races::race_name(r, &self.p.language, c.female),
-            None => format!("({})", mod_names(&c.mods)),
-        };
-        let mut lines = vec![
-            ("Niveau", p.character_level().to_string()),
-            ("Equipe", String::new()),
-            ("Race", race),
-            ("Sexe", self.t(if c.female { "Féminin" } else { "Masculin" })),
-        ];
-        let show = self.p.skills.show.clone();
-        for (i, name) in STAT_NAMES.into_iter().enumerate() {
-            let level = p.level(STATS, i);
-            let v = match show.as_str() {
-                "level" => level + 1,
-                "xp" => (p.xp(STATS, i) / if i < 4 { 1.0 } else { 20.0 }) as i64,
-                _ => BASE + level,
-            };
-            lines.push((name, v.to_string()));
-        }
+        let lines = self.described(&c);
         let names: Vec<String> = lines.iter().map(|(n, _)| self.t_colon(n)).collect();
         let x = 842.0 + names.iter().map(|n| self.ui.width(n, Font::Normal)).fold(0.0, f32::max).round();
         self.figure(Rect::new(945.0, 167.0, 48.0, 64.0), &c.look, 2);
@@ -195,6 +197,38 @@ impl Menus {
         }
     }
 
+    /// What a character is: the names and the values, its characteristics from the fifth on.
+    fn described(&self, c: &Character) -> Vec<(&'static str, String)> {
+        let p = self.progress_of(c);
+        let race = match self.data.race(c.race) {
+            Some(r) => super::races::race_name(r, &self.p.language, c.female),
+            None => format!("({})", mod_names(&c.mods)),
+        };
+        let mut lines = vec![
+            ("Niveau", p.character_level().to_string()),
+            ("Equipe", String::new()),
+            ("Race", race),
+            ("Sexe", self.t(if c.female { "Féminin" } else { "Masculin" })),
+        ];
+        for (i, name) in STAT_NAMES.into_iter().enumerate() {
+            let level = p.level(STATS, i);
+            let v = match self.p.skills.show.as_str() {
+                "level" => level + 1,
+                "xp" => (p.xp(STATS, i) / if i < 4 { 1.0 } else { 20.0 }) as i64,
+                _ => BASE + level,
+            };
+            lines.push((name, v.to_string()));
+        }
+        lines
+    }
+
+    /// The same as lines, without its team, then its characteristics.
+    pub(super) fn facts(&self, c: &Character) -> (Vec<String>, Vec<String>) {
+        let told = |all: &[(&str, String)]| all.iter().filter(|l| l.0 != "Equipe").map(|(name, v)| format!("{} {v}", self.t_colon(name))).collect();
+        let all = self.described(c);
+        (told(&all[..4]), told(&all[4..]))
+    }
+
     /// "Apparence", and the buttons.
     fn look(&mut self) {
         let names = ["Apparence", "Personnaliser", "Supprimer", "Exporter", "Importer"].map(|s| self.t(s));
@@ -204,26 +238,24 @@ impl Menus {
         if let Some(c) = &chosen {
             self.figure(Rect::new(731.0, 320.0, 72.0, 96.0), &c.look, 2);
         }
-        let can = [chosen.as_ref().is_some_and(|c| self.available(c)), chosen.is_some() || !self.marked.is_empty(), false, false];
+        let can = [chosen.as_ref().is_some_and(|c| self.available(c)), chosen.is_some() || !self.marked.is_empty(), chosen.as_ref().is_some_and(|c| self.available(c)) || !self.marked.is_empty(), true];
         let mut pressed = None;
         for (k, (name, can)) in names[1..].iter().zip(can).enumerate() {
             let r = Rect::new(715.0, 424.0 + 35.0 * k as f32, 104.0, 27.0);
             if self.ui.button(r, name, can) {
                 pressed = Some(k);
             }
-            if k >= 2 {
-                let soon = self.t("Pas encore dans cette version.");
-                self.ui.tooltip(r, &soon);
-            }
         }
         match pressed {
             Some(0) => self.open_sheet(),
             Some(1) => self.ask_delete(),
+            Some(2) => self.export_characters(),
+            Some(3) => self.pick_import(),
             _ => {}
         }
     }
 
-    fn skill_text(&self, p: &Progress) -> String {
+    pub(super) fn skill_text(&self, p: &Progress) -> String {
         let s = &self.p.skills;
         let mut known = Vec::new();
         for (g, list) in SKILL_LISTS.into_iter().enumerate() {
@@ -251,7 +283,7 @@ impl Menus {
         text
     }
 
-    fn kill_text(&self, p: &Progress) -> String {
+    pub(super) fn kill_text(&self, p: &Progress) -> String {
         let name = |i: usize, n: i64| self.data.names_of(&self.p.language, if n > 1 { "manyRaces" } else { "races" }).get(i).map_or("?", String::as_str);
         let mut kills: Vec<(&str, i64)> = p.groups[KILLS].iter().enumerate().filter(|(_, n)| **n > 0.0).map(|(i, &n)| (name(i, n as i64), n as i64)).collect();
         kills.sort_by_cached_key(|k| plain(k.0));
@@ -259,30 +291,10 @@ impl Menus {
         format!("{text}\nTOTAL : {}", p.all_kills())
     }
 
-    /// The treasures of a race: the game's own by their rank, a mod's by its id.
-    fn treasures_of(&self, race: usize) -> Vec<Treasure> {
-        let Some(r) = self.data.race(race) else { return Vec::new() };
-        let mut rank = 0;
-        r.treasures
-            .iter()
-            .map(|t| {
-                let key = if t.id.is_empty() {
-                    rank += 1;
-                    Key::Rank(rank)
-                } else {
-                    Key::Id(t.id.clone())
-                };
-                let text = super::data::of(&t.text, &self.p.language);
-                let part = |k: usize| text.and_then(|t| t.get(k)).cloned().unwrap_or_default();
-                Treasure { key, price: t.price, name: part(0), description: part(1) }
-            })
-            .collect()
-    }
-
     /// The race's treasures, those the character takes along ticked, as its fortune allows
     /// (`Perso::fortune`, `World::load_talents`).
     fn treasures(&mut self, r: Rect, c: &Character, p: &Progress) {
-        let all = self.treasures_of(c.race);
+        let all = treasures_of(&self.data, &self.p.language, c.race);
         let mut own: Vec<Key> = c.treasures.clone().unwrap_or_else(|| all.iter().filter(|t| t.price == 0).map(|t| t.key.clone()).collect());
         let words = super::data::of(&self.data.menu.fortune, &self.p.language).cloned().unwrap_or_default();
         let word = |k: usize| words.get(k).map_or("", String::as_str);
@@ -335,7 +347,7 @@ impl Menus {
 
     // --- what the menu "Personnages" does
 
-    fn selected(&self) -> Vec<String> {
+    pub(super) fn selected(&self) -> Vec<String> {
         self.p.characters.iter().map(|c| c.name.clone()).filter(|n| *n == self.p.chosen || self.marked.contains(n)).collect()
     }
 

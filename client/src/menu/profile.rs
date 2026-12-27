@@ -29,6 +29,31 @@ pub struct Profile {
     pub last: String,
     /// By game ("solo", "solo/2"), its character and what it had when last saved.
     pub records: BTreeMap<String, Record>,
+    pub show: Show,
+    /// The player's name in network play.
+    pub player_name: String,
+    /// What the player says of the scenarios, by their path, and of the saved game.
+    pub notes: BTreeMap<String, String>,
+    pub save_note: String,
+}
+
+/// What the options window has the game show.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Show {
+    /// A bit for each `storage::Show`.
+    pub mask: u32,
+    /// How long comments show, in hundredths of a second per character.
+    pub comment_time: i64,
+    /// Reports of the games are kept, and shown at their end.
+    pub record: bool,
+    pub report: bool,
+}
+
+impl Default for Show {
+    fn default() -> Show {
+        Show { mask: crate::storage::USUAL_SHOW, comment_time: 16, record: true, report: true }
+    }
 }
 
 impl Default for Profile {
@@ -44,6 +69,10 @@ impl Default for Profile {
             save_name: String::new(),
             last: String::new(),
             records: BTreeMap::new(),
+            show: Show::default(),
+            player_name: String::new(),
+            notes: BTreeMap::new(),
+            save_note: String::new(),
         }
     }
 }
@@ -162,6 +191,16 @@ pub struct Setup {
     pub difficulty: usize,
     /// The mods, as `mods=` writes them.
     pub mods: Vec<String>,
+    /// The rules that are the original's, by their option (`parameters::RULES`).
+    pub original: Vec<String>,
+    /// The shape of the land and the seed, as their options; empty: by chance.
+    pub shape: String,
+    pub seed: String,
+    pub speed: i64,
+    pub summons: i64,
+    pub recharge: bool,
+    pub god: bool,
+    pub perf: bool,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -205,6 +244,14 @@ impl Default for Setup {
             resurrection: 2,
             difficulty: 0,
             mods: Vec::new(),
+            original: Vec::new(),
+            shape: String::new(),
+            seed: String::new(),
+            speed: 10,
+            summons: 50,
+            recharge: true,
+            god: false,
+            perf: false,
         }
     }
 }
