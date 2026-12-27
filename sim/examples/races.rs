@@ -5,7 +5,11 @@
 //! and description in each language of `Langues.ini`, by suffix; its treasures' prices, names
 //! and descriptions (`treasures`, by the same languages). Also the random names, male
 //! and female, what the setup screen's lists offer (`menu`, see [`menu`]), and what the window
-//! about the races tells of each (`info`, see [`race_info`]).
+//! about the races tells of each (`info`, see [`race_info`]). With a second argument
+//! `documents`, the tables of the menu "Documents" instead (`dist/documents.json`).
+
+#[path = "support/documents.rs"]
+mod documents;
 
 use sim::files::Files;
 use sim::ini::Ini;
@@ -321,6 +325,9 @@ fn main() {
         .into_iter()
         .filter_map(|l| Rules::load(&files, &l.folder).ok().map(|r| (l.suffix, r)))
         .collect();
+    if std::env::args().nth(2).as_deref() == Some("documents") {
+        return println!("{}", documents::documents(&files, &languages(&files), &langs));
+    }
     let (_, rules) = &langs[0];
     let races = (0..rules.races.len()).filter(|&i| rules.races[i].playable).map(|i| {
         let r = &rules.races[i];

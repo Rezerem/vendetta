@@ -48,6 +48,11 @@ cargo run --release -q -p sim --example races assets >dist/races.json
 races=$(sha256sum dist/races.json | cut -c1-16)
 sed -i "s|\"races.json\"|\"races.json?v=$races\"|" dist/index.html
 grep -q "races.json?v=$races" dist/index.html
+# The tables of the menu "Documents".
+cargo run --release -q -p sim --example races assets documents >dist/documents.json
+documents=$(sha256sum dist/documents.json | cut -c1-16)
+sed -i "s|\"documents.json\"|\"documents.json?v=$documents\"|" dist/index.html
+grep -q "documents.json?v=$documents" dist/index.html
 # The victory and defeat banner, redrawn in every language (see tools/banner_text.py).
 python3 -I tools/banner_text.py build assets
 # The files the game loads as it starts, in a few bundles (see bundle.py), and their index,

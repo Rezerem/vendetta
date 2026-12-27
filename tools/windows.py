@@ -128,13 +128,16 @@ def build():
     scenarios()
     with open(os.path.join(DIST, "races.json"), "wb") as f:
         run("cargo", "run", "--release", "-q", "-p", "sim", "--example", "races", "assets", stdout=f)
-    with open(os.path.join(DIST, "races.json"), encoding="utf-8") as f:
-        json.load(f)
+    with open(os.path.join(DIST, "documents.json"), "wb") as f:
+        run("cargo", "run", "--release", "-q", "-p", "sim", "--example", "races", "assets", "documents", stdout=f)
+    for name in ("races.json", "documents.json"):
+        with open(os.path.join(DIST, name), encoding="utf-8") as f:
+            json.load(f)
     run(sys.executable, "bundle.py", "assets", "dist")
 
     page = read(os.path.join(ROOT, "web", "index.html"))
     page = replace(page, 'const build = "dev";', f'const build = "{digest(os.path.join(DIST, "client.wasm"))}";')
-    for name in ("client.wasm", "mq_js_bundle.js", "qrcode.js", "races.json", "bundles.json"):
+    for name in ("client.wasm", "mq_js_bundle.js", "qrcode.js", "races.json", "documents.json", "bundles.json"):
         page = replace(page, f'"{name}"', f'"{name}?v={digest(os.path.join(DIST, name))}"')
     arts = json.dumps(artworks(), separators=(",", ":"))
     page = replace(page, "const arts = [/* build-web.sh */];", f"const arts = {arts};")

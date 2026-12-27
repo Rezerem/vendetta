@@ -6,6 +6,7 @@
 - **Two players on one computer**: the original's split screen, the first player with the keyboard (the numeric pad moves a cursor), the second one with the mouse. The Multijoueur tab sets it up, or an online game.
 - **Online games from `Vendetta.cmd`**: creating a game starts the server, open to the local network: the others join with the game's link, in their browser. The Multijoueur tab shows whether it runs and can stop it; closing the game stops it too.
 - **Options window**: the original's (Options > Paramètres, Ctrl+O), with its tree of pages. It holds the port's rules and the original's two, multiple summons and objects' cooldowns, which are now adjustable, and chooses what the interface, the messages and the characters show.
+- **Menu bar**: the original's missing menus and their keys. *Mondes* renames, comments and deletes the saved game; *Personnages* exports, selects and sorts skills; *Documents* has the buildings, bestiary, objects, resources, peoples and artworks; *?* has the summary and the help.
 
 ## v0.2 (2026-12-27)
 

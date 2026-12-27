@@ -56,7 +56,11 @@
   #menubar > div > button:hover, #menubar > div.open > button { background: #cce4f7; }
   #menubar .drop { position: absolute; z-index: 5; left: 0; top: 100%; background: #f0f0f0; border: 1px solid #a0a0a0;
                box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.4); padding: 2px; min-width: 190px; display: none; }
-  #menubar .open .drop { display: block; }
+  #menubar .open > .drop { display: block; }
+  #menubar .sub { position: relative; }
+  #menubar .sub > button::after { content: "▸"; float: right; margin-right: -14px; }
+  #menubar .sub > .drop { left: 100%; top: -3px; }
+  #menubar .sub:hover > .drop, #menubar .sub:focus-within > .drop { display: block; }
   #menubar .drop button { display: block; width: 100%; text-align: left; background: none; border: none;
                       padding: 4px 22px; white-space: nowrap; }
   #menubar .drop button:hover:not(:disabled), #menubar .drop button:focus-visible { background: #0078d7; color: #fff; }
@@ -197,7 +201,7 @@
   #menu .pick { display: flex; gap: 4px; min-width: 0; }
   #menu .pick select, #menu .pick input { flex: 1; min-width: 0; }
   /* windows over the menu: the rules, the options, the look of a character */
-  #menu .original, #character, #about { position: fixed; inset: 0; z-index: 6; display: flex; align-items: center;
+  #menu .original, #character, #about, #world-note { position: fixed; inset: 0; z-index: 6; display: flex; align-items: center;
                     justify-content: center; background: rgba(0, 0, 0, 0.45); }
   #menu .window { background: #f0f0f0; border: 1px solid; border-color: #fff #555 #555 #fff; box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.6);
                   padding: 0 14px 12px; box-sizing: border-box; width: min(100%, 420px); max-height: 100%; overflow-y: auto; }
@@ -266,6 +270,11 @@
   #reports .buttons { flex: none; display: flex; gap: 8px; justify-content: flex-end; margin: 0; padding: 6px 10px; background: #f0f0f0; border-bottom: 1px solid #a0a0a0; }
   #reports .report { flex: 1; overflow: auto; padding: 8px; font: 16px "Times New Roman", Times, serif; user-select: text; }
   #reports .report:focus { outline: none; }
+  #reports .report td img { vertical-align: middle; image-rendering: pixelated; }
+  #reports .report.art { background: #000; color: #a8b892; font-family: Arial, sans-serif; text-align: center; }
+  #reports .report.art img { max-width: 100%; }
+  #reports .report.help { white-space: pre-wrap; line-height: 1.4; padding: 8px max(8px, calc(50% - 400px)); }
+  #world-note textarea { width: 100%; height: 220px; resize: vertical; font: inherit; user-select: text; }
   /* the window about the races, beside the form: moved by its title, as big as the menu */
   #menu #race-info { position: fixed; z-index: 4; top: 4px; left: 232px; width: 462px; padding: 0 8px 8px;
                      max-height: calc((100vh - 8px) / var(--zoom, 1)); }
@@ -296,10 +305,12 @@
   @media (max-width: 760px) {
     #menu { font-size: 14px; }
     #desk { width: 100%; min-height: 100%; }
-    #menubar { font-size: 14px; }
+    #menubar { font-size: 14px; flex-wrap: wrap; }
     #menubar > div > button { padding: 9px 10px; }
     #menubar .drop { position: fixed; top: auto; right: 6px; left: 6px; }
     #menubar .drop button { padding: 10px 24px; }
+    #menubar > div > .drop { max-height: 75vh; overflow-y: auto; }
+    #menubar .sub > .drop { position: static; border: none; box-shadow: none; padding: 0 0 0 16px; }
     #sides { display: flex; flex-direction: column; padding: 3px 3px 0; }
     #menu .tabs { overflow-x: auto; scrollbar-width: none; }
     #menu .tabs button { flex: 1 0 auto; padding: 9px 10px; }
@@ -408,7 +419,7 @@
   const translations = {
     EN: {
       "Vendetta est un jeu de rôle en 2D vu de dessus du début des années 2000, centré sur la construction, l'artisanat, le commerce et le combat, bien avant que Minecraft n'existe. Ceci est une adaptation récente pour le Web, avec quelques agréments en plus. Pour un jeu plus récent de l'auteur original, voyez": "Vendetta is a 2D top-down RPG game from the early 2000s that focused on building, crafting, trading and fighting, before Minecraft ever existed. This is a recent port for the Web with some niceties added in. For a more recent game by the original author, look at",
-      "Nouveau": "New game",
+      "Nouveau": "New",
       "Multijoueur": "Multiplayer",
       "Langue": "Language",
       "Votre nom": "Your name",
@@ -505,7 +516,7 @@
       "1,5 × le plus rapide": "1.5 × the fastest",
       "2 × le plus rapide": "2 × the fastest",
       "3 × le plus rapide": "3 × the fastest",
-      "Quitter": "Leave",
+      "Quitter la partie": "Leave",
       "Jouer": "Play",
       "Invincible": "Invincible",
       "Performances": "Performance",
@@ -519,6 +530,14 @@
       "Local (2 joueurs sur cet ordinateur)": "Local (2 players on this computer)",
       "En ligne": "Online",
       "Rejoindre une partie": "Join a game",
+      "Meilleures compétences": "Best skills",
+      "(Maj+Suppr)": "(Shift+Del)",
+      "Entrez le nouveau nom du monde :": "Enter the world's new name:",
+      "Supprimer les personnages sélectionnés ?": "Delete the selected characters?",
+      "Le navigateur ne laisse pas le jeu fermer cette fenêtre : fermez-la vous-même.": "The browser does not let the game close this window: please close it yourself.",
+      "Epoques": "Ages",
+      "Races jouables": "Playable races",
+      "Caractéristiques": "Characteristics",
       "Afficher Vie/Mort.": "Show life/death.",
       "Afficher gains/pertes argent.": "Show money gains/losses.",
       "Afficher gains/pertes ressources.": "Show resource gains/losses.",
@@ -611,7 +630,7 @@
     },
     ES: {
       "Vendetta est un jeu de rôle en 2D vu de dessus du début des années 2000, centré sur la construction, l'artisanat, le commerce et le combat, bien avant que Minecraft n'existe. Ceci est une adaptation récente pour le Web, avec quelques agréments en plus. Pour un jeu plus récent de l'auteur original, voyez": "Vendetta es un juego de rol en 2D con vista cenital de principios de los años 2000, centrado en la construcción, la artesanía, el comercio y el combate, antes de que existiera Minecraft. Esta es una adaptación reciente para la Web, con algunas mejoras añadidas. Para un juego más reciente del autor original, mira",
-      "Nouveau": "Nueva partida",
+      "Nouveau": "Nuevo",
       "Multijoueur": "Multijugador",
       "Langue": "Idioma",
       "Votre nom": "Su nombre",
@@ -708,7 +727,7 @@
       "1,5 × le plus rapide": "1,5 × el más rápido",
       "2 × le plus rapide": "2 × el más rápido",
       "3 × le plus rapide": "3 × el más rápido",
-      "Quitter": "Salir",
+      "Quitter la partie": "Salir",
       "Jouer": "Jugar",
       "Invincible": "Invencible",
       "Performances": "Rendimiento",
@@ -722,6 +741,14 @@
       "Local (2 joueurs sur cet ordinateur)": "Local (2 jugadores en este ordenador)",
       "En ligne": "En línea",
       "Rejoindre une partie": "Unirse a una partida",
+      "Meilleures compétences": "Mejores habilidades",
+      "(Maj+Suppr)": "(Mayús+Supr)",
+      "Entrez le nouveau nom du monde :": "Escriba el nuevo nombre del mundo:",
+      "Supprimer les personnages sélectionnés ?": "¿Eliminar los personajes seleccionados?",
+      "Le navigateur ne laisse pas le jeu fermer cette fenêtre : fermez-la vous-même.": "El navegador no permite que el juego cierre esta ventana: ciérrela usted mismo.",
+      "Epoques": "Épocas",
+      "Races jouables": "Razas jugables",
+      "Caractéristiques": "Características",
       "Afficher Vie/Mort.": "Mostrar vida/muerte.",
       "Afficher gains/pertes argent.": "Mostrar ganancias/pérdidas de dinero.",
       "Afficher gains/pertes ressources.": "Mostrar ganancias/pérdidas de recursos.",
@@ -835,7 +862,7 @@
       "Ce lien rejoint cette partie.": "このリンクでこのゲームに参加できます。",
       "Monde (choisi par l'hôte)": "世界（ホストが選択）",
       "Taille de la carte": "マップの大きさ",
-      "Peuples": "民族の数",
+      "Peuples": "民族",
       "Villageois par peuple": "民族ごとの村人の数",
       "Routes": "道",
       "vers les châteaux proches": "近くの城へ",
@@ -914,7 +941,7 @@
       "1,5 × le plus rapide": "最速の1.5倍",
       "2 × le plus rapide": "最速の2倍",
       "3 × le plus rapide": "最速の3倍",
-      "Quitter": "退出",
+      "Quitter la partie": "退出",
       "Jouer": "プレイ",
       "Invincible": "無敵",
       "Performances": "パフォーマンス",
@@ -928,6 +955,14 @@
       "Local (2 joueurs sur cet ordinateur)": "ローカル（このPCで2人）",
       "En ligne": "オンライン",
       "Rejoindre une partie": "ゲームに参加",
+      "Meilleures compétences": "最高スキル",
+      "(Maj+Suppr)": "(Shift+Del)",
+      "Entrez le nouveau nom du monde :": "世界の新しい名前を入力してください：",
+      "Supprimer les personnages sélectionnés ?": "選択したキャラクターを削除しますか？",
+      "Le navigateur ne laisse pas le jeu fermer cette fenêtre : fermez-la vous-même.": "ブラウザーの制限によりゲームからウィンドウを閉じられません。手動で閉じてください。",
+      "Epoques": "時代",
+      "Races jouables": "プレイ可能種族",
+      "Caractéristiques": "能力値",
       "Afficher Vie/Mort.": "生死を表示する。",
       "Afficher gains/pertes argent.": "お金の増減を表示する。",
       "Afficher gains/pertes ressources.": "資源の増減を表示する。",
@@ -1023,7 +1058,7 @@
     },
     ZH: {
       "Vendetta est un jeu de rôle en 2D vu de dessus du début des années 2000, centré sur la construction, l'artisanat, le commerce et le combat, bien avant que Minecraft n'existe. Ceci est une adaptation récente pour le Web, avec quelques agréments en plus. Pour un jeu plus récent de l'auteur original, voyez": "Vendetta 是一款2000年代初的俯视角2D角色扮演游戏，早在 Minecraft 出现之前就以建造、制作、交易和战斗为核心。这是最近为网页移植的版本，并加入了一些便利改进。原作者较新的游戏请看：",
-      "Nouveau": "新游戏",
+      "Nouveau": "新建",
       "Multijoueur": "多人游戏",
       "Langue": "语言",
       "Votre nom": "你的名字",
@@ -1120,7 +1155,7 @@
       "1,5 × le plus rapide": "最快者的1.5倍",
       "2 × le plus rapide": "最快者的2倍",
       "3 × le plus rapide": "最快者的3倍",
-      "Quitter": "退出",
+      "Quitter la partie": "退出",
       "Jouer": "开始",
       "Invincible": "无敌",
       "Performances": "性能",
@@ -1134,6 +1169,14 @@
       "Local (2 joueurs sur cet ordinateur)": "本地（同一台电脑2人）",
       "En ligne": "在线",
       "Rejoindre une partie": "加入游戏",
+      "Meilleures compétences": "最佳技能",
+      "(Maj+Suppr)": "(Shift+Del)",
+      "Entrez le nouveau nom du monde :": "请输入世界的新名称：",
+      "Supprimer les personnages sélectionnés ?": "删除所选角色？",
+      "Le navigateur ne laisse pas le jeu fermer cette fenêtre : fermez-la vous-même.": "浏览器不允许游戏关闭此窗口，请自行关闭。",
+      "Epoques": "时代",
+      "Races jouables": "可玩种族",
+      "Caractéristiques": "属性",
       "Afficher Vie/Mort.": "显示复活/死亡。",
       "Afficher gains/pertes argent.": "显示金钱增减。",
       "Afficher gains/pertes ressources.": "显示资源增减。",
@@ -1263,14 +1306,37 @@
  <div id="desk">
   <nav id="menubar">
     <div><button type="button">Partie</button><div class="drop" id="bar-game"></div></div>
+    <div><button type="button">Mondes</button><div class="drop">
+      <button type="button" data-do="world-rename">Renommer</button>
+      <button type="button" data-do="world-note">Commentaires</button>
+      <button type="button" data-do="world-edit" disabled>Editer</button>
+      <hr><button type="button" data-do="world-delete">Supprimer</button></div></div>
     <div><button type="button">Personnages</button><div class="drop">
-      <button type="button" data-do="new">Nouveau</button>
+      <button type="button" data-do="new"><span>Nouveau</span> (Ctrl+N)</button>
       <button type="button" data-do="load">Charger</button>
+      <button type="button" data-do="export">Exporter</button>
       <button type="button" data-do="edit">Personnaliser</button>
-      <hr><button type="button" data-do="delete">Supprimer</button></div></div>
+      <hr><div class="sub"><button type="button">Sélectionner</button><div class="drop"><button type="button" data-do="select-all"><span>Tous</span> (Ctrl+A)</button>
+        <hr><button type="button" data-do="best-0"><span>Meilleur niveau</span> (Ctrl+I)</button>
+        <button type="button" data-do="best-1">Meilleures compétences</button>
+        <button type="button" data-do="best-2">Meilleur tueur</button>
+        <button type="button" data-do="best-3">Meilleur guerrier (max vie)</button>
+        <button type="button" data-do="best-4">Meilleur archer (max energie)</button>
+        <button type="button" data-do="best-5">Meilleur magicien (max magie)</button>
+        <button type="button" data-do="best-6">Meilleur seigneur (max moral)</button></div></div>
+      <div class="sub"><button type="button">Compétences</button><div class="drop"><button type="button" data-skills="all=1">Afficher toutes</button>
+        <hr><button type="button" data-skills="sort=none">Aucun tri</button><button type="button" data-skills="sort=name">Tri par nom</button><button type="button" data-skills="sort=score">Tri par score</button>
+        <hr><button type="button" data-skills="show=score">Score</button><button type="button" data-skills="show=level">Niveau</button><button type="button" data-skills="show=xp">Expérience</button></div></div>
+      <hr><button type="button" data-do="delete"><span>Supprimer</span> (Maj+Suppr)</button></div></div>
     <div><button type="button">Documents</button><div class="drop">
-      <button type="button" data-do="races"><span>Races</span> (F6)</button>
-      <hr><button type="button" data-do="reports"><span>Statistiques</span> (F8)</button></div></div>
+      <button type="button" data-doc="buildings"><span>Bâtiments</span> (F1)</button>
+      <button type="button" data-doc="bestiary"><span>Bestiaire</span> (F2)</button>
+      <button type="button" data-doc="objects"><span>Objets</span> (F3)</button>
+      <button type="button" data-doc="resources"><span>Ressources</span> (F4)</button>
+      <button type="button" data-doc="races"><span>Races</span> (F6)</button>
+      <button type="button" data-doc="peoples"><span>Peuples</span> (F7)</button>
+      <hr><button type="button" data-doc="reports"><span>Statistiques</span> (F8)</button>
+      <button type="button" data-doc="artworks"><span>Artworks</span> (F9)</button></div></div>
     <div><button type="button">Options</button><div class="drop">
       <button type="button" data-do="options"><span>Paramètres</span> (Ctrl+O)</button>
       <button type="button" id="bar-music"><span>Musique</span> (Ctrl+M)</button>
@@ -1284,7 +1350,9 @@
         <option value="ZH">中文（简体）</option>
       </select></div></div>
     <div><button type="button">?</button><div class="drop">
-      <button type="button" data-do="about">A propos</button>
+      <button type="button" data-doc="summary"><span>Résumé</span> (F11)</button>
+      <button type="button" data-doc="help"><span>Aide de Jeu</span> (F12)</button>
+      <hr><button type="button" data-do="about">A propos</button>
       <button type="button" data-share="game">Partager</button></div></div>
   </nav>
   <div id="sides">
@@ -1474,7 +1542,7 @@
        </fieldset></div>
       </fieldset>
       <div class="buttons">
-        <button type="button" class="push" id="leave">Quitter</button>
+        <button type="button" class="push" id="leave">Quitter la partie</button>
         <button type="button" class="push" id="room-start">Jouer</button>
       </div>
     </div>
@@ -1622,6 +1690,11 @@
     <p>Vendetta est un jeu de rôle en 2D vu de dessus du début des années 2000, centré sur la construction, l'artisanat, le commerce et le combat, bien avant que Minecraft n'existe. Ceci est une adaptation récente pour le Web, avec quelques agréments en plus. Pour un jeu plus récent de l'auteur original, voyez <a href="https://store.steampowered.com/app/397160/Aurora_Dusk_Steam_Age/" target="_blank" rel="noopener">Aurora Dusk: Steam Age</a></p>
     <p><a href="https://github.com/qsantos/vendetta" target="_blank" rel="noopener">github.com/qsantos/vendetta</a></p>
     <div class="buttons"><button type="button" class="push" id="about-close">Fermer</button></div>
+  </div></div>
+  <div id="world-note" hidden><div class="window" role="dialog" aria-labelledby="world-note-title">
+    <h1 id="world-note-title"></h1>
+    <textarea aria-label="Commentaires"></textarea>
+    <div class="buttons"><button type="button" class="push" id="world-note-ok">OK</button><button type="button" class="push" id="world-note-cancel">Annuler</button></div>
   </div></div>
   <div id="reports" role="dialog" aria-label="Statistiques" hidden>
     <div class="buttons"><button type="button" class="push" id="reports-save">Enregistrer en HTML</button><button type="button" class="push" id="reports-close">Fermer la page</button></div>
@@ -2827,6 +2900,20 @@
     };
     for (const radio of form.querySelectorAll("[name=land-from]")) radio.addEventListener("change", showMap);
 
+    // What the player says of the worlds, by scenario (its path) or for the saved game ("save"):
+    // its name, a comment in place of the original's text file.
+    const worldsKey = "vendetta-worlds";
+    let worlds = {};
+    try {
+      worlds = JSON.parse(localStorage.getItem(worldsKey)) || {};
+    } catch (e) {}
+    const setWorld = (key, told) => {
+      worlds[key] = { ...worlds[key], ...told };
+      if (!told) delete worlds[key];
+      try {
+        localStorage.setItem(worldsKey, JSON.stringify(worlds));
+      } catch (e) {}
+    };
     const pickScenario = listBox($("scenarios"), (path) => {
       scenarioPath = path;
       showScenarios();
@@ -2837,7 +2924,7 @@
       let chosen = scenarios.find((s) => s.path === scenarioPath) ?? scenarios[0];
       scenarioPath = chosen?.path ?? "";
       pickScenario(scenarios.map((s) => [s.path, s.name]), scenarioPath);
-      $("scenario-text").textContent = chosen ? chosen.description || t("Aucune description.") : menu ? t("Aucun scénario : leurs fichiers .snr manquent.") : "";
+      $("scenario-text").textContent = chosen ? (worlds[chosen.path]?.note ?? chosen.description) || t("Aucune description.") : menu ? t("Aucun scénario : leurs fichiers .snr manquent.") : "";
       showPlay();
     };
     let campaign = "";
@@ -2876,10 +2963,11 @@
         return text;
       }
     };
+    const saveName = () => worlds.save?.name || t("Partie en cours");
     const pickSave = listBox($("saves"), () => {});
     const showSaves = () => {
       const saved = blobs.has("save");
-      pickSave(saved ? [["save", t("Partie en cours")]] : [], "save");
+      pickSave(saved ? [["save", saveName()]] : [], "save");
       const items = lastItems();
       const scenario = decoded(itemOf(items, "scenario"));
       const map = decoded(itemOf(items, "map"));
@@ -2890,6 +2978,7 @@
       if (scenario) lines.push(scenario.split("/").pop().replace(/\.snr$/, ""));
       else if (map) lines.push(map);
       if (character) lines.push(t("Personnage") + " : " + character);
+      if (worlds.save?.note) lines.push("", worlds.save.note);
       $("saved-text").textContent = saved ? lines.join("\n") : t("Aucune partie sauvegardée.");
       showPlay();
     };
@@ -3138,10 +3227,16 @@
     });
 
     // The tabs, and the menu "Partie", which has them too.
+    const bar = $("menubar");
+    const tabKeys = { world: "P", battle: "B", scenario: "S", saved: "G", multi: "J" };
     const tabs = [...$("tabs").children];
     const canPlay = () => ({ world: true, battle: true, scenario: !!scenarioPath, saved: blobs.has("save") })[tab === "multi" && duo.where === "local" ? lastGame : tab] ?? false;
     const showPlay = () => {
       for (const b of [$("play"), $("bar-play")]) b.disabled = !canPlay();
+      // (the scenarios are the game's own files: they only take comments)
+      const saved = tab === "saved" && blobs.has("save");
+      for (const [name, on] of Object.entries({ rename: saved, note: saved || (tab === "scenario" && !!scenarioPath), delete: saved })) bar.querySelector(`[data-do="world-${name}"]`).disabled = !on;
+      bar.querySelector('[data-do="world-edit"]').hidden = tab !== "scenario";
     };
     const showTab = () => {
       const battle = tab === "battle";
@@ -3171,11 +3266,13 @@
     for (const b of tabs) {
       b.addEventListener("click", () => openTab(b.dataset.tab));
       const item = make("button", { type: "button" }, make("span", { textContent: b.textContent }));
+      if (tabKeys[b.dataset.tab]) item.append(` (Ctrl+${tabKeys[b.dataset.tab]})`);
       item.dataset.tab = b.dataset.tab;
       item.addEventListener("click", () => openTab(b.dataset.tab));
       $("bar-game").append(item);
     }
-    $("bar-game").append(make("hr"), make("button", { type: "submit", id: "bar-play", textContent: "Commencer" }));
+    $("bar-game").append(make("hr"), make("button", { type: "submit", id: "bar-play" }, make("span", { textContent: "Commencer" }), " (F5)"));
+    $("bar-game").append(make("button", { type: "button", id: "bar-quit" }, make("span", { textContent: "Quitter" }), " (Ctrl+Q)"));
     $("bar-play").setAttribute("form", "setup");
     $("tabs").addEventListener("keydown", (e) => {
       const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -3188,14 +3285,13 @@
 
     // The menu bar: a menu opens with a press, the others by going over them; the language is
     // one of them.
-    const bar = $("menubar");
     const openMenu = (div) => {
       for (const d of bar.children) d.classList.toggle("open", d === div);
     };
     for (const div of bar.children) {
       div.firstElementChild.addEventListener("click", () => openMenu(div.classList.contains("open") ? null : div));
       div.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && bar.querySelector(".open") && openMenu(div));
-      div.querySelector(".drop").addEventListener("click", () => openMenu(null));
+      div.querySelector(".drop").addEventListener("click", (e) => e.target.parentElement.classList.contains("sub") || openMenu(null));
     }
     document.addEventListener("pointerdown", (e) => bar.contains(e.target) || openMenu(null));
     $("menu").addEventListener("keydown", (e) => {
@@ -3216,6 +3312,32 @@
     about.addEventListener("click", (e) => e.target === about && (about.hidden = true));
     about.addEventListener("keydown", (e) => e.key === "Escape" && (about.hidden = true));
     const actions = {
+      "world-rename": () => {
+        const name = prompt(t("Entrez le nouveau nom du monde :"), saveName())?.trim();
+        if (!name) return;
+        setWorld("save", { name });
+        showSaves();
+      },
+      "world-note": () => openNote(),
+      "world-delete": async () => {
+        if (!confirm(`${t("Etes-vous sûr de vouloir effacer")} ${saveName()} ?`)) return;
+        try {
+          for (const key of ["save", "setup"]) await request(db, "readwrite", (s) => s.delete(key));
+        } catch (e) {
+          return alert(e.message);
+        }
+        blobs.delete("save");
+        blobs.delete("setup");
+        setWorld("save", null);
+        forgetGame();
+        showSaves();
+      },
+      export: () => openDocument("character"),
+      "select-all": () => {
+        openSide("load");
+        for (const c of characters) marked.add(c.name);
+        showSide();
+      },
       about: () => {
         about.hidden = false;
         $("about-close").focus();
@@ -3242,6 +3364,31 @@
         saveSetup();
       },
     };
+    // Their comments, in a window (the original's were in Notepad).
+    const note = $("world-note");
+    const noteText = note.querySelector("textarea");
+    const noteKey = () => (tab === "saved" ? "save" : scenarioPath);
+    const openNote = () => {
+      const scenario = gamesOf("scenarios").find((s) => s.path === scenarioPath);
+      $("world-note-title").textContent = tab === "saved" ? saveName() : scenario?.name ?? "";
+      noteText.value = worlds[noteKey()]?.note ?? (tab === "saved" ? "" : scenario?.description ?? "");
+      note.hidden = false;
+      noteText.focus();
+    };
+    const closeNote = () => (note.hidden = true);
+    $("world-note-ok").addEventListener("click", () => {
+      setWorld(noteKey(), { note: noteText.value.trim() });
+      closeNote();
+      showScenarios();
+      showSaves();
+    });
+    $("world-note-cancel").addEventListener("click", closeNote);
+    note.addEventListener("keydown", (e) => e.key === "Escape" && closeNote());
+    $("bar-quit").addEventListener("click", () => {
+      window.close();
+      // (only a window with no page before this one may close itself)
+      setTimeout(() => alert(t("Le navigateur ne laisse pas le jeu fermer cette fenêtre : fermez-la vous-même.")), 500);
+    });
     for (const b of document.querySelectorAll("#menu [data-do]")) b.addEventListener("click", () => actions[b.dataset.do]?.());
     for (const b of document.querySelectorAll('#menu [data-share="settings"]')) {
       b.addEventListener("click", () => {
@@ -3259,6 +3406,7 @@
         playing = { game: "solo", characters: [records.solo?.character ?? "", records["solo/2"]?.character ?? ""] };
         return begin([...lastItems().filter((o) => !/^(summons|recharge)=/.test(o)), ...savedRules(), "play"]);
       }
+      setWorld("save", null);
       // the hash's other options kept (e.g. `layout`)
       const ours = [...fields, ...setupFields];
       const others = hashItems().filter((o) => !ours.some((k) => o.startsWith(k + "=")) && !flags.includes(o) && !/^(play|new|names=|characters=|players=|screens=)/.test(o));
@@ -3556,6 +3704,14 @@
         localStorage.setItem(progressKey, JSON.stringify(kept));
       } catch (e) {}
     };
+    // (the saved game deleted)
+    const forgetGame = () => {
+      const { solo, "solo/2": second, ...others } = progressRecords();
+      try {
+        localStorage.setItem(progressKey, JSON.stringify(others));
+        localStorage.removeItem(lastKey);
+      } catch (e) {}
+    };
     const renamedCharacter = (from, to) => {
       const records = progressRecords();
       for (const r of Object.values(records)) if (r && r.character === from) r.character = to;
@@ -3589,8 +3745,11 @@
     // The fields choosing a character: none, a saved one, or a new one (the window below).
     // What else follows the choice (the lobby, below).
     const onChosen = [];
+    // Those selected with it, to delete them together (`Sélectionner`, Ctrl or Shift and a click).
+    const marked = new Set();
     const choose = (name) => {
       chosen = name;
+      marked.clear();
       saveCharacters();
       showCharacters();
       for (const f of onChosen) f();
@@ -3954,6 +4113,18 @@
 
     // "Charger personnage": the characters, and what the one who will play is.
     const pickCharacter = listBox($("characters"), (name) => choose(name));
+    const selected = () => characters.filter((c) => c.name === chosen || marked.has(c.name));
+    $("characters").addEventListener("click", (e) => {
+      const name = e.target.closest("li")?.dataset.value;
+      if (!name || !(e.ctrlKey || e.metaKey || e.shiftKey)) return;
+      e.stopPropagation();
+      if (e.shiftKey) {
+        const at = (n) => characters.findIndex((c) => c.name === n);
+        const [from, to] = [Math.max(0, at(chosen)), at(name)].sort((a, b) => a - b);
+        for (const c of characters.slice(from, to + 1)) marked.add(c.name);
+      } else if (!marked.delete(name)) marked.add(name);
+      showSide();
+    }, true);
     let lookOf = 0;
     // (standing, as in the window above)
     const drawLook = (canvases, look) => {
@@ -4014,31 +4185,151 @@
       );
       $("reports-save").disabled = false;
     };
-    const openReports = () => {
+    // The other documents of the menus. The tables come from the rules (see
+    // sim/examples/support/documents.rs), once one is asked for.
+    let tables = null;
+    const loadTables = () => (tables ??= fetch("documents.json").then((r) => r.json()).catch((e) => ((tables = null), Promise.reject(e))));
+    const lineOf = (text, bold) => [bold ? make("b", { textContent: text }) : text, make("br")];
+    const showTable = async (name) => {
+      const [all, paths] = await Promise.all([loadTables(), urls]);
+      const { heads, left, rows } = (all.tables[language] ?? all.tables.FR)[name];
+      const locale = { ZH: "zh-CN" }[language] ?? language.toLowerCase();
+      const fill = (cell, i, bold) => {
+        const td = make("td", i < heads.length - left ? { align: "center" } : {});
+        if (cell.image) td.append(make("img", { src: paths.get(cell.image) ?? "", alt: "", loading: "lazy", width: 32 }));
+        else cell.split("\n").forEach((text, k) => td.append(...(k ? [make("br")] : []), bold ? make("b", { textContent: text }) : text));
+        return td;
+      };
+      const table = make("table", { border: "1", width: "100%", cellSpacing: "0" });
+      table.append(make("tr", {}, ...heads.map((h, i) => fill(h.toLocaleUpperCase(locale), i, true))), ...rows.map((r) => make("tr", {}, ...r.map((c, i) => fill(c, i)))));
+      return [table];
+    };
+    const showSummary = async () => {
+      const { summary } = await loadTables();
+      const named = ["Epoques", "Races jouables", "Bâtiments", "Compétences", "Peuples", "Monstres", "Ressources", "Objets"];
+      return [...lineOf("Imperator 3.0", true), ...named.flatMap((name, i) => [...([0, 3, 4, 6].includes(i) ? [make("br")] : []), ...lineOf(`${summary[i]} ${t(name)}`)])];
+    };
+    const showArtworks = async () => {
+      return [...(await urls)].filter(([key]) => /^images\/chargement\/[^/]*\.png$/.test(key)).flatMap(([, url]) => {
+        const name = decodeURIComponent(url.split("?")[0].split("/").pop());
+        return [make("img", { src: url, alt: name }), make("br"), ...lineOf(name, true), make("br")];
+      });
+    };
+    const showHelp = async () => {
+      const paths = await urls;
+      const folder = { FR: "Francais", EN: "English", ES: "Espanol", JA: "Nihongo", ZH: "Zhongwen" }[language] ?? "Francais";
+      const text = await (await fetch(paths.get(`donnees/${folder}/info_faq.txt`.toLowerCase()))).text();
+      return text.split(/\r?\n/).flatMap((line) => (/^[#-]{20,}$/.test(line.trim()) ? [make("hr")] : [line + "\n"]));
+    };
+    // The character's sheet (`Document_Perso`).
+    const showCharacter = async () => {
+      const c = chosenCharacter();
+      if (!c) return [];
+      const p = parseProgress(c.progress);
+      const r = races?.races.find((r) => r.index === c.race);
+      const part = (title) => [make("br"), ...lineOf(t(title).toLocaleUpperCase(), true)];
+      return [
+        ...lineOf(c.name, true),
+        ...lineOf(`${t("Niveau")} : ${Math.floor(1 + levelCount(p) + 1e-9)}`),
+        ...lineOf(`${t("Race")} : ${r ? raceName(r, c.female) : ""}`),
+        ...lineOf(`${t("Sexe")} : ${t(c.female ? "Féminin" : "Masculin")}`),
+        ...part("Caractéristiques"),
+        ...["Vie", "Energie", "Magie", "Moral", "Attaque", "Défense"].flatMap((name, i) => lineOf(`${t(name)} : ${statValue(p, i)}`)),
+        ...part("Compétences"),
+        ...skillLines(p).flatMap((l) => lineOf(l)),
+        ...part("Bestiaire"),
+        ...killLines(p).flatMap((l) => lineOf(l)),
+      ];
+    };
+    // Which document the window shows, and its title in the menus.
+    const titles = { buildings: "Bâtiments", bestiary: "Bestiaire", objects: "Objets", resources: "Ressources", peoples: "Peuples", reports: "Statistiques", artworks: "Artworks", summary: "Résumé", help: "Aide de Jeu" };
+    const drawers = { artworks: showArtworks, summary: showSummary, help: showHelp, character: showCharacter };
+    let shownDocument = "reports";
+    const documentTitle = () => (shownDocument === "character" ? chosen : t(titles[shownDocument]));
+    const showDocument = async () => {
+      const name = shownDocument;
+      page.className = "report" + ({ artworks: " art", help: " help" }[name] ?? "");
+      $("reports").setAttribute("aria-label", documentTitle());
+      if (name === "reports") return showReports();
+      const lang = language;
+      let shown;
+      try {
+        shown = await (drawers[name] ?? showTable)(name);
+      } catch (e) {
+        shown = [e.message];
+      }
+      if (name !== shownDocument || lang !== language) return;
+      page.replaceChildren(...shown);
+      $("reports-save").disabled = false;
+    };
+    const openDocument = (name) => {
+      shownDocument = name;
       $("reports-save").disabled = true;
-      showReports();
+      page.replaceChildren();
+      showDocument();
       $("reports").hidden = false;
       page.scrollTop = 0;
       page.focus();
     };
+    const openReports = () => openDocument("reports");
     const closeReports = () => ($("reports").hidden = true);
     $("reports-close").addEventListener("click", closeReports);
     $("reports").addEventListener("keydown", (e) => e.key === "Escape" && closeReports());
-    $("reports-save").addEventListener("click", () => {
-      const html = `<!DOCTYPE html>\n<html lang="${language.toLowerCase()}"><head><meta charset="utf-8"><title>Vendetta</title></head><body>\n${page.innerHTML}\n</body></html>\n`;
-      const a = make("a", { href: URL.createObjectURL(new Blob([html], { type: "text/html" })), download: "Vendetta - Statistiques.html" });
+    $("reports-save").addEventListener("click", async () => {
+      // (with its pictures inside)
+      const copy = page.cloneNode(true);
+      const inside = (url) => fetch(url).then((r) => r.blob()).then((blob) => new Promise((ok) => {
+        const reader = new FileReader();
+        reader.onload = () => ok(reader.result);
+        reader.readAsDataURL(blob);
+      }));
+      await Promise.all([...copy.querySelectorAll("img")].map(async (img) => {
+        img.removeAttribute("loading");
+        img.src = await inside(img.src).catch(() => "");
+      }));
+      const style = { artworks: "background:#000;color:#a8b892;text-align:center", help: "white-space:pre-wrap" }[shownDocument] ?? "";
+      const html = `<!DOCTYPE html>\n<html lang="${language.toLowerCase()}"><head><meta charset="utf-8"><title>Vendetta</title></head><body style="${style}">\n${copy.innerHTML}\n</body></html>\n`;
+      const a = make("a", { href: URL.createObjectURL(new Blob([html], { type: "text/html" })), download: `Vendetta - ${documentTitle()}.html` });
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     });
-    onLanguage.push(() => $("reports").hidden || showReports());
+    onLanguage.push(() => $("reports").hidden || showDocument());
     // "Documents" and its keys
-    const documents = { races: () => (openSide("new"), pickMaking(making)), reports: openReports };
-    for (const [name, open] of Object.entries(documents)) document.querySelector(`#menubar [data-do="${name}"]`).addEventListener("click", open);
+    const openNamed = (name) => {
+      if (name !== "races") return openDocument(name);
+      closeReports();
+      openSide("new");
+      pickMaking(making);
+    };
+    const documentKeys = {};
+    for (const b of bar.querySelectorAll("[data-doc]")) {
+      b.addEventListener("click", () => openNamed(b.dataset.doc));
+      documentKeys[/\((F\d+)\)/.exec(b.textContent)[1]] = b.dataset.doc;
+    }
+    // The keys of the menu bar, while no window is over the menu (a document gives way to
+    // another); a field keeps those it uses.
+    const control = { n: "new", a: "select-all", i: "best-0" };
+    for (const [name, key] of Object.entries(tabKeys)) control[key.toLowerCase()] = () => openTab(name);
+    control.q = () => $("bar-quit").click();
     document.addEventListener("keydown", (e) => {
-      const open = { F6: documents.races, F8: documents.reports }[e.key];
-      if (!open || $("menu").hidden) return;
+      if ($("menu").hidden || e.altKey) return;
+      const plain = !e.ctrlKey && !e.shiftKey && !e.metaKey;
+      const free = [options, about, sheet, note].every((w) => w.hidden);
+      if (plain && (e.key === "F5" || documentKeys[e.key])) {
+        e.preventDefault();
+        if (!free) return;
+        if (e.key !== "F5") openNamed(documentKeys[e.key]);
+        else if ($("reports").hidden) $("bar-play").click();
+        return;
+      }
+      const deletes = e.key === "Delete" && e.shiftKey && !e.ctrlKey;
+      const run = deletes ? "delete" : e.ctrlKey && !e.shiftKey ? control[e.key.toLowerCase()] : null;
+      if (!run || !free || !$("reports").hidden) return;
+      if (e.target.matches?.("input:not([type=range], [type=checkbox], [type=radio]), textarea") && (deletes || e.key.toLowerCase() === "a")) return;
       e.preventDefault();
-      open();
+      openMenu(null);
+      if (typeof run === "string") actions[run]();
+      else run();
     });
     // The levels that some experience is worth (`Gestion_Niveau`: the n-th takes n × `coef`
     // more), with the coefficients of sim/src/stats.rs.
@@ -4078,25 +4369,75 @@
         }),
       );
     };
+    // How the menu "Personnages > Compétences" shows them: their score (what each starts with
+    // and its levels), their levels or their experience.
+    const skillsKey = "vendetta-skills";
+    let skillsShown = { all: false, sort: "score", show: "score" };
+    try {
+      skillsShown = { ...skillsShown, ...JSON.parse(localStorage.getItem(skillsKey)) };
+    } catch (e) {}
+        const SKILLS = [["s", "special"], ["r", "resources"], ["v", "services"], ["o", "objects"]];
+    const levelCount = (p) => levelsOf(p, "b").reduce((a, b) => a + b, 0) * 0.1 + SKILLS.flatMap(([g]) => levelsOf(p, g)).reduce((a, b) => a + b, 0) * 0.01;
+    const skillLines = (p) => {
+      const { all, sort, show } = skillsShown;
+      const known = SKILLS.flatMap(([group, list]) =>
+        names(list).map((name, i) => {
+          const level = levelsOf(p, group)[i] ?? 0;
+          return [name, show === "xp" ? Math.floor(p[group]?.[i] ?? 0) : show === "level" ? level : BASE + level, level];
+        }),
+      ).filter(([, , level]) => all || level > 0);
+      if (sort !== "none") known.sort((a, b) => (sort === "score" && b[1] - a[1]) || a[0].localeCompare(b[0]));
+      if (!known.length) return [t("Aucune compétence acquise.")];
+      const values = known.map(([, n]) => n);
+      return [...known.map(([name, n]) => name + " : " + n), "", "MINIMUM : " + Math.min(...values), t("MOYENNE") + " : " + Math.round(values.reduce((a, b) => a + b, 0) / values.length), "MAXIMUM : " + Math.max(...values)];
+    };
+    const killLines = (p) => {
+      const kills = (p.k ?? []).map((n, i) => [names(n > 1 ? "manyRaces" : "races")[i] ?? "?", n]).filter(([, n]) => n > 0);
+      kills.sort((a, b) => a[0].localeCompare(b[0]));
+      return [...kills.map(([name, n]) => name + " : " + n), "", "TOTAL : " + kills.reduce((a, [, n]) => a + n, 0)];
+    };
+    const statValue = (p, i) => {
+      const level = levelsOf(p, "b")[i] ?? 0;
+      return String(skillsShown.show === "level" ? level + 1 : skillsShown.show === "xp" ? Math.floor((p.b?.[i] ?? 0) / (i < 4 ? 1 : 20)) : BASE + level);
+    };
+    const skillButtons = [...bar.querySelectorAll("[data-skills]")];
+    const showSkillsMenu = () => {
+      for (const b of skillButtons) {
+        const [k, v] = b.dataset.skills.split("=");
+        b.classList.toggle("on", k === "all" ? skillsShown.all : skillsShown[k] === v);
+      }
+    };
+    for (const b of skillButtons) {
+      b.addEventListener("click", () => {
+        const [k, v] = b.dataset.skills.split("=");
+        skillsShown[k] = k === "all" ? !skillsShown.all : v;
+        try {
+          localStorage.setItem(skillsKey, JSON.stringify(skillsShown));
+        } catch (e) {}
+        openSide("load");
+        skillTab = "skills";
+        showSkillsMenu();
+        showSide();
+      });
+    }
+    showSkillsMenu();
+    // "Sélectionner": the best one at something.
+    const total = (p, groups) => groups.flatMap((g) => levelsOf(p, g)).reduce((a, b) => a + b, 0);
+    const RANKS = [levelCount, (p) => total(p, ["s", "r", "v", "o"]), (p) => (p.k ?? []).reduce((a, b) => a + b, 0), ...[0, 1, 2, 3].map((i) => (p) => levelsOf(p, "b")[i] ?? 0)];
+    RANKS.forEach((rank, i) => {
+      actions["best-" + i] = () => {
+        const ranked = characters.map((c) => [rank(parseProgress(c.progress)), c.name]);
+        if (!ranked.length) return;
+        openSide("load");
+        choose(ranked.reduce((a, b) => (b[0] > a[0] ? b : a))[1]);
+      };
+    });
     const showSkills = () => {
       const c = chosenCharacter();
       const p = parseProgress(c?.progress);
       for (const b of $("skill-tabs").children) b.setAttribute("aria-selected", b.dataset.tab === skillTab);
       if (c && skillTab === "treasures") return showTreasures(c, p);
-      let lines = [];
-      if (c && skillTab === "skills") {
-        const all = [["s", "special"], ["r", "resources"], ["v", "services"], ["o", "objects"]].flatMap(([group, list]) => levelsOf(p, group).map((n, i) => [names(list)[i] ?? "?", n]));
-        const known = all.filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-        lines = known.map(([name, n]) => name + " : " + n);
-        const values = known.map(([, n]) => n);
-        if (values.length) lines.push("", "MINIMUM : " + Math.min(...values), t("MOYENNE") + " : " + Math.round(values.reduce((a, b) => a + b, 0) / values.length), "MAXIMUM : " + Math.max(...values));
-        else lines.push(t("Aucune compétence acquise."));
-      } else if (c) {
-        const kills = (p.k ?? []).map((n, i) => [names("races")[i] ?? "?", n]).filter(([, n]) => n > 0);
-        kills.sort((a, b) => a[0].localeCompare(b[0]));
-        lines = [...kills.map(([name, n]) => name + " : " + n), "", "TOTAL : " + kills.reduce((a, [, n]) => a + n, 0)];
-      }
-      $("character-skills").textContent = lines.join("\n");
+      $("character-skills").textContent = (!c ? [] : skillTab === "skills" ? skillLines(p) : killLines(p)).join("\n");
     };
     for (const b of $("skill-tabs").children) {
       b.addEventListener("click", () => {
@@ -4106,18 +4447,17 @@
     }
     const showSide = () => {
       pickCharacter([["", t("Un villageois")], ...characters.map((c) => [c.name, c.name])], chosen);
-      $("character-count").textContent = characters.length > 1 ? characters.length + " " + t("Personnages") : "";
+      for (const li of $("characters").children) if (marked.has(li.dataset.value)) li.setAttribute("aria-selected", true);
+      const several = selected().length > 1 ? selected().length + " / " : "";
+      $("character-count").textContent = characters.length > 1 ? several + characters.length + " " + t("Personnages") : "";
       const c = chosenCharacter();
       $("to-side").textContent = c?.name ?? t("Un villageois");
       const details = $("character-details");
-      for (const b of document.querySelectorAll('#menu [data-do="edit"], #menu [data-do="delete"]')) b.disabled = !c;
+      for (const b of document.querySelectorAll('#menu [data-do="edit"], #menu [data-do="delete"], #menu [data-do="export"]')) b.disabled = !c && (b.dataset.do !== "delete" || !marked.size);
       details.replaceChildren(make("h2", { textContent: c?.name ?? t("Un villageois") }));
       if (c) {
         const r = races?.races.find((r) => r.index === c.race);
         const p = parseProgress(c.progress);
-        const bars = [0, 1, 2, 3, 4, 5].map((i) => levelsOf(p, "b")[i] ?? 0);
-        const skills = ["s", "r", "v", "o"].flatMap((g) => levelsOf(p, g));
-        const sum = (v) => v.reduce((a, b) => a + b, 0);
         const team = make("select", {});
         for (let k = 1; k <= MAX_PEOPLES; k++) team.add(option(k, k));
         team.value = c.team ?? 1;
@@ -4126,11 +4466,11 @@
           saveCharacters();
         });
         const line = (name, value) => details.append(make("span", { textContent: t(name) + " :" }), typeof value === "string" ? make("span", { textContent: value }) : value);
-        line("Niveau", String(Math.floor(1 + sum(bars) * 0.1 + sum(skills) * 0.01 + 1e-9)));
+        line("Niveau", String(Math.floor(1 + levelCount(p) + 1e-9)));
         line("Equipe", team);
         line("Race", r ? raceName(r, c.female) : "");
         line("Sexe", t(c.female ? "Féminin" : "Masculin"));
-        ["Vie", "Energie", "Magie", "Moral", "Attaque", "Défense"].forEach((name, i) => line(name, String(BASE + bars[i])));
+        ["Vie", "Energie", "Magie", "Moral", "Attaque", "Défense"].forEach((name, i) => line(name, statValue(p, i)));
         const canvas = make("canvas", { width: 24, height: 32 });
         details.append(canvas);
         drawLook([canvas, $("character-look")], c.look);
@@ -4144,9 +4484,10 @@
     // what each of its characteristics starts with (`Parametres_Persos.ini`)
     const BASE = 20;
     const deleteCharacter = () => {
-      if (!chosen || !confirm(t("Supprimer ce personnage ?") + "\n" + chosen)) return;
-      const at = characters.findIndex((c) => c.name === chosen);
-      characters.splice(at, 1);
+      const gone = selected();
+      if (!gone.length || !confirm(gone.length > 1 ? `${t("Supprimer les personnages sélectionnés ?")} (${gone.length})` : t("Supprimer ce personnage ?") + "\n" + gone[0].name)) return;
+      const at = characters.indexOf(gone[0]);
+      characters = characters.filter((c) => !gone.includes(c));
       choose(characters[Math.min(at, characters.length - 1)]?.name ?? "");
     };
     onLanguage.push(() => {
