@@ -1,5 +1,6 @@
 //! World state, world creation (random generation or map files) and the tick.
 
+use crate::modes::Mode;
 use crate::path::{Chase, Paths};
 use serde::{Deserialize, Serialize};
 use crate::ai::Ai;
@@ -102,6 +103,10 @@ pub struct FiefSetup {
 /// What the setup screen chooses for a custom world ("Monde personnalisé").
 #[derive(Debug, Clone)]
 pub struct WorldSetup {
+    /// What kind of game. A scenario's file says all there is in its world: of the rest of the
+    /// setup only the seed, how characters behave (paths, chases, towns, monsters), the speeds
+    /// and the players count.
+    pub mode: Mode,
     pub seed: u32,
     /// Map size in cells, ignored when loading a map.
     pub width: usize,
@@ -120,6 +125,13 @@ pub struct WorldSetup {
     pub epoch_speed: usize,
     /// `DifficulteNCoefVieChateaux`
     pub castle_life_coef: f64,
+    /// `DifficulteNBonusXP`: the XP of every skill of the characters nobody plays.
+    pub bonus_xp: f64,
+    /// `Resurrections_Nombre`: how many times a character comes back to life in its castle,
+    /// -1 for no limit.
+    pub resurrections: i64,
+    /// `Resurrections_Vitesse`: the coefficient of its speed.
+    pub resurrection_speed: f64,
     /// `Jeu.ini Vitesse`
     pub speed: i64,
     pub confrontation: bool,
@@ -223,6 +235,7 @@ impl Default for WorldSetup {
     /// The original's defaults (`Partie.ini`, `Jeu.ini`) where they exist.
     fn default() -> WorldSetup {
         WorldSetup {
+            mode: Mode::World,
             seed: 0,
             width: 128,
             height: 128,
@@ -233,6 +246,9 @@ impl Default for WorldSetup {
             start_resources: 0,
             epoch_speed: 2,
             castle_life_coef: 1.0,
+            bonus_xp: 0.0,
+            resurrections: -1,
+            resurrection_speed: 1.0,
             speed: 10,
             confrontation: false,
             roads: Roads::Ring,
@@ -304,53 +320,13 @@ impl World {
             headings: Default::default(),
             planner: Default::default(),
         };
-        world.create_citizens(rules);
-        world.castles = world
-            .fiefs
-            .iter()
-            .map(|f| {
-                let p = &rules.peoples[f.people];
-                Building {
-                    w: p.castle_size.0,
-                    h: p.castle_size.1,
-                    entrance: p.castle_entrance,
-                    max_life: p.castle_max_life,
-                    ..Building::new(rules)
-                }
-            })
-            .collect();
-        match &setup.map {
-            Some(map) => {
-                let dir = format!("Cartes/{map}");
-                world.load_terrain(rules, files, &dir)?;
-                world.load_castles(rules, files, &dir)?;
-                if !world.load_resources(rules, files, &dir)? {
-                    let n = (world.buildable_cells(rules) as f64 / 300.0).round_ties_even() as usize;
-                    world.resources = vec![ResourceNode { x: 0, y: 0, kind: 0 }; n + 1];
-                    world.place_resources(rules);
-                }
-                world.init_castles(rules);
-            }
-            None => {
-                world.resources = vec![ResourceNode { x: 0, y: 0, kind: 0 }; setup.resources + 1];
-                match setup.landscape {
-                    crate::landscape::Landscape::Original => {
-                        world.generate_terrain(rules, world_type);
-                        world.place_castles_randomly();
-                        world.init_castles(rules);
-                        world.build_roads(rules, world_type, setup.roads);
-                        world.place_resources(rules);
-                    }
-                    crate::landscape::Landscape::Natural => world.generate_natural(rules, world_type, setup.roads, setup.shape),
-                }
-            }
-        }
-        // (compact towns lay streets and walls as they grow)
+        let scenario = matches!(setup.mode, Mode::Scenario(_));
         world.terrain.builds = setup.towns == Towns::Compact;
-        world.pave_squares(rules);
-        world.houses = (0..world.persos.len()).map(|i| Building { owner: i, ..Building::new(rules) }).collect();
-        world.start_resources(rules, setup.start_resources);
-        world.place_persos();
+        match &setup.mode {
+            Mode::Scenario(path) => world.load_scenario(rules, files, path)?,
+            Mode::Battle { equipment } => world.create_battle(rules, setup, world_type, equipment),
+            Mode::World => world.create_fiefs(rules, files, setup, world_type)?,
+        }
         // Each human player takes over the first free citizen of their fief; the first one is
         // `NoPerso` (the original's local player). One with a character makes the citizen it:
         // its race (with the race's starting objects only), sex and look (once every character
@@ -358,7 +334,13 @@ impl World {
         let mut looks = Vec::new();
         let mut progressed = Vec::new();
         for (k, &fief) in setup.players.iter().enumerate() {
-            if let Some(i) = world.persos.iter().position(|p| p.fief == fief && !p.player) {
+            let mut free = world.persos.iter().position(|p| p.fief == fief && !p.player);
+            if scenario {
+                // a scenario tells the player's side by its team, the first one
+                let first = |p: &Perso| p.team == 1 && !p.player && p.chef < 0;
+                free = world.persos.iter().position(first).or(free).or((k == 0).then_some(0));
+            }
+            if let Some(i) = free {
                 world.persos[i].player = true;
                 if let Some(name) = setup.names.get(k).filter(|n| !n.is_empty()) {
                     world.persos[i].name = name.clone();
@@ -367,7 +349,10 @@ impl World {
                     && let Some(look) = c.look(rules)
                 {
                     let p = &mut world.persos[i];
-                    p.inventory.iter_mut().chain(&mut p.equipped).for_each(|o| *o = None);
+                    // (what the battlefield's or the scenario's author gave it stays)
+                    if setup.mode == Mode::World {
+                        p.inventory.iter_mut().chain(&mut p.equipped).for_each(|o| *o = None);
+                    }
                     p.change_race(rules, &mut world.rng, c.race, false);
                     p.female = c.female;
                     looks.push((i, look));
@@ -396,11 +381,21 @@ impl World {
         for p in world.persos.iter_mut().filter(|p| p.player) {
             p.ai = false;
         }
-        for c in &mut world.castles {
-            c.max_life = clng(c.max_life as f64 * setup.castle_life_coef);
-            c.set_life(c.max_life as f64);
+        if !scenario {
+            for c in &mut world.castles {
+                c.max_life = clng(c.max_life as f64 * setup.castle_life_coef);
+                if setup.mode == Mode::World {
+                    c.set_life(c.max_life as f64);
+                }
+            }
+            for p in &mut world.persos {
+                p.resurrections = setup.resurrections;
+                p.resurrection_speed *= setup.resurrection_speed;
+                if setup.bonus_xp > 0.0 && !p.player {
+                    p.set_all_xp(rules, setup.bonus_xp);
+                }
+            }
         }
-        // TODO: difficulty XP bonus for NPCs (`BonusXP`, `Gestion_Tous_Niveaux`)
         for i in 0..world.persos.len() {
             let mut p = std::mem::replace(&mut world.persos[i], Perso::new(rules, &mut Rnd::default(), 0, 0, false));
             p.pick_look(rules, &mut world.rng);
@@ -436,8 +431,63 @@ impl World {
             world.markets_refresh(f);
         }
         world.ai_init(rules);
+        if matches!(setup.mode, Mode::Battle { .. }) {
+            world.start_battle(rules);
+        }
         world.prepare_paths(rules);
         Ok(world)
+    }
+
+    /// `Commencer`, "NouveauMonde": the fiefs' castles and characters, on a map or random land.
+    fn create_fiefs(&mut self, rules: &Rules, files: &Files, setup: &WorldSetup, world_type: usize) -> Result<(), String> {
+        self.create_citizens(rules);
+        self.castles = self
+            .fiefs
+            .iter()
+            .map(|f| {
+                let p = &rules.peoples[f.people];
+                Building {
+                    w: p.castle_size.0,
+                    h: p.castle_size.1,
+                    entrance: p.castle_entrance,
+                    max_life: p.castle_max_life,
+                    ..Building::new(rules)
+                }
+            })
+            .collect();
+        match &setup.map {
+            Some(map) => {
+                let dir = format!("Cartes/{map}");
+                self.load_terrain(rules, files, &dir)?;
+                self.load_castles(rules, files, &dir)?;
+                if !self.load_resources(rules, files, &dir)? {
+                    let n = (self.buildable_cells(rules) as f64 / 300.0).round_ties_even() as usize;
+                    self.resources = vec![ResourceNode { x: 0, y: 0, kind: 0 }; n + 1];
+                    self.place_resources(rules);
+                }
+                self.init_castles(rules);
+            }
+            None => {
+                self.resources = vec![ResourceNode { x: 0, y: 0, kind: 0 }; setup.resources + 1];
+                match setup.landscape {
+                    crate::landscape::Landscape::Original => {
+                        self.generate_terrain(rules, world_type);
+                        self.place_castles_randomly();
+                        self.init_castles(rules);
+                        self.build_roads(rules, world_type, setup.roads);
+                        self.place_resources(rules);
+                    }
+                    crate::landscape::Landscape::Natural => self.generate_natural(rules, world_type, setup.roads, setup.shape),
+                }
+            }
+        }
+        // (compact towns lay streets and walls as they grow)
+        self.terrain.builds = setup.towns == Towns::Compact;
+        self.pave_squares(rules);
+        self.houses = (0..self.persos.len()).map(|i| Building { owner: i, ..Building::new(rules) }).collect();
+        self.start_resources(rules, setup.start_resources);
+        self.place_persos();
+        Ok(())
     }
 
     /// With [`Paths::Fastest`], what the path search needs of the terrain, made now (see
@@ -449,7 +499,7 @@ impl World {
     }
 
     /// Characters of every fief, in fief order (`Commencer`, "NouveauMonde").
-    fn create_citizens(&mut self, rules: &Rules) {
+    pub(crate) fn create_citizens(&mut self, rules: &Rules) {
         for f in 0..self.fiefs.len() {
             let (people, team) = (self.fiefs[f].people, self.fiefs[f].team);
             for _ in 0..self.fiefs[f].citizens {
@@ -506,7 +556,7 @@ impl World {
 
     /// `Tirer_Monstre_Aleatoire`: the race of a new citizen of this people, and the people's AI
     /// file for it.
-    fn draw_race(&mut self, rules: &Rules, people: usize) -> (usize, String) {
+    pub(crate) fn draw_race(&mut self, rules: &Rules, people: usize) -> (usize, String) {
         let monsters = &rules.peoples[people].monsters;
         if !monsters.is_empty() {
             for m in monsters {
@@ -759,7 +809,7 @@ impl World {
     }
 
     /// `ClsJeuMonde.Generer_Monde`: random seeds, then cellular growth per terrain type.
-    fn generate_terrain(&mut self, rules: &Rules, world_type: usize) {
+    pub(crate) fn generate_terrain(&mut self, rules: &Rules, world_type: usize) {
         let wt = &rules.world_types[world_type];
         let n = (rules.terrains.len() - 1) as i64;
         let t = &mut self.terrain;
@@ -815,7 +865,7 @@ impl World {
     }
 
     /// `ModGenererMonde.Placer_Chateaux(True)` with `ClsPlaceObject`.
-    fn place_castles_randomly(&mut self) {
+    pub(crate) fn place_castles_randomly(&mut self) {
         let nf = self.castles.len();
         if nf < 2 {
             return;
@@ -966,7 +1016,7 @@ impl World {
     }
 
     /// `ModGenererMonde.Placer_Ressources`
-    fn place_resources(&mut self, rules: &Rules) {
+    pub(crate) fn place_resources(&mut self, rules: &Rules) {
         let w = (self.terrain.width as i32 * CELL - RESOURCE_SIZE) as f64;
         let h = (self.terrain.height as i32 * CELL - RESOURCE_SIZE) as f64;
         let n = rules.terrain_resources.len() as i64;

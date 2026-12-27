@@ -38,6 +38,8 @@ qr=$(sha256sum dist/qrcode.js | cut -c1-16)
 sed -i "s|src=\"qrcode.js\"|src=\"qrcode.js?v=$qr\"|" dist/index.html
 grep -q "qrcode.js?v=$qr" dist/index.html
 ln -sfn ../assets dist/assets
+# The scenarios, added by hand to assets converted without them (see tools/scenarios.py).
+python3 -I tools/scenarios.py assets
 # The translations beyond the original's French and English (see tools/translate.py).
 python3 -I tools/translate.py apply assets
 # The playable races, for the page's character window (see sim/examples/races.rs), versioned

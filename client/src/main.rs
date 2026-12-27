@@ -342,6 +342,7 @@ async fn load_game(progress: loading::Progress) -> Result<Loaded, String> {
             })
             .collect();
     }
+    options.set_up(&rules, &mut setup);
     // Making the world counts as so many bytes of data per cell (a 128×128 one takes about as
     // long as 65 KB of data, a 256×256 one as 260 KB).
     let world_work = (setup.width * setup.height) as u64 * WORLD_WORK_PER_CELL;

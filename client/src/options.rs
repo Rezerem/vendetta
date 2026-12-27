@@ -24,6 +24,37 @@ pub struct Options {
     pub fiefs: Option<usize>,
     /// `villagers=N`: characters per fief, 1 to 2000 (the original allows 250).
     pub villagers: Option<usize>,
+    /// `mode=battle`: two armies, the first two fiefs, instead of a world with its castles (see
+    /// `sim::modes::Mode`).
+    pub battle: bool,
+    /// `scenario=…`: the scenario to play, a file of the assets, percent-encoded.
+    pub scenario: Option<String>,
+    /// `map=…`: the map to load instead of a random land, a folder of `Cartes`, percent-encoded.
+    pub map: Option<String>,
+    /// `nodes=N`: the number of resource nodes.
+    pub nodes: Option<usize>,
+    /// `citizens=50+20`: characters of each fief, in order (instead of `villagers`).
+    pub citizens: Vec<usize>,
+    /// `peoples=1+0+4`: each fief's people, from 1 (`Parametres_Peuples.ini`), 0 for a random one.
+    pub peoples: Vec<usize>,
+    /// `teams=1+2+1`: each fief's team, from 1.
+    pub teams: Vec<i64>,
+    /// `equipment=40.41+12`: the objects (by index) every soldier of each army of a battle has.
+    pub equipment: [Vec<usize>; 2],
+    /// `epoch=N`: the epoch everyone starts in, from 1.
+    pub epoch: Option<usize>,
+    /// `epochspeed=N`: how fast epochs change, from 1 (`VitesseEpoque_N`).
+    pub epoch_speed: Option<usize>,
+    /// `stock=N`: the starting resources, from 1 (`RessourcesDepart_N`).
+    pub stock: Option<usize>,
+    /// `resurrections=N`: how many times each character comes back to life, -1 for no limit.
+    pub resurrections: Option<i64>,
+    /// `resurrection=X`: the coefficient of the speed at which they do.
+    pub resurrection_speed: Option<f64>,
+    /// `xp=N`: the difficulty's experience of the characters nobody plays.
+    pub bonus_xp: Option<f64>,
+    /// `castles=X`: the difficulty's coefficient of the castles' life.
+    pub castle_life: Option<f64>,
     /// `roads=ring`: the original's ring of roads in fief order, instead of joining each
     /// castle to its nearest ones.
     pub ring_roads: bool,
@@ -145,6 +176,25 @@ impl Options {
                 "chase" => o.direct_chase = value.eq_ignore_ascii_case("direct"),
                 "fiefs" => o.fiefs = value.parse::<usize>().ok().map(|n| n.clamp(2, 200)),
                 "villagers" => o.villagers = value.parse::<usize>().ok().map(|n| n.clamp(1, 2000)),
+                "mode" => o.battle = value.eq_ignore_ascii_case("battle"),
+                "scenario" => o.scenario = Some(percent_decode(value)).filter(|s| !s.is_empty()),
+                "map" => o.map = Some(percent_decode(value)).filter(|s| !s.is_empty()),
+                "nodes" => o.nodes = value.parse::<usize>().ok().map(|n| n.min(20_000)),
+                "citizens" => o.citizens = list(value).into_iter().map(|n: usize| n.clamp(1, 2000)).take(200).collect(),
+                "peoples" => o.peoples = list(value),
+                "teams" => o.teams = list(value),
+                "equipment" => {
+                    for (army, objects) in o.equipment.iter_mut().zip(value.split('+')) {
+                        *army = objects.split('.').filter_map(|v| v.parse().ok()).collect();
+                    }
+                }
+                "epoch" => o.epoch = value.parse::<usize>().ok().filter(|&n| n >= 1),
+                "epochspeed" => o.epoch_speed = value.parse::<usize>().ok().filter(|&n| n >= 1),
+                "stock" => o.stock = value.parse::<usize>().ok().filter(|&n| n >= 1),
+                "resurrections" => o.resurrections = value.parse::<i64>().ok().map(|n| n.max(-1)),
+                "resurrection" => o.resurrection_speed = positive(value),
+                "xp" => o.bonus_xp = positive(value),
+                "castles" => o.castle_life = positive(value),
                 "effects" => {
                     for e in value.split('+') {
                         let (object, left) = e.split_once(':').unwrap_or((e, ""));
@@ -194,6 +244,62 @@ impl Options {
         o
     }
 
+    /// The setup screen's choices (see the page's menu), over those the caller has set.
+    pub fn set_up(&self, rules: &sim::rules::Rules, setup: &mut sim::world::WorldSetup) {
+        use sim::modes::Mode;
+        let within = |n: usize, len: usize| (n - 1).min(len.saturating_sub(1));
+        setup.map = self.map.clone();
+        setup.mode = match &self.scenario {
+            Some(path) => Mode::Scenario(path.clone()),
+            None if self.battle => Mode::Battle { equipment: self.equipment.clone() },
+            None => Mode::World,
+        };
+        if setup.mode != Mode::World {
+            setup.map = None;
+        }
+        // Lands made by hand, or as the original did, have edges that do not join.
+        if setup.map.is_some() || setup.mode != Mode::World {
+            setup.torus = false;
+            setup.landscape = sim::landscape::Landscape::Original;
+        }
+        if let Some(n) = self.nodes {
+            // (as many as asked: see `WorldSetup::resources`)
+            setup.resources = n.saturating_sub(1);
+        }
+        if self.battle {
+            setup.fiefs.truncate(2);
+        } else if !self.citizens.is_empty() {
+            let fief = setup.fiefs[0].clone();
+            setup.fiefs.resize(self.citizens.len(), fief);
+        }
+        let mut rng = sim::vb::Rnd::new(setup.seed);
+        for (i, f) in setup.fiefs.iter_mut().enumerate() {
+            let random = rng.below(rules.peoples.len() as i64) as usize;
+            f.team = self.teams.get(i).copied().filter(|&t| t >= 1).unwrap_or(i as i64 + 1);
+            match self.peoples.get(i) {
+                Some(&n) if n >= 1 => f.people = within(n, rules.peoples.len()),
+                Some(_) => f.people = random,
+                None => {}
+            }
+            if let Some(&n) = self.citizens.get(i) {
+                f.citizens = n;
+            }
+            if let Some(n) = self.epoch {
+                f.epoch = within(n, rules.epochs.len());
+            }
+        }
+        if let Some(n) = self.epoch_speed {
+            setup.epoch_speed = within(n, rules.epoch_speeds.len());
+        }
+        if let Some(n) = self.stock {
+            setup.start_resources = within(n, rules.start_resources.len());
+        }
+        setup.resurrections = self.resurrections.unwrap_or(setup.resurrections);
+        setup.resurrection_speed = self.resurrection_speed.unwrap_or(setup.resurrection_speed);
+        setup.bonus_xp = self.bonus_xp.unwrap_or(setup.bonus_xp);
+        setup.castle_life_coef = self.castle_life.unwrap_or(setup.castle_life_coef);
+    }
+
     /// The options that shape a new world: a saved game made with others is not resumed.
     pub fn setup_key(&self) -> String {
         let (ring, closed) = (if self.ring_roads { " ring" } else { "" }, if self.closed_edges { " closed" } else { "" });
@@ -202,8 +308,32 @@ impl Options {
         let land = if self.original_land { " original-land" } else { "" };
         let towns = if self.scattered_towns { " scattered" } else { "" };
         let monsters = if self.waiting_monsters { " waiting" } else { "" };
-        format!("{:?} {:?} {:?} {:?} {:?} {:?}{ring}{closed}{land}{towns}{monsters}{greedy}{direct} {:?}", self.size, self.world, self.shape, self.seed, self.fiefs, self.villagers, self.players)
+        let mut key = format!("{:?} {:?} {:?} {:?} {:?} {:?}{ring}{closed}{land}{towns}{monsters}{greedy}{direct} {:?}", self.size, self.world, self.shape, self.seed, self.fiefs, self.villagers, self.players);
+        // (only when there are any: the games saved before these options are still resumed)
+        let more = (
+            (self.battle, &self.scenario, &self.map, self.nodes),
+            (&self.citizens, &self.peoples, &self.teams, &self.equipment),
+            (self.epoch, self.epoch_speed, self.stock),
+            (self.resurrections, self.resurrection_speed, self.bonus_xp, self.castle_life),
+        );
+        let more = format!("{more:?}");
+        if more != NO_MORE {
+            key += &more;
+        }
+        key
     }
+}
+
+/// What [`Options::setup_key`] leaves out: none of the options of the setup screen.
+const NO_MORE: &str = "((false, None, None, None), ([], [], [], [[], []]), (None, None, None), (None, None, None, None))";
+
+/// The numbers of a `+`-separated list; one that is not a number counts as 0.
+fn list<T: std::str::FromStr + Default>(value: &str) -> Vec<T> {
+    value.split('+').map(|v| v.parse().unwrap_or_default()).collect()
+}
+
+fn positive(value: &str) -> Option<f64> {
+    value.parse::<f64>().ok().filter(|v| v.is_finite() && *v >= 0.0)
 }
 
 fn clamp_size(v: usize) -> usize {
@@ -242,4 +372,16 @@ fn percent_decode(s: &str) -> String {
         }
     }
     String::from_utf8_lossy(&out).into_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn older_games_keep_their_key() {
+        assert!(!Options::default().setup_key().contains("[["));
+        let battle = Options { battle: true, ..Default::default() };
+        assert_ne!(battle.setup_key(), Options::default().setup_key());
+    }
 }

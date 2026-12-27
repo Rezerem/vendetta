@@ -149,6 +149,20 @@ impl Perso {
         self.defense = defense * self.bonus_max[5] as f64;
     }
 
+    /// The difficulty's `BonusXP`: `xp` in every skill, twenty times as much in attack and
+    /// defense.
+    pub(crate) fn set_all_xp(&mut self, rules: &Rules, xp: f64) {
+        let progress = Progress {
+            bars: vec![xp, xp, xp, xp, xp * 20.0, xp * 20.0],
+            special: vec![xp; self.special.len()],
+            resources: vec![xp; self.resource_skills.len()],
+            services: vec![xp; self.services.len()],
+            objects: vec![xp; self.objects.len()],
+            bestiary: Vec::new(),
+        };
+        self.set_progress(rules, &progress);
+    }
+
     fn xp_mut(&mut self, t: Trained) -> (&mut i64, &mut Xp, f64) {
         let s = match t {
             Trained::Bar(i) => return (&mut self.max[i], &mut self.bar_xp[i], XP_COEFS[i]),

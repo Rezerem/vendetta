@@ -6,7 +6,7 @@
 //!   where black (the DirectDraw colour key) is transparent. Checkerboard dithers, which the original used to fake translucency,
 //!   are replaced with real alpha.
 //! - Other BMPs (map data) become opaque PNGs, pixel for pixel.
-//! - Text files (ini, txt, ia) are re-encoded from Latin-1 to UTF-8.
+//! - Text files (ini, txt, ia, snr) are re-encoded from Latin-1 to UTF-8.
 //! - The sounds (`Sons/*.wav`) become Ogg Vorbis, a sixth of their size, with `ffmpeg`.
 //! - Everything else useful (wav, mid, gif) is copied as is. MIDI music is also rendered to
 //!   Ogg Vorbis (browsers cannot play MIDI) with a General MIDI soundfont and `ffmpeg`.
@@ -51,7 +51,7 @@ fn main() {
         let dst_rel = match ext.as_str() {
             "bmp" => rel.with_extension("png"),
             "wav" if rel_str.starts_with("Sons/") => rel.with_extension("ogg"),
-            "ini" | "txt" | "ia" | "wav" | "mid" | "gif" => rel.to_path_buf(),
+            "ini" | "txt" | "ia" | "snr" | "wav" | "mid" | "gif" => rel.to_path_buf(),
             _ => continue,
         };
         if fs::metadata(path).unwrap().len() == 0 {
@@ -77,7 +77,7 @@ fn main() {
                 save_png(&img, &dst);
             }
             "wav" if dst_rel.extension().is_some_and(|e| e == "ogg") => encode_sound(path, &dst),
-            "ini" | "txt" | "ia" => {
+            "ini" | "txt" | "ia" | "snr" => {
                 let bytes = fs::read(path).unwrap();
                 let (text, _) = encoding_rs::WINDOWS_1252.decode_without_bom_handling(&bytes);
                 fs::write(&dst, text.as_bytes()).unwrap();

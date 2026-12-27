@@ -129,12 +129,13 @@ impl Manifest {
         self.by_key.get(&key(path)).map(|e| e.1.as_str())
     }
 
-    /// Data files the simulation reads at start (ini, txt, AI files and maps).
+    /// Data files the simulation reads at start (ini, txt, AI files, scenarios and maps).
     fn is_data(path: &str) -> bool {
         let lower = path.to_lowercase();
         let wanted = lower.ends_with(".ini")
             || lower.ends_with(".txt")
             || lower.ends_with(".ia")
+            || lower.ends_with(".snr")
             || lower.starts_with("cartes/")
             || lower.starts_with("sons/");
         wanted && !lower.ends_with("apercu.png") && !lower.ends_with("carte.png")

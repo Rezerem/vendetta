@@ -35,7 +35,7 @@ BUNDLES = [
 
 def is_data(path):
     lower = path.lower()
-    return bool(re.search(r"\.(ini|txt|ia)$", lower) or lower.startswith(("cartes/", "sons/"))) and not re.search(
+    return bool(re.search(r"\.(ini|txt|ia|snr)$", lower) or lower.startswith(("cartes/", "sons/"))) and not re.search(
         r"(apercu|carte)\.png$", lower
     )
 

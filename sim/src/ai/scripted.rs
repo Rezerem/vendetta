@@ -671,7 +671,7 @@ impl World {
 
     /// `Trouver_Emplacement_Maison`: the old site, else up to 11 random tries in a ring around
     /// the castle or a market (or the chef for an invocation) that widens with every failure.
-    fn house_site(&mut self, rules: &Rules, n: usize, t: usize) -> Option<(i32, i32)> {
+    pub(crate) fn house_site(&mut self, rules: &Rules, n: usize, t: usize) -> Option<(i32, i32)> {
         let nf = self.persos[n].fief;
         let (w, h) = rules.buildings[t].size;
         let (mut x, mut y) = (self.houses[n].x as i64, self.houses[n].y as i64);
