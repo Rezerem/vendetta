@@ -84,6 +84,10 @@ pub struct Options {
     pub direct_chase: bool,
     /// `rebuild=elsewhere`: as in the original, a new house may not stand over the player's own.
     pub rebuild_elsewhere: bool,
+    /// `summons=N`: the original's "Invocations multiples", 0 to 200 % (50 by default).
+    pub summons: Option<f64>,
+    /// `recharge=off`: objects do not recharge (the original's "Délais de rechargement").
+    pub no_recharge: bool,
     /// `perf`: show where the time goes (see `perf.rs`).
     pub perf: bool,
     /// `new`: a new world, not the saved one (the page then takes `new` out of the address).
@@ -178,6 +182,8 @@ impl Options {
                 "towns" => o.scattered_towns = value.eq_ignore_ascii_case("scattered"),
                 "monsters" => o.waiting_monsters = value.eq_ignore_ascii_case("wait"),
                 "rebuild" => o.rebuild_elsewhere = value.eq_ignore_ascii_case("elsewhere"),
+                "summons" => o.summons = positive(value).map(|v| v.min(200.0)),
+                "recharge" => o.no_recharge = value.eq_ignore_ascii_case("off"),
                 "stats" => o.saved_stats = value.eq_ignore_ascii_case("saved"),
                 "paths" => o.greedy_paths = value.eq_ignore_ascii_case("greedy"),
                 "chase" => o.direct_chase = value.eq_ignore_ascii_case("direct"),
@@ -249,10 +255,15 @@ impl Options {
         // In network play every copy of the world must be the same: no cheats.
         if o.me.is_some() {
             let me = o.me;
-            o = Options { size: o.size, seed: o.seed, speed: o.speed, fiefs: o.fiefs, villagers: o.villagers, ring_roads: o.ring_roads, closed_edges: o.closed_edges, world: o.world, shape: o.shape, original_land: o.original_land, scattered_towns: o.scattered_towns, waiting_monsters: o.waiting_monsters, greedy_paths: o.greedy_paths, direct_chase: o.direct_chase, rebuild_elsewhere: o.rebuild_elsewhere, players: o.players, names: o.names, characters: o.characters, saved_stats: o.saved_stats, perf: o.perf, touch: o.touch, me, room: o.room, resume: o.resume, ..Default::default() };
+            o = Options { size: o.size, seed: o.seed, speed: o.speed, fiefs: o.fiefs, villagers: o.villagers, ring_roads: o.ring_roads, closed_edges: o.closed_edges, world: o.world, shape: o.shape, original_land: o.original_land, scattered_towns: o.scattered_towns, waiting_monsters: o.waiting_monsters, greedy_paths: o.greedy_paths, direct_chase: o.direct_chase, rebuild_elsewhere: o.rebuild_elsewhere, summons: o.summons, no_recharge: o.no_recharge, players: o.players, names: o.names, characters: o.characters, saved_stats: o.saved_stats, perf: o.perf, touch: o.touch, me, room: o.room, resume: o.resume, ..Default::default() };
             o.new = true;
         }
         o
+    }
+
+    /// The rules of the options window, over the data's.
+    pub fn set_rules(&self, rules: &mut sim::rules::Rules) {
+        rules.set_options(self.summons, !self.no_recharge);
     }
 
     /// The setup screen's choices (see the page's menu), over those the caller has set.

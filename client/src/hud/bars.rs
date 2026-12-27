@@ -69,7 +69,7 @@ impl Hud {
     }
 
     pub fn over_status_bar(&self, m: (i32, i32)) -> bool {
-        (0..4).any(|i| {
+        storage::shows(storage::Show::StatusBars) && (0..4).any(|i| {
             let (x, y) = bar_rect(i);
             inside(m, x, y, BAR_W, BAR_H)
         })

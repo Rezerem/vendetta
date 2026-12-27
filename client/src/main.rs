@@ -355,6 +355,7 @@ async fn load_game(progress: loading::Progress) -> Result<Loaded, String> {
     }
     progress.message(&progress.label(2));
     let options = options::Options::load();
+    options.set_rules(&mut rules);
     let touch_screen = storage::touch_screen();
     layout::set_touch(storage::layout().or(options.touch).unwrap_or(touch_screen));
     let mut setup = WorldSetup { seed: (macroquad::miniquad::date::now() * 1000.0) as u64 as u32, ..Default::default() };
@@ -580,7 +581,7 @@ async fn main() {
 
 
     // `Afficher_Conseil`: a tip to start with (not in the still scenes of the rendering tests).
-    if !options::test_mode() {
+    if !options::test_mode() && storage::shows(storage::Show::Messages) && storage::shows(storage::Show::Tip) {
         hud.add_tip(rand::gen_range(0.0, 1.0));
     }
     // (two halves of the screen have scales of their own)
@@ -778,7 +779,7 @@ async fn main() {
             set_camera(&camera(hud_f, port));
             let hud_start = perf::now();
             perf.add(perf::Part::Map, hud_start - map_start);
-            if !far {
+            if !far && storage::shows(storage::Show::Comments) {
                 let (torus, (mw, mh)) = (world.terrain.torus, world.terrain.size_px());
                 let at = |v: i64, c: i32, view: i32, map: i64| ((render::rel(torus, v as i32, c, view, map as i32) as f32) * zoom / ui) as i32;
                 hud.draw_comments(&world, &speech, |x, y| (at(x, cam.0, view.0, mw), at(y, cam.1, view.1, mh)));
@@ -1087,7 +1088,8 @@ async fn main() {
         }
         if let Some((folder, task)) = new_language.take_if(|(_, task)| task.is_done()) {
             match task.retrieve().unwrap().and_then(|l| take_language(&mut files, &folder, l)) {
-                Ok(r) => {
+                Ok(mut r) => {
+                    options.set_rules(&mut r);
                     for Seat { hud, .. } in &mut seats {
                         hud.set_texts(hud::Strings::load(&files, &folder), hud::WindowStrings::load(&files, &folder), hud::TooltipLabels::load(&files, &folder), &files, &folder);
                     }

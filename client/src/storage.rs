@@ -33,6 +33,10 @@ unsafe extern "C" {
     fn vendetta_volume(kind: u32) -> f32;
     /// The interface the menu chose: 0 the screen's, 1 touch, 2 desktop.
     fn vendetta_layout() -> u32;
+    /// What the options window has the interface show, a bit for each [`Show`].
+    fn vendetta_display() -> u32;
+    /// How long comments show, in hundredths of a second per character; 0: the data's.
+    fn vendetta_comment_time() -> u32;
     /// The language the menu chose: its `Langues.ini` suffix, a letter a byte from the lowest,
     /// or 0 for none.
     fn vendetta_language() -> u32;
@@ -229,6 +233,60 @@ pub fn layout() -> Option<bool> {
         2 => Some(false),
         _ => None,
     };
+    #[cfg(not(target_arch = "wasm32"))]
+    None
+}
+
+/// What the original's options window can hide (pages Interface, Messages d'informations and
+/// Personnages); the page has them in this order (`DISPLAY`).
+#[derive(Clone, Copy)]
+pub enum Show {
+    Tooltips,
+    MapTooltips,
+    Fps,
+    Action,
+    StatusBars,
+    InfoButtons,
+    MoveButtons,
+    SlideMoveButtons,
+    BuildButtons,
+    SlideBuildButtons,
+    Epoch,
+    Fiefs,
+    TemporaryEffects,
+    ObjectShortcuts,
+    Messages,
+    Tip,
+    Life,
+    Fights,
+    Money,
+    Resources,
+    Objects,
+    Soldiers,
+    Levels,
+    Emperor,
+    Damage,
+    Comments,
+    Ghost,
+    AlliedGhosts,
+}
+
+/// Whether the player wants to see `what` (by default all but the allies' ghosts).
+pub fn shows(what: Show) -> bool {
+    let default = !(1 << Show::AlliedGhosts as u32);
+    #[cfg(target_arch = "wasm32")]
+    // SAFETY: no arguments.
+    let mask = if crate::options::test_mode() { default } else { unsafe { vendetta_display() } };
+    #[cfg(not(target_arch = "wasm32"))]
+    let mask: u32 = default;
+    mask & (1 << what as u32) != 0
+}
+
+/// How long the player wants comments to show, in seconds per character, if not the data's.
+pub fn comment_time() -> Option<f64> {
+    #[cfg(target_arch = "wasm32")]
+    // SAFETY: no arguments.
+    return Some(unsafe { vendetta_comment_time() }).filter(|&t| t > 0 && !crate::options::test_mode()).map(|t| t as f64 / 100.0);
     #[cfg(not(target_arch = "wasm32"))]
     None
 }

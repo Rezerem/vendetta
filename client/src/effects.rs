@@ -198,7 +198,8 @@ impl Effects {
         }
         self.font.set_scale(zoom);
         self.critical_font.set_scale(zoom);
-        for f in &self.floating {
+        let numbers = crate::storage::shows(crate::storage::Show::Damage);
+        for f in self.floating.iter().filter(|_| numbers) {
             let font = if f.critical { &self.critical_font } else { &self.font };
             let size = if f.critical { CRITICAL_SIZE } else { NUMBER_SIZE } as i32;
             if !on_screen(f.x, f.y, 1, size) {

@@ -256,3 +256,19 @@ fn weapons_gain_experience() {
     p.set_attack(&rules, p.attack - 10.0);
     assert!((p.objects[skill].xp.exp - before - 10.0 * max / bonus * 0.1).abs() < 1e-9);
 }
+
+#[test]
+fn rules_of_the_options_window() {
+    let Some((_, mut rules)) = load() else { return };
+    let level = rules.start_object * 3;
+    let summoned = |rules: &Rules| sim::items::invocation_sup(rules, level, 4.0);
+    // 4 at the starting level, 12 at three times it: the rule says how much of the gain holds
+    assert_eq!(summoned(&rules), 8.0);
+    rules.set_options(Some(200.0), true);
+    assert_eq!(summoned(&rules), 20.0);
+    rules.set_options(Some(0.0), true);
+    assert_eq!(summoned(&rules), 4.0);
+    assert!(rules.objects.iter().any(|o| o.recharge > 0));
+    rules.set_options(None, false);
+    assert!(rules.objects.iter().all(|o| o.recharge == 0) && rules.multiple_summons == 0.0);
+}

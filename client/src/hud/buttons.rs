@@ -5,6 +5,7 @@ use super::{DEPLACEMENT, Hud, INFOS, RED, outline};
 use crate::assets::{Sprite, Textures};
 use crate::layout::{ax, screen_h, screen_w};
 use crate::controls::{self, is_key_down, is_key_pressed, is_mouse_button_pressed, is_mouse_button_released, mouse_wheel};
+use crate::storage::{Show, shows};
 use macroquad::prelude::*;
 use sim::rules::Rules;
 use sim::world::{Order, World};
@@ -186,7 +187,10 @@ impl Hud {
             let (x, y) = build_button_pos(i, self.build_slide);
             inside(m, x, y, 28, 28)
         });
-        if over_build && self.build_slide < 0 {
+        // (or always there)
+        if !shows(Show::SlideBuildButtons) {
+            self.build_slide = 0;
+        } else if over_build && self.build_slide < 0 {
             self.build_slide += 4;
         } else if !over_build && self.build_slide > -80 {
             self.build_slide -= 4;
@@ -196,7 +200,9 @@ impl Hud {
                 let (x, y) = move_button_pos(i, self.move_slide);
                 inside(m, x, y, 28, 28)
             });
-        if over_move && self.move_slide < 0 {
+        if !shows(Show::SlideMoveButtons) {
+            self.move_slide = 0;
+        } else if over_move && self.move_slide < 0 {
             self.move_slide += 4;
         } else if !over_move && self.move_slide > -52 {
             self.move_slide -= 4;
@@ -365,7 +371,7 @@ impl Hud {
         // has its own buttons instead of these, the move, info and shortcut ones.
         let touch = crate::layout::touch();
         let shown = !self.full_screen;
-        let kinds = if touch || !shown { Vec::new() } else { build_buttons(rules) };
+        let kinds = if touch || !shown || !shows(Show::BuildButtons) { Vec::new() } else { build_buttons(rules) };
         if !kinds.iter().enumerate().any(|(i, _)| {
             let (x, y) = build_button_pos(i, self.build_slide);
             inside(m, x, y, 28, 28)
@@ -397,7 +403,7 @@ impl Hud {
         }
 
         // Move buttons
-        if !on_ui && !touch && shown {
+        if !on_ui && !touch && shown && shows(Show::MoveButtons) {
             for i in (0..MOVE_BUTTONS).filter(|&i| self.move_visible(world, player, i)) {
                 let (x, y) = move_button_pos(i, self.move_slide);
                 if !inside(m, x, y, 28, 28) {
@@ -424,7 +430,7 @@ impl Hud {
         }
 
         // Info buttons
-        if !on_ui && !touch && shown {
+        if !on_ui && !touch && shown && shows(Show::InfoButtons) {
             for i in 0..8 {
                 let (x, y) = info_button_pos(i);
                 if inside(m, x, y, 24, 24) {
@@ -439,21 +445,21 @@ impl Hud {
         }
 
         // Object shortcut slots
-        if !on_ui && !touch && shown {
+        if !on_ui && !touch && shown && shows(Show::ObjectShortcuts) {
             if let Some(t) = self.object_slot_buttons(world, rules, player, input, orders) {
                 on_ui = true;
                 tip = t;
             }
         }
         // Temporary effect icons
-        if !on_ui && shown {
+        if !on_ui && shown && shows(Show::TemporaryEffects) {
             if let Some(t) = self.temp_effect_buttons(world, rules, player, input, orders) {
                 on_ui = true;
                 tip = t;
             }
         }
         // Status bars
-        if !on_ui && shown {
+        if !on_ui && shown && shows(Show::StatusBars) {
             if let Some(t) = self.status_bar_buttons(world, player, input, orders) {
                 on_ui = true;
                 tip = t;
@@ -464,7 +470,9 @@ impl Hud {
 
         self.keyboard(world, rules, player, orders);
         self.shortcut_keys(world, rules, player, orders);
-        self.tooltip(m, &tip);
+        if shows(Show::Tooltips) {
+            self.tooltip(m, &tip);
+        }
         on_ui
     }
 
@@ -753,7 +761,9 @@ impl Hud {
                 String::new()
             }
         };
-        self.tooltip(m, &tip);
+        if shows(Show::Tooltips) {
+            self.tooltip(m, &tip);
+        }
 
         if input.right_pressed {
             self.open_radial(m);

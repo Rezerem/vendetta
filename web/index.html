@@ -217,6 +217,50 @@
   #about .window p { line-height: 1.45; margin: 8px 0; }
   #character-skills label { display: flex; gap: 5px; align-items: center; }
   #character-skills label input { flex: none; margin: 0; width: auto; }
+  /* the original's options window (spec/06-pregame.md §6), alone on its background: a tree of
+     pages on the left, the page on the right */
+  #options { position: fixed; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; background: #ababab; }
+  #menu #options .window { width: min(100%, 680px); padding: 0 12px 12px; display: flex; flex-direction: column; }
+  #menu #options h1 { margin: 0 -12px 10px; padding: 3px 3px 3px 6px; display: flex; justify-content: space-between; align-items: center; color: #000;
+                      background: linear-gradient(90deg, #99b4d1, #b9d1ea); font-weight: normal; }
+  #options h1 .push { padding: 0; width: 20px; height: 18px; line-height: 14px; font-weight: bold; }
+  #options .both { display: grid; grid-template-columns: 226px minmax(0, 1fr); gap: 10px; height: 400px; }
+  #options-tree { overflow: auto; background: #fff; border: 1px solid; border-color: #707070 #e0e0e0 #e0e0e0 #707070; padding: 4px; }
+  #options-tree:focus-visible { outline: 1px dotted #000; }
+  #options-tree ul { list-style: none; margin: 0; padding: 0; }
+  #options-tree ul ul { padding-left: 17px; }
+  #options-tree li { position: relative; padding-left: 16px; }
+  #options-tree li::before { content: ""; position: absolute; left: 4px; top: 0; bottom: 0; border-left: 1px dotted #808080; }
+  #options-tree li:last-child::before { bottom: auto; height: 9px; }
+  #options-tree > ul > li:first-child::before { top: 9px; }
+  #options-tree li::after { content: ""; position: absolute; left: 5px; top: 9px; width: 9px; border-top: 1px dotted #808080; }
+  #options-tree li > span { display: inline-block; padding: 2px 3px; line-height: 14px; cursor: default; white-space: nowrap; }
+  #options-tree li[aria-selected=true] > span { background: #0078d7; color: #fff; outline: 1px dotted #ffb060; outline-offset: -1px; }
+  #options-tree i { position: absolute; z-index: 1; left: 0; top: 5px; width: 7px; height: 7px; border: 1px solid #808080; background: #fff;
+                    font: 9px/6px Tahoma, Arial, sans-serif; text-align: center; }
+  #options-tree i::before { content: "−"; }
+  #options-tree [aria-expanded=false] > i::before { content: "+"; }
+  #options-tree [aria-expanded=false] > ul { display: none; }
+  #options-pages { min-width: 0; min-height: 0; display: flex; }
+  #menu #options-pages > fieldset { flex: 1; margin: 0; overflow: auto; padding: 8px 14px; }
+  #menu #options label { display: flex; align-items: center; gap: 6px; margin: 8px 0; grid-template-columns: none; }
+  #menu #options label.pair { display: grid; grid-template-columns: minmax(0, 1fr) 190px; }
+  #menu #options label.sub { margin-left: 18px; }
+  #menu #options label input[type=checkbox] { flex: none; margin: 0 2px 0 0; }
+  #menu #options label.off { color: #808080; }
+  #options .slide { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 42px; gap: 6px; align-items: center; }
+  #options .slide output { background: #fff; border: 1px solid; border-color: #707070 #e0e0e0 #e0e0e0 #707070; padding: 2px; text-align: right; }
+  #options fieldset fieldset { margin-top: 12px; }
+  #options .tips { height: 130px; margin-top: 8px; }
+  #options p { margin: 10px 0; line-height: 1.4; }
+  #options-note { min-height: 1.4em; }
+  #menu #options .buttons { justify-content: flex-end; margin: 0; }
+  #menu #options .buttons .push { width: 90px; }
+  @media (max-width: 760px) {
+    #options .both { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: min(640px, 80vh); }
+    #options-tree { max-height: 150px; }
+    #menu #options label.pair { grid-template-columns: minmax(0, 1fr) 170px; }
+  }
   /* the reports of the games, as the original's page in the browser */
   #reports { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; background: #fff; color: #000; }
   #reports .buttons { flex: none; display: flex; gap: 8px; justify-content: flex-end; margin: 0; padding: 6px 10px; background: #f0f0f0; border-bottom: 1px solid #a0a0a0; }
@@ -475,6 +519,26 @@
       "Local (2 joueurs sur cet ordinateur)": "Local (2 players on this computer)",
       "En ligne": "Online",
       "Rejoindre une partie": "Join a game",
+      "Afficher Vie/Mort.": "Show life/death.",
+      "Afficher gains/pertes argent.": "Show money gains/losses.",
+      "Afficher gains/pertes ressources.": "Show resource gains/losses.",
+      "Afficher gains/pertes objets.": "Show item gains/losses.",
+      "Afficher gains/pertes soldats.": "Show soldier gains/losses.",
+      "Afficher nouveau/mort empereur.": "Show new/dead emperor.",
+      "Paramètres": "Settings",
+      "Interface :": "Interface:",
+      "Règles du portage (nouvelles parties)": "The port's rules (new games)",
+      "Musiques :": "Music:",
+      "Bruitages :": "Sound effects:",
+      "Avancé": "Advanced",
+      "Invocations multiples (%)": "Multiple summons (%)",
+      "oui": "yes",
+      "non": "no",
+      "(1) S'applique aux parties lancées ensuite.": "(1) Applies to the games started from then on.",
+      "Pas encore dans cette version.": "Not in this version yet.",
+      "Cette version enregistre la partie et les personnages toutes les quelques secondes, et en quittant.": "This version saves the game and the characters every few seconds, and on leaving.",
+      "Le serveur se lance et s'arrête dans l'onglet Multijoueur, « En ligne ».": "The server is started and stopped in the Multiplayer tab, “Online”.",
+      "Rétablit aussi les réglages des onglets, une fois validé par OK.": "Also restores the tabs' settings, once confirmed with OK.",
       "Depuis un autre ordinateur du réseau local :": "From another computer on the local network:",
       "Ce lien rejoint cette partie depuis le réseau local.": "This link joins this game from the local network.",
       "Serveur": "Server",
@@ -526,9 +590,7 @@
       "Ko": "KB",
       " s : ": " s: ",
       "Options": "Options",
-      "Paramètres de la partie": "Game settings",
       "Rétablir les réglages d'origine": "Restore the default settings",
-      "Partager ces réglages": "Share these settings",
       "Les campagnes ne se jouent pas encore : leurs missions suivent un script que le jeu ne lit pas.": "Campaigns cannot be played yet: their missions follow a script that the game does not read.",
       "Aucune description.": "No description.",
       "Aucun scénario : leurs fichiers .snr manquent.": "No scenario: their .snr files are missing.",
@@ -660,6 +722,26 @@
       "Local (2 joueurs sur cet ordinateur)": "Local (2 jugadores en este ordenador)",
       "En ligne": "En línea",
       "Rejoindre une partie": "Unirse a una partida",
+      "Afficher Vie/Mort.": "Mostrar vida/muerte.",
+      "Afficher gains/pertes argent.": "Mostrar ganancias/pérdidas de dinero.",
+      "Afficher gains/pertes ressources.": "Mostrar ganancias/pérdidas de recursos.",
+      "Afficher gains/pertes objets.": "Mostrar ganancias/pérdidas de objetos.",
+      "Afficher gains/pertes soldats.": "Mostrar ganancias/pérdidas de soldados.",
+      "Afficher nouveau/mort empereur.": "Mostrar emperador nuevo/muerto.",
+      "Paramètres": "Ajustes",
+      "Interface :": "Interfaz:",
+      "Règles du portage (nouvelles parties)": "Reglas de la adaptación (partidas nuevas)",
+      "Musiques :": "Música:",
+      "Bruitages :": "Efectos de sonido:",
+      "Avancé": "Avanzado",
+      "Invocations multiples (%)": "Invocaciones múltiples (%)",
+      "oui": "sí",
+      "non": "no",
+      "(1) S'applique aux parties lancées ensuite.": "(1) Se aplica a las partidas iniciadas después.",
+      "Pas encore dans cette version.": "Todavía no está en esta versión.",
+      "Cette version enregistre la partie et les personnages toutes les quelques secondes, et en quittant.": "Esta versión guarda la partida y los personajes cada pocos segundos y al salir.",
+      "Le serveur se lance et s'arrête dans l'onglet Multijoueur, « En ligne ».": "El servidor se inicia y se detiene en la pestaña Multijugador, «En línea».",
+      "Rétablit aussi les réglages des onglets, une fois validé par OK.": "Restablece también los ajustes de las pestañas, una vez confirmado con OK.",
       "Depuis un autre ordinateur du réseau local :": "Desde otro ordenador de la red local:",
       "Ce lien rejoint cette partie depuis le réseau local.": "Este enlace une a esta partida desde la red local.",
       "Serveur": "Servidor",
@@ -714,9 +796,7 @@
       "Ko": "KB",
       " s : ": " s: ",
       "Options": "Opciones",
-      "Paramètres de la partie": "Ajustes de la partida",
       "Rétablir les réglages d'origine": "Restablecer los ajustes iniciales",
-      "Partager ces réglages": "Compartir estos ajustes",
       "Les campagnes ne se jouent pas encore : leurs missions suivent un script que le jeu ne lit pas.": "Las campañas aún no se pueden jugar: sus misiones siguen un guion que el juego no lee.",
       "Aucune description.": "Sin descripción.",
       "Aucun scénario : leurs fichiers .snr manquent.": "Ningún escenario: faltan sus archivos .snr.",
@@ -848,6 +928,26 @@
       "Local (2 joueurs sur cet ordinateur)": "ローカル（このPCで2人）",
       "En ligne": "オンライン",
       "Rejoindre une partie": "ゲームに参加",
+      "Afficher Vie/Mort.": "生死を表示する。",
+      "Afficher gains/pertes argent.": "お金の増減を表示する。",
+      "Afficher gains/pertes ressources.": "資源の増減を表示する。",
+      "Afficher gains/pertes objets.": "アイテムの増減を表示する。",
+      "Afficher gains/pertes soldats.": "兵士の増減を表示する。",
+      "Afficher nouveau/mort empereur.": "皇帝の即位・死亡を表示する。",
+      "Paramètres": "設定",
+      "Interface :": "インターフェース：",
+      "Règles du portage (nouvelles parties)": "移植版のルール（新しいゲーム）",
+      "Musiques :": "音楽：",
+      "Bruitages :": "効果音：",
+      "Avancé": "詳細",
+      "Invocations multiples (%)": "複数召喚 (%)",
+      "oui": "はい",
+      "non": "いいえ",
+      "(1) S'applique aux parties lancées ensuite.": "(1) 次に開始するゲームから適用されます。",
+      "Pas encore dans cette version.": "このバージョンにはまだありません。",
+      "Cette version enregistre la partie et les personnages toutes les quelques secondes, et en quittant.": "このバージョンでは、ゲームとキャラクターは数秒ごと、および終了時に保存されます。",
+      "Le serveur se lance et s'arrête dans l'onglet Multijoueur, « En ligne ».": "サーバーの起動と停止は「マルチプレイ」タブの「オンライン」で行います。",
+      "Rétablit aussi les réglages des onglets, une fois validé par OK.": "OKで確定すると、各タブの設定も初期化されます。",
       "Depuis un autre ordinateur du réseau local :": "ローカルネットワークの他のPCから：",
       "Ce lien rejoint cette partie depuis le réseau local.": "このリンクでローカルネットワークからこのゲームに参加できます。",
       "Serveur": "サーバー",
@@ -902,9 +1002,7 @@
       " s : ": " 秒：",
       "Ko": "KB",
       "Options": "オプション",
-      "Paramètres de la partie": "ゲームの設定",
       "Rétablir les réglages d'origine": "初期設定に戻す",
-      "Partager ces réglages": "この設定を共有",
       "Les campagnes ne se jouent pas encore : leurs missions suivent un script que le jeu ne lit pas.": "キャンペーンはまだ遊べません。ミッションのスクリプトにゲームが対応していません。",
       "Aucune description.": "説明はありません。",
       "Aucun scénario : leurs fichiers .snr manquent.": "シナリオがありません（.snrファイルが見つかりません）。",
@@ -1036,6 +1134,26 @@
       "Local (2 joueurs sur cet ordinateur)": "本地（同一台电脑2人）",
       "En ligne": "在线",
       "Rejoindre une partie": "加入游戏",
+      "Afficher Vie/Mort.": "显示复活/死亡。",
+      "Afficher gains/pertes argent.": "显示金钱增减。",
+      "Afficher gains/pertes ressources.": "显示资源增减。",
+      "Afficher gains/pertes objets.": "显示物品增减。",
+      "Afficher gains/pertes soldats.": "显示士兵增减。",
+      "Afficher nouveau/mort empereur.": "显示皇帝即位/死亡。",
+      "Paramètres": "设置",
+      "Interface :": "界面：",
+      "Règles du portage (nouvelles parties)": "移植版规则（新游戏）",
+      "Musiques :": "音乐：",
+      "Bruitages :": "音效：",
+      "Avancé": "高级",
+      "Invocations multiples (%)": "多重召唤 (%)",
+      "oui": "是",
+      "non": "否",
+      "(1) S'applique aux parties lancées ensuite.": "(1) 对之后开始的游戏生效。",
+      "Pas encore dans cette version.": "此版本尚未支持。",
+      "Cette version enregistre la partie et les personnages toutes les quelques secondes, et en quittant.": "此版本每隔几秒以及退出时自动保存游戏和角色。",
+      "Le serveur se lance et s'arrête dans l'onglet Multijoueur, « En ligne ».": "服务器在“多人游戏”标签页的“在线”中启动和停止。",
+      "Rétablit aussi les réglages des onglets, une fois validé par OK.": "点击确定后，也会恢复各标签页的设置。",
       "Depuis un autre ordinateur du réseau local :": "从局域网内的其他电脑访问：",
       "Ce lien rejoint cette partie depuis le réseau local.": "通过此链接可从局域网加入本局游戏。",
       "Serveur": "服务器",
@@ -1090,9 +1208,7 @@
       " s : ": " 秒：",
       "Ko": "KB",
       "Options": "选项",
-      "Paramètres de la partie": "游戏设置",
       "Rétablir les réglages d'origine": "恢复默认设置",
-      "Partager ces réglages": "分享这些设置",
       "Les campagnes ne se jouent pas encore : leurs missions suivent un script que le jeu ne lit pas.": "战役暂时无法游玩：游戏尚不能读取其任务脚本。",
       "Aucune description.": "没有说明。",
       "Aucun scénario : leurs fichiers .snr manquent.": "没有剧本：缺少 .snr 文件。",
@@ -1156,10 +1272,9 @@
       <button type="button" data-do="races"><span>Races</span> (F6)</button>
       <hr><button type="button" data-do="reports"><span>Statistiques</span> (F8)</button></div></div>
     <div><button type="button">Options</button><div class="drop">
-      <button type="button" class="original-open" id="options-open"><span>Paramètres de la partie</span> (<span class="how"></span>)…</button>
-      <button type="button" data-do="reset">Rétablir les réglages d'origine</button>
+      <button type="button" data-do="options"><span>Paramètres</span> (Ctrl+O)</button>
       <button type="button" id="bar-music"><span>Musique</span> (Ctrl+M)</button>
-      <button type="button" data-share="settings">Partager ces réglages</button></div></div>
+      <hr><button type="button" disabled><span>Editer IAs</span> (Ctrl+F)</button></div></div>
     <div><button type="button">Langue</button><div class="drop" id="bar-language">
       <select id="language" hidden>
         <option value="FR">Français</option>
@@ -1231,67 +1346,6 @@
       <fieldset class="grow"><legend>Sélectionner une partie</legend>
         <div class="choose"><ul class="list" id="saves"></ul><div class="text note" id="saved-text"></div></div></fieldset>
      </div>
-     <div class="original" hidden><div class="window">
-      <h1>Paramètres de la partie</h1>
-      <fieldset><legend>Jeu</legend>
-    <label>Forme du pays
-      <select name="shape">
-        <option value="">au hasard</option>
-        <option value="free">libre</option><option value="continent">un continent</option>
-        <option value="archipelago">un archipel</option><option value="lakes">des lacs</option>
-        <option value="highlands">des hautes terres</option><option value="rivers">des fleuves</option>
-        <option value="coast">une côte</option>
-      </select></label>
-    <label>Vitesse <input type="number" name="speed" min="5" max="30" placeholder="10"></label>
-    <label>Graine <input type="number" name="seed" min="0" placeholder="au hasard"></label></fieldset>
-      <fieldset><legend>Règles de l'original</legend>
-      <label>Tout comme l'original <input type="checkbox" class="all-original"></label>
-      <label>Routes
-        <select name="roads">
-          <option value="">vers les châteaux proches</option>
-          <option value="ring">en anneau (l'original)</option>
-        </select></label>
-      <label>Bords de la carte
-        <select name="edges">
-          <option value="">reliés (un tore)</option>
-          <option value="closed">fermés (l'original)</option>
-        </select></label>
-      <label>Paysage
-        <select name="land">
-          <option value="">naturel</option>
-          <option value="original">en taches (l'original)</option>
-        </select></label>
-      <label>Villes
-        <select name="towns">
-          <option value="">groupées</option>
-          <option value="scattered">éparses (l'original)</option>
-        </select></label>
-      <label>Monstres
-        <select name="monsters">
-          <option value="">rôdent vers l'ennemi</option>
-          <option value="wait">guettent une proie (l'original)</option>
-        </select></label>
-      <label>Chemins
-        <select name="paths">
-          <option value="">les plus rapides</option>
-          <option value="greedy">droit devant (l'original)</option>
-        </select></label>
-      <label>Poursuite
-        <select name="chase">
-          <option value="">au-devant de la cible</option>
-          <option value="direct">droit sur la cible (l'original)</option>
-        </select></label>
-      <label>Nouvelle maison
-        <select name="rebuild">
-          <option value="">aussi à la place de l'ancienne</option>
-          <option value="elsewhere">ailleurs seulement (l'original)</option>
-        </select></label>
-      </fieldset>
-      <fieldset><legend>Tests</legend>
-      <label>Invincible <input type="checkbox" name="god"></label>
-      <label>Performances <input type="checkbox" name="perf"></label></fieldset>
-      <div class="buttons"><button type="button" class="push original-close">Fermer</button></div>
-    </div></div>
     </form>
     <div id="lobby" class="page grow" hidden>
     <fieldset><legend>Partie multijoueur</legend><div id="where">
@@ -1358,6 +1412,9 @@
         <label>Règles de l'original <button type="button" class="push original-open"></button></label>
         <div class="original" hidden><div class="window">
           <h1>Règles de l'original</h1>
+          <label>Invocations multiples (%) <input type="number" name="summons" min="0" max="200" step="10" placeholder="50"></label>
+          <label>Délais de rechargement pour les objets.
+            <select name="recharge"><option value="">oui</option><option value="off">non</option></select></label>
           <label>Tout comme l'original <input type="checkbox" class="all-original"></label>
           <label>Routes
             <select name="roads">
@@ -1461,6 +1518,105 @@
    <div id="go"><button type="button" class="push" data-share="settings">Partager</button><button type="button" class="push" id="to-side"></button><button type="submit" form="setup" class="push" id="play">Jouer</button></div>
   </div>
  </div>
+  <div id="options" hidden><div class="window" role="dialog" aria-labelledby="options-title">
+    <h1><span id="options-title">Options</span><button type="button" class="push" id="options-x" aria-label="Annuler">✕</button></h1>
+    <div class="both">
+     <div id="options-tree" tabindex="0"><ul role="tree"><li role="treeitem" data-page="game" aria-expanded="true"><i></i><span>Jeu</span><ul role="group"><li role="treeitem" data-page="rules"><span>Règles</span></li><li role="treeitem" data-page="display" aria-expanded="true"><i></i><span>Affichage</span><ul role="group"><li role="treeitem" data-page="interface"><span>Interface</span></li><li role="treeitem" data-page="messages"><span>Messages d'informations</span></li><li role="treeitem" data-page="characters"><span>Personnages</span></li><li role="treeitem" data-page="terrain"><span>Terrain</span></li></ul></li><li role="treeitem" data-page="sounds"><span>Sons</span></li><li role="treeitem" data-page="maps"><span>Cartes</span></li><li role="treeitem" data-page="network"><span>Réseau</span></li><li role="treeitem" data-page="advanced"><span>Avancé</span></li></ul></li><li role="treeitem" data-page="saves"><span>Sauvegardes</span></li><li role="treeitem" data-page="statistics"><span>Statistiques</span></li></ul></div>
+     <div id="options-pages">
+      <fieldset data-page="game"><legend>Jeu</legend>
+       <label class="pair">Langue <select id="options-language"></select></label>
+       <label>Vitesse : <span class="slide"><input type="range" form="setup" name="speed" min="5" max="30" value="10"><output></output></span></label>
+       <p><button type="button" class="push" id="options-reset">Rétablir les réglages d'origine</button></p>
+       <p>Rétablit aussi les réglages des onglets, une fois validé par OK.</p></fieldset>
+      <fieldset data-page="rules" data-note="(1) S'applique aux parties lancées ensuite."><legend>Règles</legend>
+       <p>Invocations multiples. (Le nombre d'invocations dépend du niveau de la compétence)</p>
+       <div class="slide"><input type="range" form="setup" name="summons" min="0" max="200" step="10" value="50" aria-label="Invocations multiples (%)"><output data-unit=" %"></output></div>
+       <label><input type="checkbox" form="setup" name="recharge" checked><span>Délais de rechargement pour les objets. (1)</span></label>
+       <fieldset><legend>Règles du portage (nouvelles parties)</legend>
+       <label class="pair">Tout comme l'original <input type="checkbox" class="all-original"></label>
+       <label class="pair">Routes
+        <select form="setup" name="roads">
+          <option value="">vers les châteaux proches</option>
+          <option value="ring">en anneau (l'original)</option>
+        </select></label>
+       <label class="pair">Bords de la carte
+        <select form="setup" name="edges">
+          <option value="">reliés (un tore)</option>
+          <option value="closed">fermés (l'original)</option>
+        </select></label>
+       <label class="pair">Paysage
+        <select form="setup" name="land">
+          <option value="">naturel</option>
+          <option value="original">en taches (l'original)</option>
+        </select></label>
+       <label class="pair">Villes
+        <select form="setup" name="towns">
+          <option value="">groupées</option>
+          <option value="scattered">éparses (l'original)</option>
+        </select></label>
+       <label class="pair">Monstres
+        <select form="setup" name="monsters">
+          <option value="">rôdent vers l'ennemi</option>
+          <option value="wait">guettent une proie (l'original)</option>
+        </select></label>
+       <label class="pair">Chemins
+        <select form="setup" name="paths">
+          <option value="">les plus rapides</option>
+          <option value="greedy">droit devant (l'original)</option>
+        </select></label>
+       <label class="pair">Poursuite
+        <select form="setup" name="chase">
+          <option value="">au-devant de la cible</option>
+          <option value="direct">droit sur la cible (l'original)</option>
+        </select></label>
+       <label class="pair">Nouvelle maison
+        <select form="setup" name="rebuild">
+          <option value="">aussi à la place de l'ancienne</option>
+          <option value="elsewhere">ailleurs seulement (l'original)</option>
+        </select></label></fieldset></fieldset>
+      <fieldset data-page="display"><legend>Affichage</legend>
+       <label id="options-fullscreen-row"><input type="checkbox" id="options-fullscreen"><span>Plein écran</span></label>
+       <label class="pair">Interface : <select id="options-layout"><option value="auto">Automatique</option><option value="touch">Tactile</option><option value="desktop">Bureau</option></select></label></fieldset>
+      <fieldset data-page="interface"><legend>Interface</legend></fieldset>
+      <fieldset data-page="messages"><legend>Messages d'informations</legend></fieldset>
+      <fieldset data-page="characters" data-note="(1) Attention, cette option peut causer des ralentissments selon le nombre de fantômes affichés."><legend>Personnages</legend></fieldset>
+      <fieldset data-page="terrain"><legend>Terrain</legend>
+       <label class="off"><input type="checkbox" disabled><span>Eau animée. (1) (2)</span></label>
+       <label class="off"><input type="checkbox" disabled><span>Afficher le temps de la journée.</span></label>
+       <p>Pas encore dans cette version.</p></fieldset>
+      <fieldset data-page="sounds"><legend>Sons</legend>
+       <label><input type="checkbox" id="options-effects"><span>Jouer les bruitages.</span></label>
+       <div class="slide"><input type="range" id="options-effects-volume" min="0" max="100" aria-label="Bruitages"><output data-unit=" %"></output></div>
+       <label><input type="checkbox" id="options-music"><span>Jouer les musiques.</span></label>
+       <div class="slide"><input type="range" id="options-music-volume" min="0" max="100" aria-label="Musiques"><output data-unit=" %"></output></div></fieldset>
+      <fieldset data-page="maps"><legend>Cartes</legend>
+       <label class="pair">Forme du pays
+      <select form="setup" name="shape">
+        <option value="">au hasard</option>
+        <option value="free">libre</option><option value="continent">un continent</option>
+        <option value="archipelago">un archipel</option><option value="lakes">des lacs</option>
+        <option value="highlands">des hautes terres</option><option value="rivers">des fleuves</option>
+        <option value="coast">une côte</option>
+      </select></label>
+       <label class="pair">Graine <input type="number" form="setup" name="seed" min="0" placeholder="au hasard"></label></fieldset>
+      <fieldset data-page="network"><legend>Réseau</legend>
+       <label class="pair">Votre nom <input type="text" id="options-name" maxlength="24"></label>
+       <p>Le serveur se lance et s'arrête dans l'onglet Multijoueur, « En ligne ».</p></fieldset>
+      <fieldset data-page="advanced"><legend>Avancé</legend>
+       <label><input type="checkbox" form="setup" name="god"><span>Invincible</span></label>
+       <label><input type="checkbox" form="setup" name="perf"><span>Performances</span></label></fieldset>
+      <fieldset data-page="saves"><legend>Sauvegardes</legend>
+       <label class="off"><input type="checkbox" checked disabled><span>Sauvegarder le personnage actif toutes les minutes.</span></label>
+       <label class="off"><input type="checkbox" checked disabled><span>Sauvegarder la partie en quittant.</span></label>
+       <p>Cette version enregistre la partie et les personnages toutes les quelques secondes, et en quittant.</p></fieldset>
+      <fieldset data-page="statistics"><legend>Statistiques</legend>
+       <label><input type="checkbox" id="options-record"><span>Enregistrer les statistiques.</span></label>
+       <label class="sub"><input type="checkbox" id="options-show-report"><span>Afficher en fin de partie.</span></label>
+       <p><button type="button" class="push" id="options-reports">Consulter les statistiques.</button></p></fieldset>
+     </div></div>
+    <p id="options-note"></p>
+    <div class="buttons"><button type="button" class="push" id="options-ok">OK</button><button type="button" class="push" id="options-cancel">Annuler</button></div>
+  </div></div>
   <div id="about" hidden><div class="window" role="dialog">
     <h1>Vendetta</h1>
     <p>Vendetta est un jeu de rôle en 2D vu de dessus du début des années 2000, centré sur la construction, l'artisanat, le commerce et le combat, bien avant que Minecraft n'existe. Ceci est une adaptation récente pour le Web, avec quelques agréments en plus. Pour un jeu plus récent de l'auteur original, voyez <a href="https://store.steampowered.com/app/397160/Aurora_Dusk_Steam_Age/" target="_blank" rel="noopener">Aurora Dusk: Steam Age</a></p>
@@ -1954,7 +2110,7 @@
       importObject.env.vendetta_quit = () => {
         // (the menus then open on the report of the game)
         try {
-          if (isGameReported()) sessionStorage.setItem(showReportKey, "1");
+          if (isGameReported() && prefs.showReport) sessionStorage.setItem(showReportKey, "1");
         } catch (e) {}
         writesDone().then(() => {
           if (socket) socket.close();
@@ -1965,6 +2121,8 @@
       };
       importObject.env.vendetta_speed = (speed, network) => showSpeed(speed, !!network);
       importObject.env.vendetta_layout = () => ({ touch: 1, desktop: 2 })[layoutChoice] || 0;
+      importObject.env.vendetta_display = () => DISPLAY.reduce((mask, [name], bit) => mask | (prefs[name] ? 1 << bit : 0), 0) >>> 0;
+      importObject.env.vendetta_comment_time = () => prefs.commentTime;
       importObject.env.vendetta_language = () => [...language].reduce((v, c, k) => v | (c.charCodeAt(0) << (8 * k)), 0);
       importObject.env.vendetta_volume = (kind) => {
         const k = kind === 0 ? "music" : "effects";
@@ -2006,7 +2164,7 @@
   // changes the address, and a reload starts afresh: "Charger partie" resumes the saved game.
   const hashItems = () => decodeURIComponent(location.hash.slice(1)).split("&").filter((o) => o);
   // The settings of a world, as the menu shows them (and a link shares them).
-  const settingFields = ["size", "world", "shape", "fiefs", "villagers", "roads", "edges", "land", "towns", "monsters", "paths", "chase", "rebuild", "speed", "seed"];
+  const settingFields = ["size", "world", "shape", "fiefs", "villagers", "roads", "edges", "land", "towns", "monsters", "paths", "chase", "rebuild", "summons", "recharge", "speed", "seed"];
   // Those only the setup screen has.
   const setupFields = ["mode", "scenario", "map", "nodes", "citizens", "peoples", "teams", "equipment", "epoch", "epochspeed", "stock", "resurrections", "resurrection", "xp", "castles"];
   // `items` with the names of files as the game reads them, whether they come from the menu or,
@@ -2128,6 +2286,45 @@
     e.target.textContent = t("Enregistrement…");
     menuCommands.push(1);
   });
+  // What the interface shows, in the order of `Show` in client/src/storage.rs: the name, the
+  // page of the options window, the original's caption, what it depends on; then the window's
+  // other settings that are neither a game's nor elsewhere on the page.
+  const DISPLAY = [
+    ["tooltips", "interface", "Afficher les infos bulles."],
+    ["mapTooltips", "interface", "Afficher les infos bulles sur le terrain."],
+    ["fps", "interface", "Afficher les frames par secondes."],
+    ["action", "interface", "Afficher les actions."],
+    ["bars", "interface", "Afficher les barres de statut."],
+    ["info", "interface", "Afficher les boutons d'information."],
+    ["move", "interface", "Afficher les boutons de déplacement."],
+    ["moveSlide", "interface", "Glisser les boutons de déplacement.", "move"],
+    ["build", "interface", "Afficher les boutons de construction."],
+    ["buildSlide", "interface", "Glisser les boutons de construction.", "build"],
+    ["epoch", "interface", "Afficher l'époque."],
+    ["fiefs", "interface", "Afficher les informations des fiefs."],
+    ["temporary", "interface", "Afficher les effets temporaires."],
+    ["shortcuts", "interface", "Afficher les raccourcis des objets."],
+    ["messages", "messages", "Afficher les messages d'information."],
+    ["tip", "messages", "Afficher un conseil en début de partie.", "messages"],
+    ["life", "messages", "Afficher Vie/Mort.", "messages"],
+    ["fights", "messages", "Afficher combats gagnés.", "messages"],
+    ["money", "messages", "Afficher gains/pertes argent.", "messages"],
+    ["resources", "messages", "Afficher gains/pertes ressources.", "messages"],
+    ["objects", "messages", "Afficher gains/pertes objets.", "messages"],
+    ["soldiers", "messages", "Afficher gains/pertes soldats.", "messages"],
+    ["levels", "messages", "Afficher niveaux supérieurs.", "messages"],
+    ["emperor", "messages", "Afficher nouveau/mort empereur.", "messages"],
+    ["damage", "characters", "Afficher les dégâts des combats."],
+    ["comments", "characters", "Afficher les commentaires."],
+    ["ghost", "characters", "Afficher votre fantôme."],
+    ["allyGhosts", "characters", "Afficher les fantômes alliés. (1)", "ghost"],
+  ];
+  const prefsKey = "vendetta-options";
+  const usualPrefs = { ...Object.fromEntries(DISPLAY.map(([name]) => [name, name !== "allyGhosts"])), commentTime: 16, record: true, showReport: true };
+  const prefs = { ...usualPrefs };
+  try {
+    Object.assign(prefs, JSON.parse(localStorage.getItem(prefsKey)) || {});
+  } catch (e) {}
   // Sound settings, kept apart from any game (a new one keeps them): music and sound
   // effects, each on or off with its volume, which the game reads every frame.
   const soundKey = "vendetta-sound";
@@ -2196,7 +2393,7 @@
     };
     item.addEventListener("click", toggle);
     document.addEventListener("keydown", (e) => {
-      if (menuScreen.hidden || !e.ctrlKey || e.key.toLowerCase() !== "m") return;
+      if (menuScreen.hidden || !document.getElementById("options").hidden || !e.ctrlKey || e.key.toLowerCase() !== "m") return;
       e.preventDefault();
       toggle();
     });
@@ -2411,24 +2608,33 @@
     // the setup screen has.
     const fields = settingFields;
     const flags = ["god", "perf"];
-    // those of the window "Paramètres de la partie", as they are in the hash
-    const ruleFields = ["shape", "roads", "edges", "land", "towns", "monsters", "paths", "chase", "rebuild", "speed", "seed"];
-    // The settings that can be as in the original (their value then), in a window of their own
-    // in `root` (the form, the room's settings), with a switch for them all; the button that
-    // opens it tells how many are. Returns what shows that again, after a change from afar.
+    // those of the window "Options", as they are in the hash (`recharge`, a box there, aside)
+    const ruleFields = ["shape", "roads", "edges", "land", "towns", "monsters", "paths", "chase", "rebuild", "summons", "speed", "seed"];
+    // The settings that can be as in the original (their value then), among `elements`, with a
+    // switch for them all (`all`); `root` hears of their changes. Tells `tell` how many are.
+    // Returns what shows that again, after a change from afar.
     const original = { roads: "ring", edges: "closed", land: "original", towns: "scattered", monsters: "wait", paths: "greedy", chase: "direct", rebuild: "elsewhere" };
-    const originalPanel = (root, button = root.querySelector(".original-open")) => {
-      const panel = root.querySelector(".original");
-      const all = panel.querySelector(".all-original");
+    const originalSwitch = (elements, root, tell = () => {}) => {
+      const all = root.querySelector(".all-original");
       const keys = Object.keys(original);
       const show = () => {
-        const n = keys.filter((k) => root.elements[k].value === original[k]).length;
+        const n = keys.filter((k) => elements[k].value === original[k]).length;
         all.checked = n === keys.length;
-        const how = n === 0 ? t("aucune") : n === keys.length ? t("toutes") : n + "/" + keys.length;
-        const shown = button.querySelector(".how");
-        if (shown) shown.textContent = how;
-        else button.textContent = how + " …";
+        tell(n === 0 ? t("aucune") : n === keys.length ? t("toutes") : n + "/" + keys.length);
       };
+      // (before the root hears of it)
+      all.addEventListener("input", () => {
+        for (const k of keys) elements[k].value = all.checked ? original[k] : "";
+      });
+      root.addEventListener("input", show);
+      onLanguage.push(show);
+      show();
+      return show;
+    };
+    // The same in a window of their own (a room's), with the button that opens it.
+    const originalPanel = (root) => {
+      const button = root.querySelector(".original-open");
+      const panel = root.querySelector(".original");
       const close = () => {
         panel.hidden = true;
         button.focus();
@@ -2446,16 +2652,9 @@
         e.stopPropagation();
         close();
       });
-      // (before the root hears of it)
-      all.addEventListener("input", () => {
-        for (const k of keys) root.elements[k].value = all.checked ? original[k] : "";
-      });
-      root.addEventListener("input", show);
-      onLanguage.push(show);
-      show();
-      return show;
+      return originalSwitch(root.elements, root, (how) => (button.textContent = how + " …"));
     };
-    const showOriginal = originalPanel(form, $("options-open"));
+    const showOriginal = originalSwitch(form.elements, $("options"));
 
     // The setup screen. Its fields are its state: they are kept in this browser, and a link's
     // hash fills them in. What its lists offer comes with the races (races.json, `menu`): until
@@ -2722,13 +2921,18 @@
       }
     };
 
+    // The original's two rules, as start options: they also hold for a game gone on with.
+    const savedRules = () => [...(field("summons").value === "50" ? [] : ["summons=" + field("summons").value]), ...(field("recharge").checked ? [] : ["recharge=off"])];
+    // (a slider has no empty value: its usual one)
+    const setField = (e, v) => (e.value = v === "" && e.type === "range" ? e.defaultValue : v);
     // The settings as start options (see client/src/options.rs).
     const items = () => {
       const out = [];
       const put = (k, v, usual) => v !== "" && v !== undefined && String(v) !== String(usual) && out.push(k + "=" + v);
       const n = (name) => Number(field(name).value);
       const rules = () => {
-        for (const k of ruleFields) put(k, String(field(k).value).trim(), "");
+        for (const k of ruleFields) if (k !== "summons") put(k, String(field(k).value).trim(), k === "speed" ? 10 : "");
+        out.push(...savedRules());
         for (const k of flags) if (field(k).checked) out.push(k);
       };
       if (tab === "scenario") {
@@ -2814,7 +3018,8 @@
       if (has("resurrections")) set(field("resurrections"), nth("resurrections", value("resurrections")));
       if (has("resurrection")) set(field("resurrection"), nth("speeds", value("resurrection")));
       if (has("xp")) set(field("difficulty"), nth("difficulties", value("xp")));
-      for (const k of ruleFields) field(k).value = value(k);
+      for (const k of ruleFields) setField(field(k), value(k));
+      field("recharge").checked = value("recharge") !== "off";
       for (const k of flags) field(k).checked = items.includes(k);
     };
     // The fields as they were last left in this browser.
@@ -2840,7 +3045,7 @@
         if (e.type === "checkbox") e.checked = v;
         else {
           if (e.tagName === "SELECT") e.dataset.wanted = v;
-          e.value = v;
+          setField(e, v);
         }
       }
     };
@@ -3019,6 +3224,7 @@
       load: () => openSide("load"),
       edit: () => races && chosenCharacter() && openCharacter(chosenCharacter()),
       delete: () => deleteCharacter(),
+      options: () => openOptions(),
       reset: () => {
         const kept = tab;
         form.reset();
@@ -3051,7 +3257,7 @@
       if (tab === "saved") {
         const records = progressRecords();
         playing = { game: "solo", characters: [records.solo?.character ?? "", records["solo/2"]?.character ?? ""] };
-        return begin([...lastItems(), "play"]);
+        return begin([...lastItems().filter((o) => !/^(summons|recharge)=/.test(o)), ...savedRules(), "play"]);
       }
       // the hash's other options kept (e.g. `layout`)
       const ours = [...fields, ...setupFields];
@@ -3067,10 +3273,178 @@
       begin([...others, ...setup, ...characterItems(second), "play", "new"]);
     });
     // The window as big as the screen allows (the original's was made for 1024×768).
+    // The options window: nothing holds before OK. The settings of the games are fields of the
+    // form, put back by "Annuler"; the others are copied from where they live, and to there.
+    const options = $("options");
+    const pages = [...options.querySelectorAll("#options-pages > fieldset")];
+    const nodes = [...options.querySelectorAll("#options-tree li")];
+    const boxes = {};
+    for (const [name, page, caption, needs] of DISPLAY) {
+      boxes[name] = make("input", { type: "checkbox" });
+      pages.find((p) => p.dataset.page === page).append(make("label", { className: needs ? "sub" : "" }, boxes[name], make("span", { textContent: caption })));
+    }
+    const pageOf = (name) => pages.find((p) => p.dataset.page === name);
+    const commentTime = make("input", { type: "range", min: 10, max: 20 });
+    boxes.comments.parentElement.after(make("label", { className: "sub" }, make("span", { textContent: "Durée :" }), make("span", { className: "slide" }, commentTime, make("output"))));
+    // the tips, from the original's file
+    const tips = make("div", { className: "text tips", hidden: true });
+    const tipsButton = make("button", { type: "button", className: "push", textContent: "Consulter les conseils." });
+    pageOf("messages").append(make("p", {}, tipsButton), tips);
+    tipsButton.addEventListener("click", async () => {
+      tips.hidden = !tips.hidden;
+      if (tips.hidden) return;
+      const folder = { FR: "Francais", EN: "English", ES: "Espanol", JA: "Nihongo", ZH: "Zhongwen" }[language] ?? "Francais";
+      try {
+        const text = await (await fetch(`assets/Donnees/${folder}/Info_Conseils.txt`)).text();
+        tips.textContent = text.split(/\r?\n/).slice(1).filter((l) => l && !l.startsWith("#")).join("\n").replace(/\n(?!-)/g, " ").replace(/\n-/g, "\n\n-");
+      } catch (e) {
+        tips.textContent = "";
+      }
+      tips.scrollIntoView({ block: "nearest" });
+    });
+    $("options-language").append(...[...languageSelect.options].map((o) => new Option(o.textContent, o.value)));
+    const showOptions = () => {
+      for (const o of options.querySelectorAll("output")) {
+        const range = o.previousElementSibling;
+        o.textContent = range === commentTime ? (range.value / 100).toFixed(2) + " s" : range.value + (o.dataset.unit ?? "");
+      }
+      for (const [name, , , needs] of DISPLAY) if (needs) boxes[name].disabled = !boxes[needs].checked;
+      commentTime.disabled = !boxes.comments.checked;
+      $("options-show-report").disabled = !$("options-record").checked;
+      for (const kind of ["effects", "music"]) $(`options-${kind}-volume`).disabled = !$("options-" + kind).checked;
+    };
+    options.addEventListener("input", showOptions);
+    const showPage = (name) => {
+      for (const p of pages) p.hidden = p.dataset.page !== name;
+      for (const n of nodes) n.setAttribute("aria-selected", n.dataset.page === name);
+      $("options-note").textContent = t(pageOf(name).dataset.note ?? "");
+    };
+    const unfold = (n, open) => n.hasAttribute("aria-expanded") && n.setAttribute("aria-expanded", open);
+    $("options-tree").addEventListener("click", (e) => {
+      const n = e.target.closest("li");
+      if (!n) return;
+      if (e.target.tagName === "I") unfold(n, n.getAttribute("aria-expanded") !== "true");
+      else if (e.target.tagName === "SPAN") showPage(n.dataset.page);
+    });
+    $("options-tree").addEventListener("keydown", (e) => {
+      const seen = nodes.filter((n) => n.getClientRects().length);
+      const n = nodes.find((n) => n.getAttribute("aria-selected") === "true");
+      const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (by) showPage((seen[seen.indexOf(n) + by] ?? n).dataset.page);
+      else if (e.key === "ArrowRight" || e.key === "ArrowLeft") unfold(n, e.key === "ArrowRight");
+      else return;
+      e.preventDefault();
+    });
+    // the games' settings among them
+    const ofGames = [...form.elements].filter((e) => options.contains(e) && e.name);
+    const stateOf = () => ofGames.map((e) => (e.type === "checkbox" ? e.checked : e.value));
+    const putState = (state) => ofGames.forEach((e, i) => (e.type === "checkbox" ? (e.checked = state[i]) : (e.value = state[i])));
+    let before = null;
+    let resetting = false;
+    const putPrefs = (from) => {
+      for (const [name] of DISPLAY) boxes[name].checked = from[name];
+      commentTime.value = from.commentTime;
+      $("options-record").checked = from.record;
+      $("options-show-report").checked = from.showReport;
+    };
+    const openOptions = () => {
+      if (!options.hidden) return;
+      before = stateOf();
+      resetting = false;
+      putPrefs(prefs);
+      $("options-language").value = language;
+      $("options-layout").value = layoutChoice;
+      $("options-fullscreen").checked = !!document.fullscreenElement;
+      $("options-fullscreen-row").hidden = $("fullscreen-row").hidden;
+      for (const kind of ["effects", "music"]) {
+        $("options-" + kind).checked = sound[kind];
+        $(`options-${kind}-volume`).value = sound[kind + "Volume"];
+      }
+      try {
+        $("options-name").value = localStorage.getItem("vendetta-name") || "";
+      } catch (e) {}
+      tips.hidden = true;
+      nodes.forEach((n) => unfold(n, true));
+      showPage("game");
+      showOriginal();
+      showOptions();
+      options.hidden = false;
+      $("options-tree").focus();
+    };
+    const cancelOptions = () => {
+      putState(before);
+      showOriginal();
+      options.hidden = true;
+    };
+    const acceptOptions = () => {
+      const seed = field("seed");
+      if (!seed.checkValidity()) {
+        showPage("maps");
+        return void seed.reportValidity();
+      }
+      if (resetting) {
+        const state = stateOf();
+        actions.reset();
+        putState(state);
+      }
+      saveSetup();
+      showOriginal();
+      for (const [name] of DISPLAY) prefs[name] = boxes[name].checked;
+      Object.assign(prefs, { commentTime: Number(commentTime.value), record: $("options-record").checked, showReport: $("options-show-report").checked });
+      const name = $("options-name").value.trim();
+      try {
+        localStorage.setItem(prefsKey, JSON.stringify(prefs));
+        if (name) localStorage.setItem("vendetta-name", name);
+      } catch (e) {}
+      if (name) $("name").value = name;
+      for (const kind of ["effects", "music"]) {
+        $(kind + "-volume").value = $(`options-${kind}-volume`).value;
+        $(kind + "-volume").dispatchEvent(new Event("input"));
+        $(kind + "-on").checked = $("options-" + kind).checked;
+        $(kind + "-on").dispatchEvent(new Event("change"));
+      }
+      layoutSelect.value = $("options-layout").value;
+      layoutSelect.dispatchEvent(new Event("change"));
+      if ($("options-fullscreen").checked !== !!document.fullscreenElement) {
+        fullscreen.checked = $("options-fullscreen").checked;
+        fullscreen.dispatchEvent(new Event("change"));
+      }
+      setLanguage($("options-language").value);
+      options.hidden = true;
+    };
+    $("options-ok").addEventListener("click", acceptOptions);
+    for (const id of ["options-cancel", "options-x"]) $(id).addEventListener("click", cancelOptions);
+    $("options-reset").addEventListener("click", () => {
+      resetting = true;
+      for (const e of ofGames) {
+        if (e.type === "checkbox") e.checked = e.defaultChecked;
+        else e.value = e.tagName === "SELECT" ? "" : e.defaultValue;
+      }
+      putPrefs(usualPrefs);
+      showOriginal();
+      showOptions();
+    });
+    $("options-reports").addEventListener("click", () => {
+      cancelOptions();
+      document.querySelector('#menubar [data-do="reports"]').click();
+    });
+    options.addEventListener("keydown", (e) => {
+      // (Enter in a field would start the game: they are the form's)
+      if (e.key === "Enter" && e.target.tagName !== "BUTTON") acceptOptions();
+      else if (e.key === "Escape") cancelOptions();
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    document.addEventListener("keydown", (e) => {
+      if ($("menu").hidden || !e.ctrlKey || e.key.toLowerCase() !== "o") return;
+      e.preventDefault();
+      openOptions();
+    });
     const fitMenu = () => {
       const wide = innerWidth > 760;
       const zoom = wide ? Math.max(0.75, Math.min(2, innerWidth / 1012, innerHeight / 702)) : "";
-      $("desk").style.zoom = $("race-info").style.zoom = zoom;
+      $("desk").style.zoom = $("race-info").style.zoom = options.firstElementChild.style.zoom = zoom;
       $("race-info").style.setProperty("--zoom", zoom || 1);
     };
     addEventListener("resize", fitMenu);
@@ -3141,6 +3515,7 @@
       const now = Date.now();
       // (its first word is how the character starts)
       if (!atStart[seat]) return void (atStart[seat] = { id: now, progress: parseProgress(text), counts });
+      if (!prefs.record) return;
       const { id } = atStart[0];
       const start = atStart[seat];
       // (as the original, which kept nothing of a game of 10 s)

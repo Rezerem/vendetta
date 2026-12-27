@@ -208,6 +208,9 @@ pub struct Rules {
     pub comments: Vec<Vec<String>>,
     /// `Commentaires.ini Duree`: display time of a speech bubble per character, in seconds.
     pub comment_duration: f64,
+    /// `Jeu.ini Regle1` (`Regle_Invocations_Multiples`), in %: how much the skill multiplies
+    /// the summoned creatures (see [`Rules::set_options`]).
+    pub multiple_summons: f64,
     /// `IA2s`: every `.ia` file, the root folder first, then each sub-folder.
     pub ais: Vec<AiFile>,
     /// `[Resistance_k] Nom` (Physique, Projectiles, Feu, …).
@@ -327,6 +330,15 @@ impl Language {
 }
 
 impl Rules {
+    /// The rules of the original's options window: `summons` in % (`Regle1`), and whether
+    /// objects recharge (`Regle2`: without it, `DureeRecharge` is ignored).
+    pub fn set_options(&mut self, summons: Option<f64>, recharge: bool) {
+        self.multiple_summons = summons.unwrap_or(self.multiple_summons);
+        if !recharge {
+            self.objects.iter_mut().for_each(|o| o.recharge = 0);
+        }
+    }
+
     /// The rules, with their text in the language of folder `lang` (`Donnees/<lang>/`).
     pub fn load(files: &Files, lang: &str) -> Result<Rules, String> {
         let suffix = languages(files).into_iter().find(|l| l.folder == lang).map_or_else(|| "FR".to_owned(), |l| l.suffix);
@@ -694,6 +706,7 @@ impl Rules {
             map_resource_colours,
             comments,
             comment_duration,
+            multiple_summons: 50.0,
             ais,
             resistances: params.list(Kind::Resistances).iter().map(|r| r.get("Nom").unwrap_or("").to_owned()).collect(),
             resistance_min,

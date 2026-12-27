@@ -20,6 +20,7 @@ pub use windows::WindowStrings;
 use crate::assets::Textures;
 use crate::layout::{ax, ay, cx, touch};
 use crate::text::TextRenderer;
+use crate::storage::{Show, shows};
 use macroquad::prelude::*;
 use sim::files::Files;
 use sim::ini::Ini;
@@ -467,7 +468,8 @@ impl Hud {
         // Status bars: Moral, Magie, Energie, Vie (bottom to top), then their contours.
         use bars::BAR_Y;
         let shown = !self.full_screen;
-        for i in (0..4).rev().filter(|_| shown) {
+        let bars_shown = shown && shows(Show::StatusBars);
+        for i in (0..4).rev().filter(|_| bars_shown) {
             let (px, py) = (10, ay(BAR_Y[i]));
             let max = p.bonus_max[i] as f64;
             let v = p.bars[i];
@@ -476,16 +478,20 @@ impl Hud {
             let score = format!("{} / {}", v.floor(), p.bonus_max[i]);
             self.text(px - 3 + 108 - score.chars().count() as i32 * 4, py, &score, WHITE_);
         }
-        if shown {
+        if bars_shown {
             self.draw_bar_contours();
+        }
+        if shown && shows(Show::Fiefs) {
             self.draw_statistics();
+        }
+        if shown && shows(Show::Epoch) {
             self.draw_epoch(world, rules, p);
         }
         let touch = touch();
-        if !touch && shown {
+        if !touch && shown && shows(Show::ObjectShortcuts) {
             self.draw_object_slots(world, rules, textures, player);
         }
-        if shown {
+        if shown && shows(Show::TemporaryEffects) {
             self.draw_temp_effects(world, rules, textures, player);
         }
         // What only changes with the world is made again once per tick.
@@ -496,8 +502,12 @@ impl Hud {
         }
         if !touch && shown {
             self.slide_buttons(world, rules, player, input.mouse);
-            self.draw_move_buttons(textures, world, player);
-            self.draw_build_buttons(textures);
+            if shows(Show::MoveButtons) {
+                self.draw_move_buttons(textures, world, player);
+            }
+            if shows(Show::BuildButtons) {
+                self.draw_build_buttons(textures);
+            }
         }
         // On a narrow screen, the touch interface has no room right of the bars: above them.
         // (sideways, right of the automatic eating's button)
@@ -506,10 +516,10 @@ impl Hud {
             (true, true) => (188, ay(745)),
             _ => (152, ay(745)),
         };
-        if shown {
+        if shown && shows(Show::Action) {
             self.text(x, y, &self.action_message(rules, p), WHITE_);
         }
-        if !touch && shown {
+        if !touch && shown && shows(Show::InfoButtons) {
             self.draw_info_buttons(textures);
         }
         let mut tip = String::new();
@@ -590,10 +600,10 @@ impl Hud {
         } else if let Some(tex) = textures.get(CURSOR).filter(|_| shown) {
             tex.draw_ex(m.0 as f32, m.1 as f32, WHITE, DrawTextureParams { source: Some(Rect::new(24.0 * cursor as f32, 0.0, 24.0, 24.0)), ..Default::default() });
         }
-        if let (None, Some((code, hit)), true) = (placement, hover, input.hover) {
+        if let (None, Some((code, hit)), true) = (placement, hover, input.hover && shows(Show::MapTooltips)) {
             self.terrain_bubble(world, rules, player, code, hit, if touch { (input.mouse.0, input.mouse.1 - 104) } else { input.mouse });
         }
-        if !crate::options::test_mode() {
+        if !crate::options::test_mode() && shows(Show::Fps) {
             self.text(ax(940), 0, &format!("{} {:02}", self.strings.fps, self.fps), WHITE_);
             // not in the original
             let (level, pixels) = self.zoom;

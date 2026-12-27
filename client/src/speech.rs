@@ -38,7 +38,7 @@ impl Speech {
             }
         }
         // A line stays `Duree` seconds per character.
-        let duration = rules.comment_duration * world.speed as f64;
+        let duration = crate::storage::comment_time().unwrap_or(rules.comment_duration) * world.speed as f64;
         for (text, said) in &mut self.lines {
             if !text.is_empty() && (world.tick - *said) as f64 > crate::text::columns(text) as f64 * duration {
                 text.clear();

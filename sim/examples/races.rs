@@ -161,6 +161,16 @@ fn menu(files: &Files, folders: &[Language], langs: &[(String, Rules)]) -> Strin
                 }
             }
         }
+        // (those of the options window where the others have none; it pads its lines with spaces)
+        let one_line = |s: &str| caption(s).split_whitespace().collect::<Vec<_>>().join(" ");
+        if let (Some(french), Some(own)) = (files.text("Donnees/Francais/Fenetre_Options.ini"), ini(&format!("Donnees/{}/Fenetre_Options.ini", folder_of(suffix)))) {
+            for (key, text) in french.lines().filter_map(|l| l.split_once('=')) {
+                let text = one_line(text);
+                if let Some(translated) = own.get("Fenetre_Options", key.trim()).filter(|_| !out.iter().any(|(t, _)| *t == text)) {
+                    out.push((text, one_line(translated)));
+                }
+            }
+        }
         out.sort();
         out.dedup_by(|a, b| a.0 == b.0);
         format!("{{{}}}", out.iter().map(|(a, b)| format!("{}:{}", quote(a), quote(b))).collect::<Vec<_>>().join(","))

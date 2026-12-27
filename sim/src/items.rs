@@ -45,8 +45,6 @@ pub enum Equip {
 
 /// The duration setter's cap (`Definir_EffetTemp_Duree`).
 pub const MAX_EFFECT_DURATION: i64 = 1_000_000;
-/// `Jeu.ini Regle1` (`Regle_Invocations_Multiples`), in %.
-const INVOCATION_RULE: f64 = 50.0;
 
 /// The skill scaling of `Objet_Equipe_*Sup`: `(v*c/start - v)*k + v`.
 fn scaled(rules: &Rules, c: i64, v: f64, k: f64) -> f64 {
@@ -76,7 +74,7 @@ pub fn armour_sup(rules: &Rules, c: i64, v: f64) -> i64 {
 
 /// `Objet_Equipe_InvocationSup`: at least 1.
 pub fn invocation_sup(rules: &Rules, c: i64, v: f64) -> f64 {
-    let t = scaled(rules, c, v, INVOCATION_RULE / 100.0) as f32 as f64;
+    let t = scaled(rules, c, v, rules.multiple_summons / 100.0) as f32 as f64;
     t.max(1.0)
 }
 

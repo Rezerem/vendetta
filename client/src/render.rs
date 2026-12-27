@@ -2,6 +2,7 @@
 
 use crate::assets::{Manifest, Sprite, Textures};
 use crate::hud::{status_bar, status_bar_v};
+use crate::storage::{Show, shows};
 use macroquad::prelude::*;
 use sim::rules::Rules;
 use sim::terrain::CELL;
@@ -149,11 +150,14 @@ fn draw_work_state(world: &World, rules: &Rules, i: usize, cam: (i32, i32)) {
     }
 }
 
-fn draw_persos(world: &World, rules: &Rules, textures: &Textures, cam: (i32, i32), view: (i32, i32)) {
+fn draw_persos(world: &World, player: usize, rules: &Rules, textures: &Textures, cam: (i32, i32), view: (i32, i32)) {
+    let (own_ghost, ally_ghosts) = (shows(Show::Ghost), shows(Show::AlliedGhosts));
     for p in world.persos.iter().rev().filter(|p| in_view(p.x as i32, p.y as i32, p.w, p.h, cam, view)) {
         // The player's ghost is drawn, translucent: the original's `AfficherFantomes` option,
         // off by default there, but otherwise a dead player sees nothing of themselves.
-        if !p.visible() || !(p.alive() || p.player) {
+        // (`AfficherFantomesPNJ`: the allies' too)
+        let ghost = |p: &Perso| p.player && own_ghost || ally_ghosts && p.team == world.persos[player].team;
+        if !p.visible() || !(p.alive() || ghost(p)) {
             continue;
         }
         let tint = if p.alive() { WHITE } else { Color::new(1.0, 1.0, 1.0, 0.5) };
@@ -543,7 +547,7 @@ pub fn draw_world(world: &World, rules: &Rules, textures: &Textures, cam: (i32, 
         draw_work_state(world, rules, player, cam);
     }
     for &cam in &cams {
-        draw_persos(world, rules, textures, cam, view);
+        draw_persos(world, player, rules, textures, cam, view);
     }
 }
 

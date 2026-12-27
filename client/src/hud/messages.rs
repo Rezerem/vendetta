@@ -2,6 +2,7 @@
 //! comparing its state once a second, and the tips of `Info_Conseils.txt`.
 
 use super::{Hud, WHITE_};
+use crate::storage::{Show, shows};
 use macroquad::prelude::*;
 use sim::files::Files;
 use sim::ini::Ini;
@@ -173,35 +174,36 @@ impl MessageLog {
             return;
         };
         let t = &self.texts;
-        let mut out = Vec::new();
+        // each with the option that shows it
+        let mut out: Vec<(Show, String)> = Vec::new();
         let alive = p.alive();
         if alive != seen.alive {
-            out.push(format!("{}{}", t.prefix, if alive { &t.alive } else { &t.dead }));
+            out.push((Show::Life, format!("{}{}", t.prefix, if alive { &t.alive } else { &t.dead })));
             seen.alive = alive;
         }
         for (r, race) in rules.races.iter().enumerate() {
             let n = p.bestiary[r] - seen.bestiary[r];
             if n >= 1 {
                 let name = if n > 1 { &race.plural[0] } else { &race.name[0] };
-                out.push(format!("{}{}{n} {}.", t.prefix, t.bestiary, name.to_lowercase()));
+                out.push((Show::Fights, format!("{}{}{n} {}.", t.prefix, t.bestiary, name.to_lowercase())));
             }
             seen.bestiary[r] = p.bestiary[r];
         }
         let n = p.soldiers - seen.soldiers;
         let unit = |n: i64| if n == 1 { &t.soldier } else { &t.soldiers };
         if n >= 1 {
-            out.push(format!("{}{}{n}{}", t.prefix, t.gain, unit(n)));
+            out.push((Show::Soldiers, format!("{}{}{n}{}", t.prefix, t.gain, unit(n))));
         } else if -n >= 1 {
-            out.push(format!("{}{}{}{}", t.prefix, t.loss, -n, unit(-n)));
+            out.push((Show::Soldiers, format!("{}{}{}{}", t.prefix, t.loss, -n, unit(-n))));
         }
         seen.soldiers = p.soldiers;
         // Item income does not count.
         let income = if alive { p.gain_money } else { 0.0 };
         let money = p.money();
         if money - seen.money - income >= 1.0 {
-            out.push(format!("{}{}{}{}", t.prefix, t.gain, (money - seen.money - income).floor(), t.money));
+            out.push((Show::Money, format!("{}{}{}{}", t.prefix, t.gain, (money - seen.money - income).floor(), t.money)));
         } else if seen.money + income - money >= 1.0 {
-            out.push(format!("{}{}{}{}", t.prefix, t.loss, (seen.money - money + income).floor(), t.money));
+            out.push((Show::Money, format!("{}{}{}{}", t.prefix, t.loss, (seen.money - money + income).floor(), t.money)));
         }
         seen.money = money;
         let income = |r: usize| if alive { p.gain_resources.get(r).copied().unwrap_or(0.0) } else { 0.0 };
@@ -214,7 +216,7 @@ impl MessageLog {
             }
         }
         if !list.is_empty() {
-            out.push(format!("{}{}{}.", t.prefix, t.gain, list.join(", ")));
+            out.push((Show::Resources, format!("{}{}{}.", t.prefix, t.gain, list.join(", "))));
         }
         // Losses, but not of the raw material of the resource being worked. Quirk: the amount
         // adds the income instead of taking it off.
@@ -229,7 +231,7 @@ impl MessageLog {
             seen.resources[r] = p.resource(r);
         }
         if !list.is_empty() {
-            out.push(format!("{}{}{}.", t.prefix, t.loss, list.join(", ")));
+            out.push((Show::Resources, format!("{}{}{}.", t.prefix, t.loss, list.join(", "))));
         }
         // Objects, the held one included.
         let held = |o: usize| (p.selected_object == o as i64) as i64;
@@ -242,7 +244,7 @@ impl MessageLog {
             }
         }
         if !list.is_empty() {
-            out.push(format!("{}{}{}.", t.prefix, t.gain, list.join(", ")));
+            out.push((Show::Objects, format!("{}{}{}.", t.prefix, t.gain, list.join(", "))));
         }
         let mut list = Vec::new();
         for o in 0..rules.objects.len() {
@@ -255,13 +257,13 @@ impl MessageLog {
             seen.objects[o] = c + held(o);
         }
         if !list.is_empty() {
-            out.push(format!("{}{}{}.", t.prefix, t.loss, list.join(", ")));
+            out.push((Show::Objects, format!("{}{}{}.", t.prefix, t.loss, list.join(", "))));
         }
         // Experience: the bars' maxima, then the skills' levels.
         for k in 0..6 {
             let n = p.max[k] - seen.max[k];
             if n >= 1 {
-                out.push(format!("{}{}{n}{}", t.prefix_xp, t.gain, t.levels[k]));
+                out.push((Show::Levels, format!("{}{}{n}{}", t.prefix_xp, t.gain, t.levels[k])));
             }
             seen.max[k] = p.max[k];
         }
@@ -276,7 +278,7 @@ impl MessageLog {
                         _ => rules.item_skills.get(i),
                     };
                     let skill = skill.map_or(String::new(), |s| s.to_lowercase());
-                    out.push(format!("{}{}{}{}{skill}.", t.prefix_xp, t.gain, level - *old, t.skill));
+                    out.push((Show::Levels, format!("{}{}{}{}{skill}.", t.prefix_xp, t.gain, level - *old, t.skill)));
                 }
                 *old = level;
             }
@@ -286,14 +288,14 @@ impl MessageLog {
             if let Ok(e) = usize::try_from(fief.emperor) {
                 let e = &world.persos[e];
                 let m = format!("{}{}{}", e.shown_name(rules), t.emperor[e.female as usize], title(e));
-                out.push(format!("{}{}", t.prefix, m.to_uppercase()));
+                out.push((Show::Emperor, format!("{}{}", t.prefix, m.to_uppercase())));
             } else if let Some(e) = usize::try_from(seen.emperor).ok().and_then(|e| world.persos.get(e)) {
                 let m = format!("{} {}{}", title(e), e.shown_name(rules), t.emperor_dead[e.female as usize]);
-                out.push(format!("{}{}", t.prefix, m.to_uppercase()));
+                out.push((Show::Emperor, format!("{}{}", t.prefix, m.to_uppercase())));
             }
             seen.emperor = fief.emperor;
         }
-        for m in out {
+        for (_, m) in out.into_iter().filter(|(kind, _)| shows(Show::Messages) && shows(*kind)) {
             self.add(m);
         }
     }
