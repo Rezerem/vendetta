@@ -400,7 +400,10 @@ async fn main() {
     };
     let mut net = options.me.map(|me| net::Net::new(&world, &options.players, &options.names, me, world.tick));
     let player = net.as_ref().and_then(|n| n.player()).or_else(|| world.persos.iter().position(|p| p.player)).unwrap();
-    let report_progress = |world: &World, new_game: bool| storage::progress(&world.persos[player].progress().text(), new_game);
+    let report_progress = |world: &World, new_game: bool| {
+        let p = &world.persos[player];
+        storage::progress(&p.progress().text(), new_game, p.frags, p.deaths);
+    };
     report_progress(&world, created);
     // In network play, the world starts with the server's first tick, once the players have made their worlds.
     // Coming back to a game in progress, the ticks missed are played first, as fast as can be.

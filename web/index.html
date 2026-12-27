@@ -196,6 +196,31 @@
                     gap: 6px; margin: 6px 0; }
   #character .row span:nth-child(3) { text-align: center; }
   #about .window p { line-height: 1.45; margin: 8px 0; }
+  /* the reports of the games, as the original's page in the browser */
+  #reports { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; background: #fff; color: #000; }
+  #reports .buttons { flex: none; display: flex; gap: 8px; justify-content: flex-end; margin: 0; padding: 6px 10px; background: #f0f0f0; border-bottom: 1px solid #a0a0a0; }
+  #reports .report { flex: 1; overflow: auto; padding: 8px; font: 16px "Times New Roman", Times, serif; user-select: text; }
+  #reports .report:focus { outline: none; }
+  /* the window about the races, beside the form: moved by its title, as big as the menu */
+  #menu #race-info { position: fixed; z-index: 4; top: 4px; left: 232px; width: 462px; padding: 0 8px 8px;
+                     max-height: calc((100vh - 8px) / var(--zoom, 1)); }
+  #menu #race-info h1 { margin: 0 -8px 8px; padding: 2px 3px 2px 8px; display: flex; align-items: center; justify-content: space-between;
+                  position: sticky; top: 0; z-index: 1; cursor: move; touch-action: none; user-select: none; }
+  #race-info h1 .push { padding: 0; width: 20px; height: 18px; line-height: 14px; font-weight: bold; color: #000; }
+  #race-info .both { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  #race-info .both > div { display: flex; flex-direction: column; min-width: 0; }
+  #race-info .list { columns: 3; column-gap: 0; column-fill: auto; height: 82px; flex: none; }
+  #race-info fieldset { margin: 8px 0 0; }
+  #race-info .preview { flex: 1; min-height: 180px; display: flex; align-items: center; justify-content: center; }
+  #race-info .preview img { max-width: 100%; }
+  #race-info .stat { display: grid; grid-template-columns: 58px 1fr 40px; gap: 6px; align-items: center; margin: 5px 0; white-space: nowrap; }
+  #race-info .stat:nth-of-type(5) { margin-top: 12px; }
+  #race-info .bar { height: 13px; padding: 1px; border: 1px solid; border-color: #a0a0a0 #fff #fff #a0a0a0; }
+  #race-info .bar i { display: block; height: 100%; background: repeating-linear-gradient(90deg, #0078d7 0 calc(var(--block) - 2px), transparent 0 var(--block)); }
+  #race-info .stat b { font-weight: normal; text-align: right; background: #fff; border: 1px solid; border-color: #707070 #e0e0e0 #e0e0e0 #707070; padding: 0 3px; }
+  #race-info h2 { font: inherit; margin: 6px 0 2px; }
+  #race-info .text { height: 118px; flex: none; }
+  #race-info .text.short { height: 86px; }
   .share-open { position: absolute; top: 6px; right: 10px; background: none; border: none;
                 padding: 2px 4px !important; color: #c8c8b0; text-decoration: underline;
                 font: 12px Arial, "Liberation Sans", sans-serif !important; cursor: pointer; }
@@ -247,6 +272,11 @@
     #menu #to-side { display: block; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #right { scroll-margin-top: 4px; }
     #menu .window label { grid-template-columns: 1fr 52%; }
+    #menu #race-info { inset: 0; width: auto; max-height: none; }
+    #race-info .both { grid-template-columns: minmax(0, 1fr); }
+    #race-info .list { height: 180px; }
+    #race-info .text, #race-info .text.short { height: auto; min-height: 1.35em; }
+    #race-info h1 .push { width: 36px; height: 30px; }
   }
   #share { position: fixed; inset: 0; z-index: 6; display: flex; align-items: center;
            justify-content: center; background: rgba(0, 0, 0, 0.6);
@@ -417,6 +447,10 @@
       "Quitter vers le menu": "Quit to menu",
       "Sons": "Sound",
       "Musiques": "Music",
+      "Musique": "Music",
+      "Aucune partie n'a encore été enregistrée.": "No game has been recorded yet.",
+      "Enregistrer en HTML": "Save as HTML",
+      "Fermer la page": "Close the page",
       "Bruitages": "Sound effects",
       "Affichage": "Display",
       "Zoom de la carte": "Map zoom",
@@ -582,6 +616,10 @@
       "Quitter vers le menu": "Salir al menú",
       "Sons": "Sonido",
       "Musiques": "Música",
+      "Musique": "Música",
+      "Aucune partie n'a encore été enregistrée.": "Todavía no se ha registrado ninguna partida.",
+      "Enregistrer en HTML": "Guardar como HTML",
+      "Fermer la page": "Cerrar la página",
       "Bruitages": "Efectos de sonido",
       "Affichage": "Pantalla",
       "Zoom de la carte": "Zoom del mapa",
@@ -750,6 +788,10 @@
       "Quitter vers le menu": "メニューに戻る",
       "Sons": "サウンド",
       "Musiques": "音楽",
+      "Musique": "音楽",
+      "Aucune partie n'a encore été enregistrée.": "記録されたゲームはまだありません。",
+      "Enregistrer en HTML": "HTMLとして保存",
+      "Fermer la page": "ページを閉じる",
       "Bruitages": "効果音",
       "Affichage": "表示",
       "Zoom de la carte": "マップのズーム",
@@ -918,6 +960,10 @@
       "Quitter vers le menu": "返回菜单",
       "Sons": "声音",
       "Musiques": "音乐",
+      "Musique": "音乐",
+      "Aucune partie n'a encore été enregistrée.": "还没有记录任何游戏。",
+      "Enregistrer en HTML": "另存为 HTML",
+      "Fermer la page": "关闭页面",
       "Bruitages": "音效",
       "Affichage": "显示",
       "Zoom de la carte": "地图缩放",
@@ -1019,9 +1065,13 @@
       <button type="button" data-do="load">Charger</button>
       <button type="button" data-do="edit">Personnaliser</button>
       <hr><button type="button" data-do="delete">Supprimer</button></div></div>
+    <div><button type="button">Documents</button><div class="drop">
+      <button type="button" data-do="races"><span>Races</span> (F6)</button>
+      <hr><button type="button" data-do="reports"><span>Statistiques</span> (F8)</button></div></div>
     <div><button type="button">Options</button><div class="drop">
       <button type="button" class="original-open" id="options-open"><span>Paramètres de la partie</span> (<span class="how"></span>)…</button>
       <button type="button" data-do="reset">Rétablir les réglages d'origine</button>
+      <button type="button" id="bar-music"><span>Musique</span> (Ctrl+M)</button>
       <button type="button" data-share="settings">Partager ces réglages</button></div></div>
     <div><button type="button">Langue</button><div class="drop" id="bar-language">
       <select id="language" hidden>
@@ -1305,6 +1355,27 @@
     <p><a href="https://github.com/qsantos/vendetta" target="_blank" rel="noopener">github.com/qsantos/vendetta</a></p>
     <div class="buttons"><button type="button" class="push" id="about-close">Fermer</button></div>
   </div></div>
+  <div id="reports" role="dialog" aria-label="Statistiques" hidden>
+    <div class="buttons"><button type="button" class="push" id="reports-save">Enregistrer en HTML</button><button type="button" class="push" id="reports-close">Fermer la page</button></div>
+    <div class="report" tabindex="0"></div>
+  </div>
+  <div id="race-info" class="window" role="dialog" aria-labelledby="race-info-title" hidden>
+    <h1><span id="race-info-title"></span><button type="button" class="push" id="race-info-close" aria-label="Fermer">✕</button></h1>
+    <div class="both">
+      <div>
+        <ul class="list" id="race-info-list"></ul>
+        <fieldset class="preview"><legend></legend><img alt=""><span></span></fieldset>
+        <fieldset class="stats"><legend></legend></fieldset>
+      </div>
+      <div>
+        <div class="text short" data-list="description"></div>
+        <h2></h2><div class="text" data-list="bonus"></div>
+        <h2></h2><div class="text" data-list="malus"></div>
+        <h2></h2><div class="text short" data-list="traits"></div>
+        <h2></h2><div class="text short" data-list="abilities"></div>
+      </div>
+    </div>
+  </div>
   <div id="character" hidden>
     <form class="window">
       <h1 id="character-title">Nouveau personnage</h1>
@@ -1422,6 +1493,9 @@
   // the game being played and its character (see `gameProgress`, set with the menus)
   let playing = { game: "solo", character: "" };
   let gameProgress = () => {};
+  // whether this game is in the reports, and what tells the menus to show it after it
+  let isGameReported = () => false;
+  const showReportKey = "vendetta-show-report";
   {
     const canvas = document.getElementById("glcanvas");
     canvas.addEventListener("mouseleave", () => (pointerOut = true));
@@ -1765,6 +1839,10 @@
       importObject.env.vendetta_menu_open = () => !ingame.hidden;
       importObject.env.vendetta_menu_command = () => menuCommands.shift() || 0;
       importObject.env.vendetta_quit = () => {
+        // (the menus then open on the report of the game)
+        try {
+          if (isGameReported()) sessionStorage.setItem(showReportKey, "1");
+        } catch (e) {}
         writesDone().then(() => {
           if (socket) socket.close();
           // (a link that starts a game: the page without it)
@@ -1782,7 +1860,7 @@
       // The touch interface on phones and tablets (see client/src/layout.rs).
       importObject.env.vendetta_touch_screen = () => matchMedia("(pointer: coarse)").matches;
       importObject.env.vendetta_pointer_out = () => pointerOut;
-      importObject.env.vendetta_progress = (ptr, len, newGame) => gameProgress(new TextDecoder().decode(new Uint8Array(wasm_memory.buffer, ptr, len)), newGame);
+      importObject.env.vendetta_progress = (ptr, len, newGame, ...counts) => gameProgress(new TextDecoder().decode(new Uint8Array(wasm_memory.buffer, ptr, len)), newGame, counts);
       // The game's cursor, drawn by the browser (as a CSS cursor, its tip the hot spot).
       const cursors = new Map();
       importObject.env.vendetta_cursor = (kind, size, ptr) => {
@@ -1954,6 +2032,64 @@
     on.addEventListener("change", changed);
     volume.addEventListener("input", changed);
     volume.disabled = !on.checked;
+  }
+  // The menu's music (`Musiques/Menu`): its tracks one after the other, in a random order, as
+  // long as the menu shows; the game then plays its own (see client/src/music.rs).
+  {
+    const menuScreen = document.getElementById("menu");
+    const musicOn = document.getElementById("music-on");
+    const item = document.getElementById("bar-music");
+    const player = new Audio();
+    const wanted = () => sound.music && !menuScreen.hidden && !hashItems().includes("test");
+    let tracks = [];
+    let last = null;
+    let failures = 0;
+    const play = () =>
+      player.play().catch((e) => {
+        // (browsers may want a press or a key first)
+        if (e.name === "NotAllowedError") for (const on of ["pointerdown", "keydown"]) document.addEventListener(on, update, { once: true });
+      });
+    const next = () => {
+      const others = tracks.filter((t) => t !== last);
+      const from = others.length ? others : tracks;
+      if (!from.length) return;
+      last = from[Math.floor(Math.random() * from.length)];
+      player.src = last;
+      play();
+    };
+    function update() {
+      // (the volume of client/src/music.rs)
+      player.volume = 0.6 * (sound.musicVolume / 100);
+      item.classList.toggle("on", sound.music);
+      if (!wanted()) player.pause();
+      else if (!last) next();
+      else if (player.paused) play();
+    }
+    player.addEventListener("playing", () => (failures = 0));
+    player.addEventListener("ended", () => wanted() && next());
+    // a track that cannot be read: another one, unless none can
+    player.addEventListener("error", () => ++failures < tracks.length && wanted() && next());
+    new MutationObserver(update).observe(menuScreen, { attributeFilter: ["hidden"] });
+    musicOn.addEventListener("change", update);
+    const toggle = () => {
+      musicOn.checked = !musicOn.checked;
+      musicOn.dispatchEvent(new Event("change"));
+    };
+    item.addEventListener("click", toggle);
+    document.addEventListener("keydown", (e) => {
+      if (menuScreen.hidden || !e.ctrlKey || e.key.toLowerCase() !== "m") return;
+      e.preventDefault();
+      toggle();
+    });
+    manifestText
+      .then((text) => {
+        for (const line of text.split("\n")) {
+          const [path, , hash] = line.split("\t");
+          if (/^Musiques\/Menu\/.*\.(ogg|mp3|wav)$/i.test(path)) tracks.push("assets/" + path.split("/").map(encodeURIComponent).join("/") + "?v=" + hash);
+        }
+        update();
+      })
+      .catch(() => {});
   }
   // Display settings: the map's zoom and the interface's size are the game's (the menu asks it
   // for a step); the interface (touch or desktop) is the page's, read by the game every frame,
@@ -2706,7 +2842,7 @@
         saveSetup();
       },
     };
-    for (const b of document.querySelectorAll("#menu [data-do]")) b.addEventListener("click", () => actions[b.dataset.do]());
+    for (const b of document.querySelectorAll("#menu [data-do]")) b.addEventListener("click", () => actions[b.dataset.do]?.());
     for (const b of document.querySelectorAll('#menu [data-share="settings"]')) {
       b.addEventListener("click", () => {
         if (["world", "battle", "scenario"].includes(tab)) share(items().filter((o) => !flags.includes(o)), "Ce lien ouvre le jeu avec ces réglages.");
@@ -2735,7 +2871,9 @@
     // The window as big as the screen allows (the original's was made for 1024×768).
     const fitMenu = () => {
       const wide = innerWidth > 760;
-      $("desk").style.zoom = wide ? Math.max(0.75, Math.min(2, innerWidth / 1012, innerHeight / 702)) : "";
+      const zoom = wide ? Math.max(0.75, Math.min(2, innerWidth / 1012, innerHeight / 702)) : "";
+      $("desk").style.zoom = $("race-info").style.zoom = zoom;
+      $("race-info").style.setProperty("--zoom", zoom || 1);
     };
     addEventListener("resize", fitMenu);
     fitMenu();
@@ -2784,7 +2922,38 @@
         .filter(([, n]) => n.length)
         .map(([k, n]) => k + "=" + n.join(","))
         .join(";");
-    gameProgress = (text, newGame) => {
+    // The report of each game (the original's `Doc_Stastistiques.html`, which only kept the last
+    // one): what the character got since the game started, or was taken up again. It is written
+    // each time the game is saved, so that closing the window loses none; as numbers, to show
+    // in any language: `levels` and `kills` gained, by group as in `parseProgress`.
+    const reportsKey = "vendetta-reports";
+    const MAX_REPORTS = 50;
+    const reports = () => {
+      try {
+        return JSON.parse(localStorage.getItem(reportsKey)) || [];
+      } catch (e) {
+        return [];
+      }
+    };
+    let atStart = null;
+    let reported = false;
+    isGameReported = () => reported;
+    const writeReport = (text, counts, character) => {
+      const now = Date.now();
+      // (its first word is how the character starts)
+      if (!atStart) return void (atStart = { id: now, progress: parseProgress(text), counts });
+      // (as the original, which kept nothing of a game of 10 s)
+      if (now - atStart.id < 10000) return;
+      const progress = parseProgress(text);
+      const gained = (to, from) => to.map((v, i) => Math.max(0, v - (from[i] || 0)));
+      const levels = Object.fromEntries(["b", "s", "r", "v", "o"].map((g) => [g, gained(levelsOf(progress, g), levelsOf(atStart.progress, g))]));
+      const report = { id: atStart.id, name: character, counts: gained(counts, atStart.counts), levels, kills: gained(progress.k ?? [], atStart.progress.k ?? []) };
+      try {
+        localStorage.setItem(reportsKey, JSON.stringify([report, ...reports().filter((r) => r.id !== report.id)].slice(0, MAX_REPORTS)));
+        reported = true;
+      } catch (e) {}
+    };
+    gameProgress = (text, newGame, counts) => {
       const records = progressRecords();
       let record = records[playing.game];
       if (newGame || !record) record = { character: playing.character, last: null };
@@ -2800,6 +2969,7 @@
         saveCharacters();
       }
       record.last = text;
+      writeReport(text, counts, record.character);
       // the solo game's, and this one's
       const kept = { solo: records.solo, [playing.game]: record };
       try {
@@ -3064,10 +3234,80 @@
       b.disabled = !!error || !races;
       b.classList.toggle("go", !b.disabled);
     };
-    const pickRace = listBox($("new-race"), (k) => {
+    // Picking a race opens the original's window about them (`info` in races.json, in French
+    // and English: the other languages show the English one), whose list picks one as well.
+    const info = $("race-info");
+    const pickMaking = (k) => {
       making = Number(k);
+      info.hidden = false;
       showMaker();
-    });
+    };
+    const pickRace = listBox($("new-race"), pickMaking);
+    const pickInfo = listBox($("race-info-list"), pickMaking);
+    const showInfo = () => {
+      const lang = races?.info?.[language] ? language : "EN";
+      const shown = races?.info?.[lang];
+      if (info.hidden || !shown) return;
+      const { captions: own, races: about } = shown;
+      const [r, a] = [races.races[making], about[making]];
+      $("race-info-title").textContent = own.title;
+      pickInfo(races.races.map((r, k) => [String(k), r.name[lang][0]]), String(making));
+      const [preview, stats] = info.querySelectorAll("fieldset");
+      const [img, none] = [preview.querySelector("img"), preview.querySelector("span")];
+      preview.firstElementChild.textContent = own.preview;
+      none.textContent = own.unavailable;
+      const portrait = (url) => {
+        img.hidden = !url;
+        none.hidden = !!url;
+        if (url) img.src = url;
+        else img.removeAttribute("src");
+      };
+      img.onerror = () => portrait("");
+      urls.then((urls) => r === races.races[making] && portrait(urls.get(r.portrait.toLowerCase())));
+      // (bars up to 200 %, in blocks)
+      const BLOCKS = 10;
+      stats.replaceChildren(
+        make("legend", { textContent: own.progression }),
+        ...a.stats.map((v, i) => {
+          const fill = make("i");
+          const blocks = Math.min(BLOCKS, Math.round((v / 200) * BLOCKS * 1.04));
+          fill.style.width = (100 * blocks) / BLOCKS + "%";
+          fill.style.setProperty("--block", 100 / Math.max(blocks, 1) + "%");
+          return make("div", { className: "stat" }, make("span", { textContent: own.stats[i] + (lang === "FR" ? " :" : ":") }), make("span", { className: "bar" }, fill), make("b", { textContent: v + "%" }));
+        }),
+      );
+      for (const box of info.querySelectorAll("[data-list]")) {
+        const key = box.dataset.list;
+        box.textContent = key === "description" ? r.description[lang] : a[key].join("\n");
+        box.scrollTop = 0;
+        if (key !== "description") box.previousElementSibling.textContent = own[key];
+      }
+    };
+    const closeInfo = () => {
+      info.hidden = true;
+      $("new-race").focus({ preventScroll: true });
+    };
+    $("race-info-close").addEventListener("click", closeInfo);
+    for (const e of [info, $("new-race")]) e.addEventListener("keydown", (e) => e.key === "Escape" && closeInfo());
+    {
+      const title = info.querySelector("h1");
+      let from = null;
+      title.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button") || innerWidth <= 760) return;
+        const at = info.getBoundingClientRect();
+        from = [e.clientX - at.left, e.clientY - at.top];
+        title.setPointerCapture(e.pointerId);
+      });
+      title.addEventListener("pointermove", (e) => {
+        if (!from) return;
+        // (the title stays within reach)
+        const zoom = Number(info.style.zoom) || 1;
+        const width = info.getBoundingClientRect().width;
+        info.style.left = Math.max(60 - width, Math.min(innerWidth - 60, e.clientX - from[0])) / zoom + "px";
+        info.style.top = Math.max(0, Math.min(innerHeight - 24, e.clientY - from[1])) / zoom + "px";
+      });
+      for (const end of ["pointerup", "pointercancel"]) title.addEventListener(end, () => (from = null));
+    }
     const showMaker = () => {
       showMakerName();
       if (!races) return;
@@ -3079,6 +3319,7 @@
       $("new-imposed").textContent = r.male && r.female ? "" : t("Ce choix est imposé par votre race.");
       pickRace(races.races.map((r, k) => [String(k), raceName(r, sex.value === "f")]), String(making));
       $("new-description").textContent = r.description[language] ?? r.description.FR;
+      showInfo();
     };
     const addCharacter = (name, r, female) => {
       const look = r.looks[female ? 1 : 0].map((l) => l[Math.floor(Math.random() * l.length)]);
@@ -3140,6 +3381,74 @@
         }
       }).catch(() => {});
     };
+    // The page of the reports, the last game first, laid out as the original's.
+    const page = $("reports").querySelector(".report");
+    const showReports = () => {
+      const texts = menu?.report?.[language] ?? menu?.report?.FR;
+      const all = reports();
+      if (!texts || !all.length) return page.replaceChildren(make("p", { textContent: t("Aucune partie n'a encore été enregistrée.") }));
+      const locale = { ZH: "zh-CN" }[language] ?? language.toLowerCase();
+      const number = (v) => (["FR", "ES"].includes(language) ? v.toFixed(2).replace(".", ",") : v.toFixed(2));
+      const cell = (lines, centred, bold) => {
+        const td = make("td", centred ? { align: "center" } : {});
+        (lines.length ? lines : ["-"]).forEach((line, i) => td.append(...(i ? [make("br")] : []), bold ? make("b", { textContent: line }) : line));
+        return td;
+      };
+      const CENTRED = 4;
+      page.replaceChildren(
+        ...all.flatMap((r) => {
+          const gains = (group, named) => (r.levels[group] ?? []).map((n, i) => [n, named[i] ?? "?"]).filter(([n]) => n > 0).map(([n, name]) => `+${n} ${name}`);
+          const sum = (group) => (r.levels[group] ?? []).reduce((a, n) => a + n, 0);
+          // (`Perso::level`)
+          const level = 0.1 * sum("b") + 0.01 * (sum("s") + sum("r") + sum("v") + sum("o"));
+          const kills = r.kills.map((n, i) => [n, names(n > 1 ? "manyRaces" : "races")[i] ?? "?"]).filter(([n]) => n > 0);
+          kills.sort((a, b) => a[1].localeCompare(b[1], locale));
+          const cells = [
+            [r.name || t("Un villageois")],
+            texts.frags.map((named, i) => [r.counts[i], named]).filter(([n]) => n > 0).map(([n, named]) => `${n} ${named[n > 1 ? 1 : 0]}`),
+            r.counts[3] > 0 ? [String(r.counts[3])] : [],
+            [number(level)],
+            gains("b", texts.stats),
+            [...gains("s", names("special")), ...gains("r", names("resources")), ...gains("v", names("services")), ...gains("o", names("objects"))],
+            kills.map(([n, name]) => `${n} ${name}`),
+          ];
+          const table = make("table", { border: "1", width: "100%", cellSpacing: "0" });
+          table.append(
+            make("tr", {}, ...texts.heads.map((h, i) => cell([h.toLocaleUpperCase(locale)], i < CENTRED, true))),
+            make("tr", {}, ...cells.map((lines, i) => cell(lines, i < CENTRED))),
+          );
+          const date = new Date(r.id).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+          return [make("b", { textContent: date }), make("br"), make("br"), table, make("br")];
+        }),
+      );
+      $("reports-save").disabled = false;
+    };
+    const openReports = () => {
+      $("reports-save").disabled = true;
+      showReports();
+      $("reports").hidden = false;
+      page.scrollTop = 0;
+      page.focus();
+    };
+    const closeReports = () => ($("reports").hidden = true);
+    $("reports-close").addEventListener("click", closeReports);
+    $("reports").addEventListener("keydown", (e) => e.key === "Escape" && closeReports());
+    $("reports-save").addEventListener("click", () => {
+      const html = `<!DOCTYPE html>\n<html lang="${language.toLowerCase()}"><head><meta charset="utf-8"><title>Vendetta</title></head><body>\n${page.innerHTML}\n</body></html>\n`;
+      const a = make("a", { href: URL.createObjectURL(new Blob([html], { type: "text/html" })), download: "Vendetta - Statistiques.html" });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    });
+    onLanguage.push(() => $("reports").hidden || showReports());
+    // "Documents" and its keys
+    const documents = { races: () => (openSide("new"), pickMaking(making)), reports: openReports };
+    for (const [name, open] of Object.entries(documents)) document.querySelector(`#menubar [data-do="${name}"]`).addEventListener("click", open);
+    document.addEventListener("keydown", (e) => {
+      const open = { F6: documents.races, F8: documents.reports }[e.key];
+      if (!open || $("menu").hidden) return;
+      e.preventDefault();
+      open();
+    });
     // The levels that some experience is worth (`Gestion_Niveau`: the n-th takes n × `coef`
     // more), with the coefficients of sim/src/stats.rs.
     const COEFS = { b: [20, 20, 20, 20, 400, 250], s: 20, r: 15, v: 20, o: 20 };
@@ -3234,6 +3543,12 @@
         showAll();
         showCharacters();
         showMaker();
+        // (back from a game)
+        try {
+          const back = sessionStorage.getItem(showReportKey);
+          sessionStorage.removeItem(showReportKey);
+          if (back && !$("menu").hidden) openReports();
+        } catch (e) {}
       })
       .catch((e) => console.warn("no races:", e));
 

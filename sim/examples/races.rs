@@ -3,10 +3,12 @@
 //! sexes it allows, whether its look is a whole sheet, its portrait, and its look's files for
 //! each sex (keys as `Files` lists them, one list per category); its name (male and female)
 //! and description in each language of `Langues.ini`, by suffix. Also the random names, male
-//! and female, and what the setup screen's lists offer (`menu`, see [`menu`]).
+//! and female, what the setup screen's lists offer (`menu`, see [`menu`]), and what the window
+//! about the races tells of each (`info`, see [`race_info`]).
 
 use sim::files::Files;
 use sim::ini::Ini;
+use sim::params::{Kind, Params};
 use sim::rules::{Language, Rules, languages};
 use std::fmt::Write;
 use std::path::Path;
@@ -43,12 +45,13 @@ fn caption(s: &str) -> String {
 /// What the original's setup screen (spec/06-pregame.md §2) lists:
 /// - `lists`: by language, the names of the peoples, world types, epochs, epoch speeds,
 ///   starting resources, sizes, resource abundances, numbers and speeds of resurrections,
-///   difficulties, skills (special, resource, service, object) and races;
+///   difficulties, skills (special, resource, service, object) and races (one, several);
 /// - `sizes`, `abundances`, `resurrections`, `speeds`, `difficulties`: what those stand for;
 /// - `objects`: the index and the name in each language of those an army can have;
 /// - `maps`: each folder of `Cartes/`, its number of castles, preview and description;
 /// - `scenarios` and `campaigns`: by language folder, their files and descriptions;
-/// - `captions`: by language, the original's captions from their French.
+/// - `captions`: by language, the original's captions from their French;
+/// - `report`: by language, the texts of the report of a game (spec/02-world.md §6.5).
 fn menu(files: &Files, folders: &[Language], langs: &[(String, Rules)]) -> String {
     let ini = |path: &str| files.text(path).map(Ini::parse);
     let setup = ini("Donnees/Partie.ini").expect("Partie.ini");
@@ -84,6 +87,7 @@ fn menu(files: &Files, folders: &[Language], langs: &[(String, Rules)]) -> Strin
             ("services", list(r.services.iter().skip(1), |x| quote(&x.name))),
             ("objects", list(&r.item_skills, |n| quote(n))),
             ("races", list(&r.races, |x| quote(&x.name[0]))),
+            ("manyRaces", list(&r.races, |x| quote(if x.plural[0].is_empty() { &x.name[0] } else { &x.plural[0] }))),
         ];
         format!("{{{}}}", groups.map(|(k, v)| format!("\"{k}\":{v}")).join(","))
     });
@@ -160,10 +164,137 @@ fn menu(files: &Files, folders: &[Language], langs: &[(String, Rules)]) -> Strin
         format!("{{{}}}", out.iter().map(|(a, b)| format!("{}:{}", quote(a), quote(b))).collect::<Vec<_>>().join(","))
     });
 
+    let report = by_suffix(langs.iter().map(|(s, _)| (s, s)), |suffix| {
+        let globals = ini(&format!("Donnees/{}/Parametres_Globales.ini", folder_of(suffix)));
+        let label = |key: &str| quote(&globals.as_ref().and_then(|f| f.get("Parametres_Globales", &format!("Etiquette{key}"))).map(caption).unwrap_or_default());
+        let labels = |keys: &[&str]| list(keys, |k| label(k));
+        format!(
+            "{{\"heads\":{},\"frags\":[{},{},{}],\"stats\":{}}}",
+            labels(&["Personnages", "Frags", "Morts", "NivPlus", "GainCaracs", "GainCompetences", "Bestiaire"]),
+            labels(&["Personnage", "Personnages"]),
+            labels(&["Batiment", "Batiments"]),
+            labels(&["Chateau", "Chateaux"]),
+            labels(&["Vie", "Energie", "Magie", "Moral", "Attaque", "Defense"]),
+        )
+    });
+
     format!(
-        "{{\"lists\":{lists},\"sizes\":{sizes},\"abundances\":{abundances},\"resurrections\":{resurrections},\"speeds\":{speeds},\
+        "{{\"report\":{report},\"lists\":{lists},\"sizes\":{sizes},\"abundances\":{abundances},\"resurrections\":{resurrections},\"speeds\":{speeds},\
          \"difficulties\":{difficulties},\"objects\":{objects},\"maps\":{maps},\"scenarios\":{scenarios},\"campaigns\":{campaigns},\"captions\":{captions}}}"
     )
+}
+
+/// The original's window about the races (spec/06-pregame.md §5.2), in French and English only:
+/// `captions`, its own texts and the names of the six characteristics (`stats`), then `races`,
+/// for each playable race its coefficients in percent (`stats`) and the lines of its lists
+/// (`bonus`, `malus`, `traits`, `abilities`).
+fn race_info(files: &Files, folders: &[Language], langs: &[(String, Rules)]) -> String {
+    let with_window = langs.iter().filter(|(s, _)| ["FR", "EN"].contains(&s.as_str()));
+    by_suffix(with_window.map(|l| (&l.0, l)), |(suffix, rules)| {
+        let folder = folders.iter().find(|l| l.suffix == *suffix).map_or("Francais", |l| l.folder.as_str());
+        let ini = |file: &str| Ini::parse(files.text(&format!("Donnees/{folder}/{file}")).unwrap_or(""));
+        let (window, globals) = (ini("Fenetre_InfoRaces.ini"), ini("Parametres_Globales.ini"));
+        let params = Params::load(files, folder).expect("parameters");
+        let own = |key: &str| caption(window.str_or("Fenetre_InfoRaces", key, ""));
+        let label = |key: &str| caption(globals.str_or("Parametres_Globales", key, ""));
+        let resistance = |k: usize, key: &str| params.list(Kind::Resistances).get(k).and_then(|r| r.get(key)).unwrap_or("").to_owned();
+        // `(j)` of the original's coefficients is the skill of that rank, "none" left out
+        let signed = |v: f64, name: &str| format!("{}{}% {name}", if v > 0.0 { "+" } else { "-" }, (v.abs() * 100.0).round());
+        let colon = if suffix == "FR" { " :" } else { ":" };
+        let shared = params.global(Kind::Races).get("NombreObjets").map_or(0, |v| sim::ini::vb_val(v) as usize);
+
+        let races = list((0..rules.races.len()).filter(|&i| rules.races[i].playable), |i| {
+            let (r, record) = (&rules.races[i], &params.list(Kind::Races)[i]);
+            let flag = |key: &str| record.get(key).is_some_and(|v| sim::ini::vb_val(v) != 0.0);
+            let skills: Vec<(f64, &str)> = (r.coef_special.iter().zip(rules.special_skills.iter().map(String::as_str)))
+                .chain(r.coef_resource.iter().zip(rules.resources.iter().map(|x| x.skill_name.as_str())))
+                .chain(r.coef_service.iter().zip(rules.services.iter().skip(1).map(|x| x.name.as_str())))
+                .chain(r.coef_object.iter().zip(rules.item_skills.iter().map(String::as_str)))
+                .map(|(&c, name)| (c - 1.0, name))
+                .collect();
+            let skilled = |keep: &dyn Fn(f64) -> bool| list(skills.iter().filter(|s| keep(s.0)), |s| quote(&signed(s.0, s.1)));
+
+            let mut traits = Vec::new();
+            if !r.mount {
+                traits.push(label("EtiquetteUtilisationMontureImpossible"));
+            }
+            if r.attack_resistance > 0 {
+                traits.push(resistance(r.attack_resistance as usize, "Attaque"));
+            }
+            for (v, name) in r.regen.iter().zip(["Vie", "Energie", "Magie", "Moral"]) {
+                if *v > 0.0 {
+                    let share = format!("{:.2}", v * 1000.0);
+                    let share = if suffix == "FR" { share.replace('.', ",") } else { share };
+                    traits.push(format!("{}{colon} {share}%", label(&format!("EtiquetteRegeneration{name}"))));
+                }
+            }
+            let mut told = |is: bool, key: &str| if is { traits.push(label(key)) };
+            told(r.flying, "EtiquetteVolant");
+            told(!r.speaks, "EtiquetteMuet");
+            told(!r.experience, "EtiquettePasdExperience");
+            told(r.special_comments > -1, "EtiquetteCommentairesSpecifique");
+            if r.bonus_max_resources > 0 {
+                traits.push(format!("{} {} {}", label("EtiquetteTranport"), r.bonus_max_resources, label("EtiquetteRessourcesSupplementaires")));
+            }
+            if r.range > 0.0 {
+                traits.push(format!("{}{colon} {} {}", label("EtiquettePorteeAttaque"), r.range, label("EtiquetteUniteDistance")));
+            }
+            if r.attack_effect > 0 {
+                let name = params.list(Kind::Effets).get(r.attack_effect as usize).and_then(|e| e.get("Nom")).unwrap_or("");
+                traits.push(format!("{}{colon} {name}", label("EtiquetteEffetAttaque")));
+            }
+            if r.armour != 0 {
+                traits.push(format!("{:+} {}", r.armour, label("EtiquetteArmure")));
+            }
+            // (4: the speed of a race that sets none)
+            if r.speed != 4 {
+                traits.push(format!("{:+} {}", r.speed - 4, label("EtiquetteVitesse")));
+            }
+            let mut told = |is: bool, key: &str| if is { traits.push(label(key)) };
+            told(flag("Infatigable"), "EtiquetteInfatiguable");
+            told(r.full_restore, "EtiquetteRestaurationComplete");
+            told(r.kamikaze, "EtiquetteKamikaze");
+            for (k, &v) in r.resistances.iter().enumerate().filter(|(_, v)| **v != 1.0) {
+                // a multiplier of the damage: the lower, the better
+                let name = resistance(k, "NomComplet");
+                traits.push(if v <= rules.resistance_min {
+                    format!("MAX {name}")
+                } else if v >= rules.resistance_max {
+                    format!("MIN {name}")
+                } else {
+                    signed(1.0 - v, &name)
+                });
+            }
+            if !r.equipment.is_empty() {
+                let names: Vec<&str> = r.equipment.iter().map(|&o| rules.objects[o].name.as_str()).collect();
+                traits.push(format!("{}{colon} {}", label("EtiquetteEquipement"), names.join(", ")));
+            }
+
+            // its own objects, without those every race has, which come last
+            let abilities = &r.objects[..r.objects.len().saturating_sub(shared)];
+            format!(
+                "{{\"stats\":{},\"bonus\":{},\"malus\":{},\"traits\":{},\"abilities\":{}}}",
+                list(&r.coef, |c| (c * 100.0).round().to_string()),
+                skilled(&|v| v > 0.0),
+                skilled(&|v| v < 0.0),
+                list(&traits, |s| quote(s)),
+                list(abilities, |&o| quote(&rules.objects[o].name)),
+            )
+        });
+        let captions = [
+            ("title", own("EtiquetteNomFenetre")),
+            ("preview", own("CadreApercu")),
+            ("unavailable", own("EtiquetteApercuIndisponible")),
+            ("progression", own("CadreCaracs")),
+            ("bonus", own("EtiquetteBonus")),
+            ("malus", own("EtiquetteMalus")),
+            ("traits", own("EtiquetteParticularites")),
+            ("abilities", own("EtiquetteCapacitesSpeciales")),
+        ];
+        let captions: Vec<String> = captions.iter().map(|(k, v)| format!("\"{k}\":{}", quote(v))).collect();
+        let stats = list(["Vie", "Energie", "Magie", "Moral", "Attaque", "Defense"], |s| quote(&label(&format!("Etiquette{s}"))));
+        format!("{{\"captions\":{{{},\"stats\":{stats}}},\"races\":{races}}}", captions.join(","))
+    })
 }
 
 fn main() {
@@ -191,6 +322,7 @@ fn main() {
         )
     });
     let names = list(&rules.names, |names| list(names, |n| quote(n)));
+    let info = race_info(&files, &languages(&files), &langs);
     let menu = menu(&files, &languages(&files), &langs);
-    println!("{{\"races\":[{}],\"names\":{names},\"menu\":{menu}}}", races.collect::<Vec<_>>().join(","));
+    println!("{{\"races\":[{}],\"names\":{names},\"info\":{info},\"menu\":{menu}}}", races.collect::<Vec<_>>().join(","));
 }

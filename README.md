@@ -30,7 +30,6 @@ For a more recent game by the original author, look at [Aurora Dusk: Steam Age](
 From original:
 
 - Race treasures
-- End-of-game report
 - Campaigns (their missions need the original's `.scr` scripts)
 
 Would be new:
