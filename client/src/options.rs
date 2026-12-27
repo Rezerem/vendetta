@@ -103,6 +103,11 @@ pub struct Options {
     /// `players=1+1+3`: one human player per entry, in that fief (numbered from 1, as listed at
     /// the bottom right); several may share a fief. One in the first fief by default.
     pub players: Vec<usize>,
+    /// `screens=2`: the first two of `players` play on this computer, each on its half of the
+    /// screen (the original's "Mode 2 joueurs"); `screens=joined`: which show a single picture
+    /// while both characters are near each other. Not in network play.
+    pub two_screens: bool,
+    pub joined_screens: bool,
     /// `names=Alice+Bob`: the human players' names, in the order of `players`, each
     /// percent-encoded (`encodeURIComponent`).
     pub names: Vec<String>,
@@ -206,6 +211,10 @@ impl Options {
                     }
                 }
                 "me" => o.me = value.parse().ok(),
+                "screens" => {
+                    o.joined_screens = value == "joined";
+                    o.two_screens = o.joined_screens || value == "2";
+                }
                 "names" => o.names = value.split('+').map(percent_decode).collect(),
                 "characters" => o.characters = value.split('+').map(|c| character(&percent_decode(c))).collect(),
                 "room" => o.room = value.to_uppercase(),

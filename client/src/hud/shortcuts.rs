@@ -4,6 +4,7 @@
 use super::{GREY, Hud, Input, OBJETS, status_bar};
 use crate::assets::Textures;
 use crate::storage;
+use crate::controls::{self, is_key_down, is_key_pressed};
 use macroquad::prelude::*;
 use sim::files::Files;
 use sim::items::bonus_sup;
@@ -24,7 +25,7 @@ pub struct Shortcuts {
 impl Shortcuts {
     pub fn load(objects: usize) -> Shortcuts {
         let mut key = vec![0; objects];
-        if let Some(text) = storage::load("shortcuts").and_then(|b| String::from_utf8(b).ok()) {
+        if let Some(text) = storage::load(&controls::key("shortcuts")).and_then(|b| String::from_utf8(b).ok()) {
             for (k, v) in key.iter_mut().zip(text.split_whitespace()) {
                 *k = v.parse().unwrap_or(0);
             }
@@ -34,7 +35,7 @@ impl Shortcuts {
 
     fn store(&self) {
         let text: Vec<String> = self.key.iter().map(i32::to_string).collect();
-        storage::store("shortcuts", text.join(" ").as_bytes());
+        storage::store(&controls::key("shortcuts"), text.join(" ").as_bytes());
     }
 
     fn bind(&mut self, object: usize, key: i32) {

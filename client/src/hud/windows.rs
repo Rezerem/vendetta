@@ -5,6 +5,7 @@ use super::object_tooltip::{InInventory, object_tooltip};
 use super::{Hud, Input, outline};
 use crate::assets::Textures;
 use crate::layout::{ax, ay, screen_h, screen_w};
+use crate::controls::{is_key_down, is_mouse_button_down, mouse_wheel};
 use macroquad::prelude::*;
 use sim::files::Files;
 use sim::ini::Ini;

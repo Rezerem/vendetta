@@ -4,6 +4,7 @@
 use super::{DEPLACEMENT, Hud, INFOS, RED, outline};
 use crate::assets::{Sprite, Textures};
 use crate::layout::{ax, screen_h, screen_w};
+use crate::controls::{self, is_key_down, is_key_pressed, is_mouse_button_pressed, is_mouse_button_released, mouse_wheel};
 use macroquad::prelude::*;
 use sim::rules::Rules;
 use sim::world::{Order, World};
@@ -47,7 +48,7 @@ impl Input {
     pub fn poll(mouse: (i32, i32)) -> Input {
         Input {
             mouse,
-            hover: !crate::storage::pointer_out(),
+            hover: !controls::pointer_out(),
             drag: (0.0, 0.0),
             left_pressed: is_mouse_button_pressed(MouseButton::Left),
             left_released: is_mouse_button_released(MouseButton::Left),

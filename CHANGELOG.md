@@ -3,6 +3,8 @@
 ## Unreleased
 
 - **Race treasures**: each character has a fortune, a twelfth of its skill levels, to spend on its race's treasures in the new Trésors tab. It takes the ones it chose into each of its games.
+- **Two players on one computer**: the original's split screen, the first player with the keyboard (the numeric pad moves a cursor), the second one with the mouse. The Multijoueur tab sets it up, or an online game.
+- **Online games from `Vendetta.cmd`**: creating a game starts the server, open to the local network: the others join with the game's link, in their browser. The Multijoueur tab shows whether it runs and can stop it; closing the game stops it too.
 
 ## v0.2 (2026-12-27)
 

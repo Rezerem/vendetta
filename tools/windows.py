@@ -3,7 +3,8 @@ Unix shell, ImageMagick or the Noto fonts, then a local server and a browser win
 tabs or address bar.
 
     python tools/windows.py build     compile the game and fill dist/
-    python tools/windows.py play      open the game; closing its window stops the server
+    python tools/windows.py play      open the game; closing its window stops the server,
+                                      and that of online games if the page started it
 
 Needs Rust with the wasm32-unknown-unknown target, Python with Pillow, and Edge, Chrome or
 Brave. The translations are not rebuilt (tools/translate.py, banner_text.py, loading_text.py):
@@ -12,10 +13,12 @@ the assets' own are used, and the loading screens are the French ones.
 import functools
 import hashlib
 import http.server
+import ipaddress
 import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -26,6 +29,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS, DIST = os.path.join(ROOT, "assets"), os.path.join(ROOT, "dist")
 # Fixed: the browser keeps characters and saved games by address.
 PORT = 8000
+# The server of online games is open to the local network, and serves the page to the others'
+# browsers; its port is fixed for the same reason (another one is taken if it is not free).
+GAME_HOST, GAME_PORT = "0.0.0.0", 8766
+SERVER = os.path.join(ROOT, "target", "release", "server.exe")
 PROFILE = os.path.join(os.environ["LOCALAPPDATA"], "VendettaWeb")
 
 
@@ -106,6 +113,7 @@ def artworks():
 
 def build():
     run("cargo", "build", "--release", "-p", "client", "--target", "wasm32-unknown-unknown")
+    run("cargo", "build", "--release", "-p", "server")
     os.makedirs(DIST, exist_ok=True)
     shutil.copy2(os.path.join(ROOT, "target", "wasm32-unknown-unknown", "release", "client.wasm"), DIST)
     for name in ("favicon.ico", "qrcode.js"):
@@ -146,8 +154,65 @@ def browser():
     sys.exit("play: Edge, Chrome or Brave not found")
 
 
+def lan_address():
+    """This computer's address on the local network, if it has one."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            # (tells the network interface it would go through; sends nothing)
+            s.connect(("192.0.2.1", 9))
+            routed = [s.getsockname()[0]]
+        except OSError:
+            routed = []
+    try:
+        others = socket.gethostbyname_ex(socket.gethostname())[2]
+    except OSError:
+        others = []
+    local = [ipaddress.ip_network(n) for n in ("192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12")]
+    return next((a for a in routed + others if any(ipaddress.ip_address(a) in n for n in local)), None)
+
+
+class GameServer:
+    """The server of online games (server/), started when the page asks for it."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.process = self.port = None
+
+    def status(self):
+        running = self.process is not None and self.process.poll() is None
+        return {"running": running, "port": self.port if running else None, "address": lan_address() if running else None}
+
+    def start(self):
+        with self.lock:
+            if self.status()["running"]:
+                return
+            with socket.socket() as s:
+                s.bind((GAME_HOST, 0))
+                free = s.getsockname()[1]
+            for port in (GAME_PORT, free):
+                process = subprocess.Popen([SERVER, str(port), DIST, GAME_HOST], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
+                # it says so once it listens (nothing: it could not)
+                if process.stdout.readline():
+                    self.process, self.port = process, port
+                    return
+                process.wait()
+            raise OSError("the server stopped at once")
+
+    def stop(self):
+        with self.lock:
+            if self.process:
+                self.process.kill()
+                self.process.wait()
+                self.process.stdout.close()
+                self.process = None
+
+
+game_server = GameServer()
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
-    """serve.py's caching headers."""
+    """serve.py's caching headers, and the page's hold on the server of online games: GET
+    /game-server tells whether it runs, POST /game-server/start and /stop."""
 
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".wasm": "application/wasm", ".js": "text/javascript"}
 
@@ -155,6 +220,36 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         versioned = "v=" in self.path.partition("?")[2]
         self.send_header("Cache-Control", "public, max-age=31536000, immutable" if versioned else "no-cache")
         super().end_headers()
+
+    def ours(self):
+        """Whether the request is from the game's page: no other site may name this address, nor
+        send this header here."""
+        host = self.headers.get("Host", "").rpartition(":")[0]
+        return host in ("127.0.0.1", "localhost") and self.headers.get("X-Vendetta") == "1"
+
+    def answer(self, code, content):
+        body = json.dumps(content).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path != "/game-server":
+            return super().do_GET()
+        self.answer(200, game_server.status()) if self.ours() else self.send_error(403)
+
+    def do_POST(self):
+        action = {"/game-server/start": game_server.start, "/game-server/stop": game_server.stop}.get(self.path)
+        if not action or not self.ours():
+            return self.send_error(403 if action else 404)
+        try:
+            action()
+        except OSError as e:
+            print(f"game server: {e}", file=sys.stderr)
+            return self.answer(500, game_server.status())
+        self.answer(200, game_server.status())
 
     def log_message(self, *args):
         pass
@@ -174,7 +269,7 @@ def play():
         sys.exit(f"play: port {PORT} is taken; is the game already open?")
     threading.Thread(target=server.serve_forever, daemon=True).start()
     # A profile of its own: a process that lasts as long as the window, and its own saves.
-    subprocess.run([
+    command = [
         browser(),
         f"--app=http://127.0.0.1:{PORT}/",
         f"--user-data-dir={PROFILE}",
@@ -183,8 +278,12 @@ def play():
         "--no-default-browser-check",
         "--disable-background-mode",
         "--autoplay-policy=no-user-gesture-required",
-    ])
-    server.shutdown()
+    ]
+    try:
+        subprocess.run(command)
+    finally:
+        game_server.stop()
+        server.shutdown()
 
 
 if __name__ == "__main__":

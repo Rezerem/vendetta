@@ -27,7 +27,7 @@ unsafe extern "C" {
     fn vendetta_menu_open() -> bool;
     fn vendetta_menu_command() -> u32;
     fn vendetta_quit();
-    fn vendetta_progress(text: *const u8, len: usize, new_game: bool, characters: u32, buildings: u32, castles: u32, deaths: u32);
+    fn vendetta_progress(text: *const u8, len: usize, new_game: bool, seat: u32, characters: u32, buildings: u32, castles: u32, deaths: u32);
     /// The volume the menu's sound settings give the music (0) or the sound effects (1),
     /// 0 to 1, 0 when turned off.
     fn vendetta_volume(kind: u32) -> f32;
@@ -183,18 +183,19 @@ pub fn menu_command() -> MenuCommand {
 /// the start of a `new_game` on, then as it is saved: the page adds what came since the last
 /// time to the character the player chose, so that it keeps what it earned (also from a game
 /// where it started like a new one). Also its `frags` (characters, buildings, castles) and
-/// `deaths`, for the report the page makes of each game.
-pub fn progress(text: &str, new_game: bool, frags: [i64; 3], deaths: i64) {
+/// `deaths`, for the report the page makes of each game. `seat`: 1 for the second player on
+/// this computer, else 0.
+pub fn progress(text: &str, new_game: bool, seat: usize, frags: [i64; 3], deaths: i64) {
     if crate::options::test_mode() {
         return;
     }
     #[cfg(target_arch = "wasm32")]
     // SAFETY: the page copies the text out of wasm memory before returning.
     unsafe {
-        vendetta_progress(text.as_ptr(), text.len(), new_game, frags[0] as u32, frags[1] as u32, frags[2] as u32, deaths as u32)
+        vendetta_progress(text.as_ptr(), text.len(), new_game, seat as u32, frags[0] as u32, frags[1] as u32, frags[2] as u32, deaths as u32)
     };
     #[cfg(not(target_arch = "wasm32"))]
-    let _ = (text, new_game, frags, deaths);
+    let _ = (text, new_game, seat, frags, deaths);
 }
 
 /// The game is saved: the page goes back to its menus (natively, the game ends).

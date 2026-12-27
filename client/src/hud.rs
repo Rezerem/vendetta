@@ -579,7 +579,7 @@ impl Hud {
         // A finger hides what is under it: the touch interface shows what a tap would do above
         // it, while it is down, and no arrow.
         let (m, shown) = if touch { ((input.mouse.0 - 12, input.mouse.1 - 64), input.hover && cursor != 0 && placement.is_none()) } else { (input.mouse, input.hover) };
-        if !touch && crate::storage::browser_cursor() {
+        if !touch && crate::controls::browser_cursor() {
             let size = (self.cursor_css.round() as i32).clamp(8, 128);
             if let Some(sheet) = textures.pixels(CURSOR).filter(|_| self.browser_cursor != Some((cursor, size))) {
                 let w = sheet.width as usize;

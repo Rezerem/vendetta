@@ -4,6 +4,7 @@
 use super::{Hud, Input, LIGHT_GREY, outline};
 use crate::layout::ay;
 use crate::storage;
+use crate::controls::{self, mouse_wheel};
 use macroquad::prelude::*;
 use sim::vb::clng;
 use sim::world::{Order, World};
@@ -26,7 +27,7 @@ impl AutoRestore {
     pub fn load() -> AutoRestore {
         // `ModSavPerso`: thresholds default to 100% for Vie and 50% for the others.
         let mut a = AutoRestore { on: [false; 4], threshold: [1.0, 0.5, 0.5, 0.5] };
-        if let Some(text) = storage::load("autorestore").and_then(|b| String::from_utf8(b).ok()) {
+        if let Some(text) = storage::load(&controls::key("autorestore")).and_then(|b| String::from_utf8(b).ok()) {
             let v: Vec<f32> = text.split_whitespace().filter_map(|x| x.parse().ok()).collect();
             if v.len() == 8 {
                 for i in 0..4 {
@@ -40,7 +41,7 @@ impl AutoRestore {
 
     pub(super) fn store(&self) {
         let v: Vec<String> = self.on.iter().map(|&b| (b as u8).to_string()).chain(self.threshold.iter().map(f32::to_string)).collect();
-        storage::store("autorestore", v.join(" ").as_bytes());
+        storage::store(&controls::key("autorestore"), v.join(" ").as_bytes());
     }
 }
 

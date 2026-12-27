@@ -135,10 +135,29 @@
   #lobby { gap: 8px; }
   #lobby label { display: grid; grid-template-columns: 1fr 1.2fr; align-items: center; gap: 10px; margin: 5px 0; }
   #lobby input[type=number], #lobby select { width: 100%; }
-  #lobby #enter { width: min(100%, 420px); margin: 20px auto; }
-  #lobby #room { position: relative; }
-  #lobby #room-settings { columns: 2; column-gap: 20px; }
-  #lobby #room-settings > label { break-inside: avoid; margin: 0 0 6px; }
+  #lobby #where { display: flex; gap: 24px; }
+  #lobby #where label, #lobby #duo > label { display: flex; gap: 6px; margin: 2px 0; }
+  #lobby #duo > label { margin: 10px 8px; }
+  #lobby #duo { position: relative; }
+  #lobby .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+  #lobby #duo .two { margin-top: 14px; }
+  #lobby #duo .two select { display: block; width: 130px; margin: 8px auto 10px; }
+  #lobby #duo .text { height: 118px; }
+  #lobby #duo-error { position: absolute; right: 12px; top: 10px; margin: 0; animation: blink 1s steps(2, jump-none) infinite; }
+  @keyframes blink { from { opacity: 1; } to { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #lobby #duo-error { animation: none; } }
+  #lobby #server .line { display: flex; align-items: center; gap: 8px; }
+  #lobby #server-lan { margin-top: 6px; }
+  #lobby #server-address { user-select: text; }
+  #lobby #server .line span { flex: 1; }
+  #lobby #server .line::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: #a0a0a0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4); }
+  #lobby #server[data-state=on] .line::before { background: #18b018; }
+  #lobby #server[data-state=starting] .line::before { background: #f0a000; }
+  #lobby #duo-state { margin: 10px 8px 2px; }
+  #lobby #online, #lobby #room { display: flex; flex-direction: column; gap: 10px; }
+  #lobby #enter > fieldset { margin-bottom: 10px; }
+  #lobby #enter > fieldset > label { width: min(100%, 420px); }
+  #lobby #room-settings { border: none; box-shadow: none; padding: 0; }
   #lobby .code { font: bold 26px monospace; letter-spacing: 4px; }
   #lobby table { width: 100%; border-collapse: collapse; margin: 8px 0; }
   #lobby td { padding: 3px 4px; }
@@ -264,7 +283,9 @@
     #people-rows .heads > .balance { grid-column: 1 / 5; }
     #armies .list { height: 200px; }
     #armies select { width: 50%; }
-    #lobby #room-settings { columns: 1; }
+    #lobby .two { grid-template-columns: minmax(0, 1fr); }
+    #lobby #duo-error { position: static; margin: 4px 8px; }
+    #lobby #where { flex-direction: column; gap: 4px; }
     #new-character, #load-character { min-height: 0; }
     #new-character .list { height: 180px; }
     #load-character .more .text { height: 200px; flex: none; }
@@ -450,6 +471,22 @@
       "Sons": "Sound",
       "Musiques": "Music",
       "Musique": "Music",
+      "Partie multijoueur": "Multiplayer game",
+      "Local (2 joueurs sur cet ordinateur)": "Local (2 players on this computer)",
+      "En ligne": "Online",
+      "Rejoindre une partie": "Join a game",
+      "Depuis un autre ordinateur du réseau local :": "From another computer on the local network:",
+      "Ce lien rejoint cette partie depuis le réseau local.": "This link joins this game from the local network.",
+      "Serveur": "Server",
+      "Serveur lancé": "Server running",
+      "Serveur arrêté": "Server stopped",
+      "Lancement du serveur…": "Starting the server…",
+      "Arrêter le serveur": "Stop the server",
+      "Le serveur n'a pas pu démarrer.": "The server could not start.",
+      "Le serveur n'est pas lancé : créez une partie.": "The server is not running: create a game.",
+      "Joueurs": "Players",
+      "Partie (choisie par l'hôte)": "Game (chosen by the host)",
+      "Jouer lancera alors : ": "Play then starts: ",
       "Aucune partie n'a encore été enregistrée.": "No game has been recorded yet.",
       "Enregistrer en HTML": "Save as HTML",
       "Fermer la page": "Close the page",
@@ -619,6 +656,22 @@
       "Sons": "Sonido",
       "Musiques": "Música",
       "Musique": "Música",
+      "Partie multijoueur": "Partida multijugador",
+      "Local (2 joueurs sur cet ordinateur)": "Local (2 jugadores en este ordenador)",
+      "En ligne": "En línea",
+      "Rejoindre une partie": "Unirse a una partida",
+      "Depuis un autre ordinateur du réseau local :": "Desde otro ordenador de la red local:",
+      "Ce lien rejoint cette partie depuis le réseau local.": "Este enlace une a esta partida desde la red local.",
+      "Serveur": "Servidor",
+      "Serveur lancé": "Servidor en marcha",
+      "Serveur arrêté": "Servidor detenido",
+      "Lancement du serveur…": "Iniciando el servidor…",
+      "Arrêter le serveur": "Detener el servidor",
+      "Le serveur n'a pas pu démarrer.": "No se pudo iniciar el servidor.",
+      "Le serveur n'est pas lancé : créez une partie.": "El servidor no está en marcha: cree una partida.",
+      "Joueurs": "Jugadores",
+      "Partie (choisie par l'hôte)": "Partida (elegida por el anfitrión)",
+      "Jouer lancera alors : ": "Jugar inicia entonces: ",
       "Aucune partie n'a encore été enregistrée.": "Todavía no se ha registrado ninguna partida.",
       "Enregistrer en HTML": "Guardar como HTML",
       "Fermer la page": "Cerrar la página",
@@ -791,6 +844,22 @@
       "Sons": "サウンド",
       "Musiques": "音楽",
       "Musique": "音楽",
+      "Partie multijoueur": "マルチプレイ",
+      "Local (2 joueurs sur cet ordinateur)": "ローカル（このPCで2人）",
+      "En ligne": "オンライン",
+      "Rejoindre une partie": "ゲームに参加",
+      "Depuis un autre ordinateur du réseau local :": "ローカルネットワークの他のPCから：",
+      "Ce lien rejoint cette partie depuis le réseau local.": "このリンクでローカルネットワークからこのゲームに参加できます。",
+      "Serveur": "サーバー",
+      "Serveur lancé": "サーバー稼働中",
+      "Serveur arrêté": "サーバー停止中",
+      "Lancement du serveur…": "サーバーを起動中…",
+      "Arrêter le serveur": "サーバーを停止",
+      "Le serveur n'a pas pu démarrer.": "サーバーを起動できませんでした。",
+      "Le serveur n'est pas lancé : créez une partie.": "サーバーが起動していません。ゲームを作成してください。",
+      "Joueurs": "プレイヤー",
+      "Partie (choisie par l'hôte)": "ゲーム（ホストが設定）",
+      "Jouer lancera alors : ": "「プレイ」で開始：",
       "Aucune partie n'a encore été enregistrée.": "記録されたゲームはまだありません。",
       "Enregistrer en HTML": "HTMLとして保存",
       "Fermer la page": "ページを閉じる",
@@ -963,6 +1032,22 @@
       "Sons": "声音",
       "Musiques": "音乐",
       "Musique": "音乐",
+      "Partie multijoueur": "多人游戏方式",
+      "Local (2 joueurs sur cet ordinateur)": "本地（同一台电脑2人）",
+      "En ligne": "在线",
+      "Rejoindre une partie": "加入游戏",
+      "Depuis un autre ordinateur du réseau local :": "从局域网内的其他电脑访问：",
+      "Ce lien rejoint cette partie depuis le réseau local.": "通过此链接可从局域网加入本局游戏。",
+      "Serveur": "服务器",
+      "Serveur lancé": "服务器运行中",
+      "Serveur arrêté": "服务器已停止",
+      "Lancement du serveur…": "正在启动服务器…",
+      "Arrêter le serveur": "停止服务器",
+      "Le serveur n'a pas pu démarrer.": "服务器无法启动。",
+      "Le serveur n'est pas lancé : créez une partie.": "服务器未运行：请创建游戏。",
+      "Joueurs": "玩家",
+      "Partie (choisie par l'hôte)": "游戏（由房主设置）",
+      "Jouer lancera alors : ": "点击“开始”将进入：",
       "Aucune partie n'a encore été enregistrée.": "还没有记录任何游戏。",
       "Enregistrer en HTML": "另存为 HTML",
       "Fermer la page": "关闭页面",
@@ -1209,19 +1294,40 @@
     </div></div>
     </form>
     <div id="lobby" class="page grow" hidden>
+    <fieldset><legend>Partie multijoueur</legend><div id="where">
+      <label><input type="radio" name="where" value="local" checked><span>Local (2 joueurs sur cet ordinateur)</span></label>
+      <label><input type="radio" name="where" value="online"><span>En ligne</span></label></div></fieldset>
+    <fieldset id="duo"><legend>Mode 2 joueurs</legend>
+      <p class="error" id="duo-error" hidden>Sélectionnez 2 personnages différents.</p>
+      <label><input type="checkbox" id="duo-on"><span>Activer le mode 2 joueurs sur cet ordinateur.</span></label>
+      <label><input type="checkbox" id="duo-apart"><span>Toujours maintenir les 2 écrans séparés.</span></label>
+      <div class="two">
+        <fieldset><legend>Joueur 1</legend><select id="duo-first" aria-label="Joueur 1"></select><div class="text"></div></fieldset>
+        <fieldset><legend>Joueur 2</legend><select id="duo-second" aria-label="Joueur 2"></select><div class="text"></div></fieldset>
+      </div>
+      <p id="duo-state"></p>
+    </fieldset>
+    <div id="online" hidden>
+    <fieldset id="server" hidden><legend>Serveur</legend>
+      <div class="line"><span id="server-state" role="status"></span><button type="button" class="push" id="server-stop">Arrêter le serveur</button></div>
+      <div id="server-lan" hidden><span>Depuis un autre ordinateur du réseau local :</span> <b id="server-address"></b></div></fieldset>
     <div id="enter">
-      <label>Votre nom <input type="text" id="name" maxlength="24"></label>
-      <div class="buttons"><button type="button" class="push" id="create">Créer une partie</button></div>
-      <label>Code de la partie <input type="text" id="code" maxlength="8" autocapitalize="characters"></label>
-      <div class="buttons">
-        <button type="button" class="push" id="join">Rejoindre</button>
+      <fieldset><legend>Joueur</legend><label>Votre nom <input type="text" id="name" maxlength="24"></label></fieldset>
+      <div class="two">
+        <fieldset><legend>Créer une partie</legend>
+          <div class="buttons"><button type="button" class="push" id="create">Créer une partie</button></div></fieldset>
+        <fieldset><legend>Rejoindre une partie</legend>
+          <label>Code de la partie <input type="text" id="code" maxlength="8" autocapitalize="characters"></label>
+          <div class="buttons"><button type="button" class="push" id="join">Rejoindre</button></div></fieldset>
       </div>
     </div>
     <div id="room" hidden>
-      <button type="button" class="share-open" data-share="room">Partager</button>
-      <div>Partie <span class="code" id="room-code"></span></div>
-      <table id="players"></table>
-      <fieldset id="room-settings"><legend>Monde (choisi par l'hôte)</legend>
+      <fieldset><legend>Joueurs</legend>
+        <button type="button" class="share-open" data-share="room">Partager</button>
+        <div>Partie <span class="code" id="room-code"></span></div>
+        <table id="players"></table></fieldset>
+      <fieldset id="room-settings"><div class="two">
+       <fieldset><legend>Monde (choisi par l'hôte)</legend>
         <label>Taille de la carte
           <select name="size">
             <option value="128">128 × 128</option><option value="192">192 × 192</option>
@@ -1246,6 +1352,9 @@
           </select></label>
         <label>Peuples <input type="number" name="fiefs" min="2" max="200" placeholder="4"></label>
         <label>Villageois par peuple <input type="number" name="villagers" min="1" max="2000" placeholder="10"></label>
+        <label>Graine <input type="number" name="seed" min="0" placeholder="au hasard"></label>
+       </fieldset>
+       <fieldset><legend>Partie (choisie par l'hôte)</legend>
         <label>Règles de l'original <button type="button" class="push original-open"></button></label>
         <div class="original" hidden><div class="window">
           <h1>Règles de l'original</h1>
@@ -1293,7 +1402,6 @@
           <div class="buttons"><button type="button" class="push original-close">Fermer</button></div>
         </div></div>
         <label>Vitesse <input type="number" name="speed" min="5" max="30" placeholder="10"></label>
-        <label>Graine <input type="number" name="seed" min="0" placeholder="au hasard"></label>
         <label>Attendre les plus lents
           <select name="wait">
             <option value="">sans limite</option>
@@ -1306,6 +1414,7 @@
             <option value="">neufs (leurs gains leur restent)</option>
             <option value="saved">tels que sauvegardés</option>
           </select></label>
+       </fieldset></div>
       </fieldset>
       <div class="buttons">
         <button type="button" class="push" id="leave">Quitter</button>
@@ -1313,6 +1422,7 @@
       </div>
     </div>
     <p class="error" id="lobby-error"></p>
+    </div>
   </div>
    </div>
    <div id="right">
@@ -1493,7 +1603,8 @@
   // it tells the game when the mouse is off the canvas, where the game hides its cursor.
   let pointerOut = false;
   // the game being played and its character (see `gameProgress`, set with the menus)
-  let playing = { game: "solo", character: "" };
+  // (the second one: the second player's, on this computer)
+  let playing = { game: "solo", characters: [""] };
   let gameProgress = () => {};
   // whether this game is in the reports, and what tells the menus to show it after it
   let isGameReported = () => false;
@@ -1862,7 +1973,7 @@
       // The touch interface on phones and tablets (see client/src/layout.rs).
       importObject.env.vendetta_touch_screen = () => matchMedia("(pointer: coarse)").matches;
       importObject.env.vendetta_pointer_out = () => pointerOut;
-      importObject.env.vendetta_progress = (ptr, len, newGame, ...counts) => gameProgress(new TextDecoder().decode(new Uint8Array(wasm_memory.buffer, ptr, len)), newGame, counts);
+      importObject.env.vendetta_progress = (ptr, len, newGame, seat, ...counts) => gameProgress(new TextDecoder().decode(new Uint8Array(wasm_memory.buffer, ptr, len)), newGame, seat, counts);
       // The game's cursor, drawn by the browser (as a CSS cursor, its tip the hot spot).
       const cursors = new Map();
       importObject.env.vendetta_cursor = (kind, size, ptr) => {
@@ -1905,10 +2016,11 @@
       const [, key, value] = o.match(/^(map|scenario)=(.*)$/s) ?? [];
       return key ? key + "=" + (/%[0-9A-F]{2}/i.test(value) ? value : encodeURIComponent(value)) : o;
     });
+  const shareRoom = (room) => share([room], lanPage() ? "Ce lien rejoint cette partie depuis le réseau local." : "Ce lien rejoint cette partie.");
   // The window sharing a link to the page with `items` in its hash (none: the page alone),
   // as a QR code and an address to copy, `note` saying what it opens.
   const share = (items, note) => {
-    const url = location.href.split("#")[0] + (items.length ? "#" + items.join("&") : "");
+    const url = (lanPage() || location.href.split("#")[0]) + (items.length ? "#" + items.join("&") : "");
     const qr = document.getElementById("share-qr");
     qr.hidden = typeof qrcode === "undefined";
     if (!qr.hidden) {
@@ -1952,7 +2064,7 @@
   document.querySelector('[data-share="ingame"]').addEventListener("click", () => {
     const items = (startHash || "").split("&");
     const room = items.find((o) => o.startsWith("room="));
-    if (networkGame() && room) share([room], "Ce lien rejoint cette partie.");
+    if (networkGame() && room) shareRoom(room);
     else share(items.filter((o) => [...settingFields, ...setupFields].some((k) => o.startsWith(k + "="))), "Ce lien ouvre le jeu avec les réglages de cette partie.");
   });
   document.querySelector('[data-share="game"]').addEventListener("click", () => share([], "Ce lien ouvre le jeu."));
@@ -1966,6 +2078,11 @@
   // Network play: the server connection, kept once the game starts, and the messages waiting
   // for the game (see the lobby below).
   let socket = null;
+  // The server of online games, when the page can start and stop it (tools/windows.py; null
+  // elsewhere, where it is the page's own): whether it runs, its port, and this computer's
+  // address on the local network, where it serves the page to the others.
+  let gameServer = null;
+  const lanPage = () => (gameServer?.running && gameServer.address ? `http://${gameServer.address}:${gameServer.port}/` : "");
   const netInbox = [];
   let netStarted = false;
   // The game's canvas, hidden while it loads behind the menus; once shown it takes the keyboard
@@ -2346,6 +2463,8 @@
     const setupKey = "vendetta-setup";
     let menu = null;
     let tab = "world";
+    // the last tab that is a way to play here, for "Jouer" on the two-player settings
+    let lastGame = "world";
     let mapName = "";
     let scenarioPath = "";
     const MAX_PEOPLES = 16;
@@ -2566,7 +2685,8 @@
       const scenario = decoded(itemOf(items, "scenario"));
       const map = decoded(itemOf(items, "map"));
       const mode = scenario ? "Charger scénario" : items.includes("mode=battle") ? "Champ de bataille" : "Monde personnalisé";
-      const character = progressRecords().solo?.character;
+      const records = progressRecords();
+      const character = [records.solo?.character, itemOf(items, "screens") && records["solo/2"]?.character].filter(Boolean).join(", ");
       const lines = [t(mode)];
       if (scenario) lines.push(scenario.split("/").pop().replace(/\.snr$/, ""));
       else if (map) lines.push(map);
@@ -2700,7 +2820,7 @@
     // The fields as they were last left in this browser.
     const named = () => [...form.elements].filter((e) => e.name && e.type !== "radio");
     const saveSetup = () => {
-      const kept = { tab, mapName, scenarioPath, load: field("land-from").value === "load", equipment: armies.map((a) => (a.objects.dataset.filled ? [...a.objects.querySelectorAll("input:checked")].map((b) => b.value).join(".") : a.objects.dataset.wanted ?? "")), fields: {} };
+      const kept = { tab, lastGame, mapName, scenarioPath, load: field("land-from").value === "load", equipment: armies.map((a) => (a.objects.dataset.filled ? [...a.objects.querySelectorAll("input:checked")].map((b) => b.value).join(".") : a.objects.dataset.wanted ?? "")), fields: {} };
       for (const e of named()) kept.fields[e.name] = e.type === "checkbox" ? e.checked : e.dataset.list || e.dataset.filled ? (e.dataset.filled ? e.value : e.dataset.wanted) : e.value;
       try {
         localStorage.setItem(setupKey, JSON.stringify(kept));
@@ -2709,6 +2829,7 @@
     const restoreSetup = (kept) => {
       if (!kept) return;
       tab = kept.tab ?? tab;
+      lastGame = kept.lastGame ?? lastGame;
       mapName = kept.mapName ?? "";
       scenarioPath = kept.scenarioPath ?? "";
       field("land-from").value = kept.load ? "load" : "make";
@@ -2742,9 +2863,78 @@
       saveSetup();
     });
 
+    // Playing with others: two on this computer (the original's "Mode 2 joueurs", settings for
+    // the games of the other tabs, see `screens` in client/src/options.rs), or online (the
+    // lobby, below).
+    const duoKey = "vendetta-duo";
+    const duo = { where: "local", on: false, apart: true, second: "" };
+    try {
+      Object.assign(duo, JSON.parse(localStorage.getItem(duoKey)));
+    } catch (e) {}
+    const saveDuo = () => {
+      try {
+        localStorage.setItem(duoKey, JSON.stringify(duo));
+      } catch (e) {}
+    };
+    // (a half of the screen has to hold the interface)
+    const DUO_WIDTH = 1000;
+    const duoReady = () => !!chosenCharacter() && characters.some((c) => c.name === duo.second) && duo.second !== chosen;
+    // the second player's character, when the games are played by two
+    const secondCharacter = () => (duo.on && duoReady() && innerWidth >= DUO_WIDTH ? characters.find((c) => c.name === duo.second) : undefined);
+    const showDuo = () => {
+      for (const radio of document.querySelectorAll('#where input')) radio.checked = radio.value === duo.where;
+      $("duo").hidden = duo.where !== "local";
+      $("online").hidden = duo.where !== "online";
+      if (!characters.some((c) => c.name === duo.second)) duo.second = characters.find((c) => c.name !== chosen)?.name ?? "";
+      for (const [id, name] of [["duo-first", chosen], ["duo-second", duo.second]]) {
+        $(id).replaceChildren(...characters.map((c) => new Option(c.name, c.name)));
+        $(id).value = name;
+      }
+      $("duo-error").hidden = duoReady();
+      $("duo-on").disabled = !duoReady();
+      $("duo-on").checked = duo.on;
+      $("duo-apart").checked = duo.apart;
+      // (the captions come without the quotes some start with)
+      const help = [
+        ["Situé sur la partie gauche de l'écran.", "Utilise uniquement le clavier.", "Le pavé numérique sert à diriger le curseur.", '0 inser" correspond au clique gauche de la souris.', 'Entr" correspond au clique droit de la souris.', '. Suppr" correspond au clique central de la souris.'],
+        ["Situé sur la partie droite de l'écran.", "Utilise uniquement la souris."],
+      ];
+      document.querySelectorAll("#duo .text").forEach((box, k) => (box.textContent = help[k].map((line) => t(line)).map((line) => (line.includes('"') ? '"' + line : line)).join("\n")));
+      const next = tabs.find((b) => b.dataset.tab === lastGame)?.textContent ?? "";
+      $("duo-state").textContent = t(secondCharacter() ? "Mode 2J activé" : "Mode 2J désactivé") + ". " + t("Jouer lancera alors : ") + next;
+      showPlay();
+    };
+    for (const radio of document.querySelectorAll("#where input")) {
+      radio.addEventListener("change", () => {
+        duo.where = radio.value;
+        saveDuo();
+        showDuo();
+        if (duo.where === "online") openLobby($("code").value);
+      });
+    }
+    $("duo-on").addEventListener("change", () => {
+      duo.on = $("duo-on").checked;
+      if (duo.on && innerWidth < DUO_WIDTH) {
+        duo.on = false;
+        alert(t("Le mode duo est impossible avec la résolution d'affichage actuelle."));
+      }
+      saveDuo();
+      showDuo();
+    });
+    $("duo-apart").addEventListener("change", () => {
+      duo.apart = $("duo-apart").checked;
+      saveDuo();
+    });
+    $("duo-first").addEventListener("change", () => choose($("duo-first").value));
+    $("duo-second").addEventListener("change", () => {
+      duo.second = $("duo-second").value;
+      saveDuo();
+      showDuo();
+    });
+
     // The tabs, and the menu "Partie", which has them too.
     const tabs = [...$("tabs").children];
-    const canPlay = () => ({ world: true, battle: true, scenario: !!scenarioPath, saved: blobs.has("save") })[tab] ?? false;
+    const canPlay = () => ({ world: true, battle: true, scenario: !!scenarioPath, saved: blobs.has("save") })[tab === "multi" && duo.where === "local" ? lastGame : tab] ?? false;
     const showPlay = () => {
       for (const b of [$("play"), $("bar-play")]) b.disabled = !canPlay();
     };
@@ -2766,10 +2956,12 @@
     };
     const openTab = (name) => {
       tab = name;
+      if (["world", "battle", "scenario", "saved"].includes(name)) lastGame = name;
       showTab();
       saveSetup();
       tabs.find((b) => b.dataset.tab === name)?.scrollIntoView({ block: "nearest", inline: "center" });
-      if (name === "multi") openLobby($("code").value);
+      if (name === "multi") showDuo();
+      if (name === "multi" && duo.where === "online") openLobby($("code").value);
     };
     for (const b of tabs) {
       b.addEventListener("click", () => openTab(b.dataset.tab));
@@ -2854,21 +3046,25 @@
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       if (!canPlay()) return;
+      // (as the original, which goes to the last way to play)
+      if (tab === "multi") openTab(lastGame);
       if (tab === "saved") {
-        playing = { game: "solo", character: progressRecords().solo?.character ?? "" };
+        const records = progressRecords();
+        playing = { game: "solo", characters: [records.solo?.character ?? "", records["solo/2"]?.character ?? ""] };
         return begin([...lastItems(), "play"]);
       }
       // the hash's other options kept (e.g. `layout`)
       const ours = [...fields, ...setupFields];
-      const others = hashItems().filter((o) => !ours.some((k) => o.startsWith(k + "=")) && !flags.includes(o) && !/^(play|new|names=|characters=|players=)/.test(o));
+      const others = hashItems().filter((o) => !ours.some((k) => o.startsWith(k + "=")) && !flags.includes(o) && !/^(play|new|names=|characters=|players=|screens=)/.test(o));
       const setup = items();
       // the character plays in the first people of its team
-      const c = chosenCharacter();
+      const second = secondCharacter();
       const teams = tab === "battle" ? ["1", "2"] : tab === "world" ? itemOf(setup, "teams").split("+") : [];
-      const place = teams.indexOf(String(c?.team ?? 1));
-      if (place > 0) setup.push("players=" + (place + 1));
-      playing = { game: "solo", character: chosen };
-      begin([...others, ...setup, ...characterItems(), "play", "new"]);
+      const places = [chosenCharacter(), ...(second ? [second] : [])].map((c) => Math.max(0, teams.indexOf(String(c?.team ?? 1))) + 1);
+      if (second || places[0] > 1) setup.push("players=" + places.join("+"));
+      if (second) setup.push("screens=" + (duo.apart ? "2" : "joined"));
+      playing = { game: "solo", characters: [chosen, second?.name ?? ""] };
+      begin([...others, ...setup, ...characterItems(second), "play", "new"]);
     });
     // The window as big as the screen allows (the original's was made for 1024×768).
     const fitMenu = () => {
@@ -2937,28 +3133,35 @@
         return [];
       }
     };
-    let atStart = null;
+    // (by player on this computer; the second one's report goes with the first's)
+    const atStart = [];
     let reported = false;
     isGameReported = () => reported;
-    const writeReport = (text, counts, character) => {
+    const writeReport = (text, counts, character, seat) => {
       const now = Date.now();
       // (its first word is how the character starts)
-      if (!atStart) return void (atStart = { id: now, progress: parseProgress(text), counts });
+      if (!atStart[seat]) return void (atStart[seat] = { id: now, progress: parseProgress(text), counts });
+      const { id } = atStart[0];
+      const start = atStart[seat];
       // (as the original, which kept nothing of a game of 10 s)
-      if (now - atStart.id < 10000) return;
+      if (now - id < 10000) return;
       const progress = parseProgress(text);
       const gained = (to, from) => to.map((v, i) => Math.max(0, v - (from[i] || 0)));
-      const levels = Object.fromEntries(["b", "s", "r", "v", "o"].map((g) => [g, gained(levelsOf(progress, g), levelsOf(atStart.progress, g))]));
-      const report = { id: atStart.id, name: character, counts: gained(counts, atStart.counts), levels, kills: gained(progress.k ?? [], atStart.progress.k ?? []) };
+      const levels = Object.fromEntries(["b", "s", "r", "v", "o"].map((g) => [g, gained(levelsOf(progress, g), levelsOf(start.progress, g))]));
+      const row = { name: character, counts: gained(counts, start.counts), levels, kills: gained(progress.k ?? [], start.progress.k ?? []) };
+      const written = reports().find((r) => r.id === id);
+      const report = seat ? { ...written, id, second: row } : { id, ...row, second: written?.second };
+      if (!report.levels) return;
       try {
         localStorage.setItem(reportsKey, JSON.stringify([report, ...reports().filter((r) => r.id !== report.id)].slice(0, MAX_REPORTS)));
         reported = true;
       } catch (e) {}
     };
-    gameProgress = (text, newGame, counts) => {
+    gameProgress = (text, newGame, seat, counts) => {
       const records = progressRecords();
-      let record = records[playing.game];
-      if (newGame || !record) record = { character: playing.character, last: null };
+      const game = playing.game + (seat ? "/2" : "");
+      let record = records[game];
+      if (newGame || !record) record = { character: playing.characters[seat] ?? "", last: null };
       const c = characters.find((c) => c.name === record.character);
       if (c && record.last !== null) {
         const [have, now, last] = [parseProgress(c.progress), parseProgress(text), parseProgress(record.last)];
@@ -2971,9 +3174,9 @@
         saveCharacters();
       }
       record.last = text;
-      writeReport(text, counts, record.character);
+      writeReport(text, counts, record.character, seat);
       // the solo game's, and this one's
-      const kept = { solo: records.solo, [playing.game]: record };
+      const kept = { solo: records.solo, "solo/2": records["solo/2"], [game]: record };
       try {
         localStorage.setItem(progressKey, JSON.stringify(kept));
       } catch (e) {}
@@ -2981,6 +3184,10 @@
     const renamedCharacter = (from, to) => {
       const records = progressRecords();
       for (const r of Object.values(records)) if (r && r.character === from) r.character = to;
+      if (duo.second === from) {
+        duo.second = to;
+        saveDuo();
+      }
       try {
         localStorage.setItem(progressKey, JSON.stringify(records));
       } catch (e) {}
@@ -2997,10 +3204,12 @@
       const r = race && races?.races.find((r) => r.index === Number(race));
       return r ? raceName(r, sex === "f") : "";
     };
-    // the chosen character, as start options (none: the villager as it is)
-    const characterItems = () => {
-      const c = chosenCharacter();
-      return c ? ["names=" + encodeURIComponent(c.name), "characters=" + encodeURIComponent(characterText(c, true))] : [];
+    // the chosen character and the second player's, if any, as start options (none: the
+    // villager as it is)
+    const characterItems = (second) => {
+      const all = [chosenCharacter(), second].filter(Boolean);
+      const each = (f) => all.map((c) => encodeURIComponent(f(c))).join("+");
+      return all.length ? ["names=" + each((c) => c.name), "characters=" + each((c) => characterText(c, true))] : [];
     };
     // The fields choosing a character: none, a saved one, or a new one (the window below).
     // What else follows the choice (the lobby, below).
@@ -3402,25 +3611,27 @@
       const CENTRED = 4;
       page.replaceChildren(
         ...all.flatMap((r) => {
-          const gains = (group, named) => (r.levels[group] ?? []).map((n, i) => [n, named[i] ?? "?"]).filter(([n]) => n > 0).map(([n, name]) => `+${n} ${name}`);
-          const sum = (group) => (r.levels[group] ?? []).reduce((a, n) => a + n, 0);
-          // (`Perso::level`)
-          const level = 0.1 * sum("b") + 0.01 * (sum("s") + sum("r") + sum("v") + sum("o"));
-          const kills = r.kills.map((n, i) => [n, names(n > 1 ? "manyRaces" : "races")[i] ?? "?"]).filter(([n]) => n > 0);
-          kills.sort((a, b) => a[1].localeCompare(b[1], locale));
-          const cells = [
-            [r.name || t("Un villageois")],
-            texts.frags.map((named, i) => [r.counts[i], named]).filter(([n]) => n > 0).map(([n, named]) => `${n} ${named[n > 1 ? 1 : 0]}`),
-            r.counts[3] > 0 ? [String(r.counts[3])] : [],
-            [number(level)],
-            gains("b", texts.stats),
-            [...gains("s", names("special")), ...gains("r", names("resources")), ...gains("v", names("services")), ...gains("o", names("objects"))],
-            kills.map(([n, name]) => `${n} ${name}`),
-          ];
+          const cellsOf = (r) => {
+            const gains = (group, named) => (r.levels[group] ?? []).map((n, i) => [n, named[i] ?? "?"]).filter(([n]) => n > 0).map(([n, name]) => `+${n} ${name}`);
+            const sum = (group) => (r.levels[group] ?? []).reduce((a, n) => a + n, 0);
+            // (`Perso::level`)
+            const level = 0.1 * sum("b") + 0.01 * (sum("s") + sum("r") + sum("v") + sum("o"));
+            const kills = r.kills.map((n, i) => [n, names(n > 1 ? "manyRaces" : "races")[i] ?? "?"]).filter(([n]) => n > 0);
+            kills.sort((a, b) => a[1].localeCompare(b[1], locale));
+            return [
+              [r.name || t("Un villageois")],
+              texts.frags.map((named, i) => [r.counts[i], named]).filter(([n]) => n > 0).map(([n, named]) => `${n} ${named[n > 1 ? 1 : 0]}`),
+              r.counts[3] > 0 ? [String(r.counts[3])] : [],
+              [number(level)],
+              gains("b", texts.stats),
+              [...gains("s", names("special")), ...gains("r", names("resources")), ...gains("v", names("services")), ...gains("o", names("objects"))],
+              kills.map(([n, name]) => `${n} ${name}`),
+            ];
+          };
           const table = make("table", { border: "1", width: "100%", cellSpacing: "0" });
           table.append(
             make("tr", {}, ...texts.heads.map((h, i) => cell([h.toLocaleUpperCase(locale)], i < CENTRED, true))),
-            make("tr", {}, ...cells.map((lines, i) => cell(lines, i < CENTRED))),
+            ...[r, r.second].filter(Boolean).map((r) => make("tr", {}, ...cellsOf(r).map((lines, i) => cell(lines, i < CENTRED)))),
           );
           const date = new Date(r.id).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
           return [make("b", { textContent: date }), make("br"), make("br"), table, make("br")];
@@ -3553,6 +3764,7 @@
         drawLook([$("character-look")], null);
       }
       showSkills();
+      showDuo();
     };
     // what each of its characteristics starts with (`Parametres_Persos.ini`)
     const BASE = 20;
@@ -3697,7 +3909,7 @@
     // The world: the room's options, its seed, everyone's fief and our place.
     const startNet = (msg) => {
       netStarted = true;
-      playing = { game: "net:" + netRoom, character: chosen };
+      playing = { game: "net:" + netRoom, characters: [chosen] };
       const resume = msg.resume ? ["resume"] : [];
       startHash = [...msg.items, "seed=" + msg.seed, "players=" + msg.players.join("+"), "names=" + msg.names.map(encodeURIComponent).join("+"), "characters=" + (msg.characters ?? []).map(encodeURIComponent).join("+"), "me=" + msg.you, "room=" + netRoom, ...resume, "play"].join("&");
       document.getElementById("menu").hidden = true;
@@ -3705,11 +3917,72 @@
       bubble.hidden = false;
       showGame();
     };
-    // Connects to the server (`ws` next to the page), then sends `first`.
-    const connect = (first) => {
+    let starting = false;
+    const showServer = () => {
+      $("server").hidden = !gameServer;
+      const state = starting ? "starting" : gameServer?.running ? "on" : "off";
+      $("server").dataset.state = state;
+      const text = t({ starting: "Lancement du serveur…", on: "Serveur lancé", off: "Serveur arrêté" }[state]);
+      if ($("server-state").textContent !== text) $("server-state").textContent = text;
+      $("server-lan").hidden = !lanPage();
+      if ($("server-address").textContent !== lanPage()) $("server-address").textContent = lanPage();
+      $("server-stop").disabled = state !== "on";
+      $("create").disabled = starting;
+    };
+    onLanguage.push(showServer);
+    // Asks for it (`action`: "/start", "/stop", or nothing to know how it is); whether that worked.
+    const askServer = async (action = "") => {
+      if (location.protocol === "file:") return false;
+      let done = false;
+      try {
+        const answer = await fetch("game-server" + action, { method: action ? "POST" : "GET", headers: { "X-Vendetta": "1" }, cache: "no-store" });
+        if (answer.headers.get("Content-Type") === "application/json") {
+          gameServer = await answer.json();
+          done = answer.ok;
+        }
+      } catch (e) {
+        if (gameServer) gameServer = { running: false };
+      }
+      showServer();
+      return done;
+    };
+    askServer();
+    // (another window may start or stop it)
+    setInterval(() => gameServer && !starting && !$("online").hidden && !document.getElementById("menu").hidden && askServer(), 3000);
+    $("server-stop").addEventListener("click", async () => {
+      $("server-stop").disabled = true;
+      if (netRoom) $("leave").click();
       fail("");
-      if (socket) socket.close();
+      await askServer("/stop");
+    });
+    // Connects to the server (`ws` next to the page, or the one it starts), then sends `first`.
+    // Only the last call goes on once the server has answered.
+    let connects = 0;
+    const connect = async (first) => {
+      const turn = ++connects;
+      fail("");
+      const old = socket;
+      socket = null;
+      if (old) old.close();
+      if (first.t === "create" && gameServer) {
+        starting = true;
+        showServer();
+        const done = await askServer("/start");
+        starting = false;
+        showServer();
+        if (turn !== connects) return;
+        if (!done) return fail(t("Le serveur n'a pas pu démarrer."));
+      } else {
+        await askServer();
+        if (turn !== connects) return;
+      }
+      if (gameServer && !gameServer.running) {
+        if (netStarted) return again();
+        inRoom(false);
+        return fail(t("Le serveur n'est pas lancé : créez une partie."));
+      }
       const url = new URL("ws", location.href);
+      if (gameServer) url.port = gameServer.port;
       url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
       url.hash = url.search = "";
       const ws = new WebSocket(url);
@@ -3722,8 +3995,7 @@
         if (netStarted) {
           // tell the game once, then try again and again (1 s, 2 s… up to 15 s apart)
           if (ws.opened) netInbox.push('{"t":"closed"}');
-          retry = Math.min(retry * 2 || 1, 15);
-          setTimeout(() => connect({ t: "rejoin", room: netRoom, token: netSlot().token }), retry * 1000);
+          again();
         } else inRoom(false);
       };
       ws.onmessage = ({ data }) => {
@@ -3744,6 +4016,10 @@
       };
     };
     let retry = 0;
+    const again = () => {
+      retry = Math.min(retry * 2 || 1, 15);
+      setTimeout(() => connect({ t: "rejoin", room: netRoom, token: netSlot().token }), retry * 1000);
+    };
     // Leaving the page ends the connection, so that the others are told at once (a page kept
     // in the back-forward cache would otherwise keep it open, unanswered).
     window.addEventListener("pagehide", () => {
@@ -3772,13 +4048,14 @@
     });
     $("leave").addEventListener("click", () => {
       setNetSlot(null);
+      connects++;
       const ws = socket;
       socket = null;
       if (ws) ws.close();
       inRoom(false);
     });
     $("room-start").addEventListener("click", () => send({ t: "start" }));
-    document.querySelector('[data-share="room"]').addEventListener("click", () => share(["room=" + netRoom], "Ce lien rejoint cette partie."));
+    document.querySelector('[data-share="room"]').addEventListener("click", () => shareRoom("room=" + netRoom));
     settings.addEventListener("input", () => {
       const items = [];
       for (const k of roomFields) {
@@ -3806,8 +4083,8 @@
     };
     // a page opened as a file has no server
     if (location.protocol === "file:") {
-      for (const b of document.querySelectorAll('#menu [data-tab="multi"]')) b.hidden = true;
-      if (tab === "multi") tab = "world";
+      document.querySelector('#where [value="online"]').disabled = true;
+      duo.where = "local";
     }
 
     // The settings: as last left, then an address's.
@@ -3824,10 +4101,11 @@
       begin(at);
     } else if (room) {
       document.getElementById("menu").hidden = false;
+      duo.where = "online";
       openLobby(room);
     } else {
       document.getElementById("menu").hidden = false;
-      if (tab === "multi") openLobby("");
+      if (tab === "multi" && duo.where === "online") openLobby("");
     }
     showAll();
     storageReady.then(showSaves);
