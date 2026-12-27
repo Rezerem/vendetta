@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1 (2026-12-27)
+
+- **Characters as files**: Personnages > Exporter saves the selected characters in a text file, which can be changed in a text editor; Importer, or dropping the file on the menus, adds them to another player's. The HTML sheet is now Personnages > Fiche du personnage.
+
 ## v1.0 (2026-12-27)
 
 The original's experience, complete but for the campaigns and the editors:
