@@ -31,7 +31,7 @@ From original:
 
 - Race treasures
 - End-of-game report
-- Character's progress in menu
+- Campaigns (their missions need the original's `.scr` scripts)
 
 Would be new:
 

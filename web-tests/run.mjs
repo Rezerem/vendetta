@@ -26,8 +26,15 @@ const [W, H] = [1024, 768];
 // Steps: ["move", x, y], ["left", x, y], ["right", x, y], ["key", code], ["wheel", x, y, dy],
 // ["wait", seconds], ["drag", x0, y0, x1, y1] (the left button); with a finger: ["tap", x, y], ["press", x, y] (kept down for the
 // screenshot), ["swipe", x0, y0, x1, y1].
+// A scene with `menu` stays on the setup screen, filled in by its hash.
 // A scene with `phone: [w, h]` plays on a touch screen of that size (the touch interface).
 const SCENES = {
+  // The setup screen: a custom world, a battle set by a link, on a phone.
+  menu: { menu: true, hash: "size=256&nodes=200&world=2&citizens=50+50+50+50&peoples=1+0+0+0", steps: [] },
+  menu_battle: { menu: true, hash: "mode=battle&size=192&world=3&citizens=40+60&peoples=1+4&equipment=0+&xp=4200&castles=2", steps: [] },
+  menu_phone: { menu: true, hash: "size=128&nodes=50&world=2&citizens=20+30&peoples=1+2", phone: [390, 844], steps: [] },
+  // Two armies face to face ("Champ de bataille").
+  battle: { hash: "seed=1&mode=battle&size=192&citizens=60+60&peoples=1+4", steps: [["move", 512, 600]] },
   // The game as it starts: the player in the castle, its trade window open.
   start: { hash: "seed=1", steps: [["move", 512, 600]] },
   inventory: { hash: "seed=1", steps: [["key", "KeyI"], ["move", 512, 600]] },
@@ -255,12 +262,12 @@ async function play(send, scene) {
   const monsters = /(^|&)monsters=/.test(scene.hash) ? "" : "&monsters=wait";
   const rebuild = /(^|&)rebuild=/.test(scene.hash) ? "" : "&rebuild=elsewhere";
   const lang = /(^|&)lang=/.test(scene.hash) ? "" : "&lang=FR";
-  await send("Page.navigate", { url: `http://127.0.0.1:${SERVER_PORT}/#test&${scene.hash}${edges}${land}${towns}${monsters}${rebuild}${lang}&play` });
+  await send("Page.navigate", { url: `http://127.0.0.1:${SERVER_PORT}/#test&${scene.hash}${edges}${land}${towns}${monsters}${rebuild}${lang}${scene.menu ? "" : "&play"}` });
   const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true })).result?.result?.value;
   for (let i = 0; ; i++) {
     if (i > 600) throw new Error(`the game did not load: ${await evaluate("document.body.innerText.slice(0, 300)")} ${errors.join("; ")}`);
     await sleep(0.1);
-    if ((await evaluate("document.readyState === 'complete' && !document.getElementById('loading')")) === true) break;
+    if ((await evaluate(scene.menu ? "document.readyState === 'complete' && !!document.querySelector('#new-race li')" : "document.readyState === 'complete' && !document.getElementById('loading')")) === true) break;
   }
   await sleep(1);
   const mouse = (type, x, y, extra = {}) => send("Input.dispatchMouseEvent", { type, x, y, ...extra });

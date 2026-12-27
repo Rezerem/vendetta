@@ -3,10 +3,11 @@
 //! sexes it allows, whether its look is a whole sheet, its portrait, and its look's files for
 //! each sex (keys as `Files` lists them, one list per category); its name (male and female)
 //! and description in each language of `Langues.ini`, by suffix. Also the random names, male
-//! and female.
+//! and female, and what the setup screen's lists offer (`menu`, see [`menu`]).
 
 use sim::files::Files;
-use sim::rules::{Rules, languages};
+use sim::ini::Ini;
+use sim::rules::{Language, Rules, languages};
 use std::fmt::Write;
 use std::path::Path;
 
@@ -27,6 +28,142 @@ fn quote(s: &str) -> String {
 
 fn list<T>(items: impl IntoIterator<Item = T>, f: impl Fn(T) -> String) -> String {
     format!("[{}]", items.into_iter().map(f).collect::<Vec<_>>().join(","))
+}
+
+/// `{"FR":…,"EN":…}`: something in each language, already as JSON.
+fn by_suffix<'a, T: 'a>(langs: impl IntoIterator<Item = (&'a String, T)>, f: impl Fn(T) -> String) -> String {
+    format!("{{{}}}", langs.into_iter().map(|(suffix, v)| format!("{}:{}", quote(suffix), f(v))).collect::<Vec<_>>().join(","))
+}
+
+/// A caption without its quotes nor its accelerator (`&Jouer`).
+fn caption(s: &str) -> String {
+    s.trim().trim_matches('"').replace('&', "").trim().to_owned()
+}
+
+/// What the original's setup screen (spec/06-pregame.md §2) lists:
+/// - `lists`: by language, the names of the peoples, world types, epochs, epoch speeds,
+///   starting resources, sizes, resource abundances, numbers and speeds of resurrections,
+///   difficulties, skills (special, resource, service, object) and races;
+/// - `sizes`, `abundances`, `resurrections`, `speeds`, `difficulties`: what those stand for;
+/// - `objects`: the index and the name in each language of those an army can have;
+/// - `maps`: each folder of `Cartes/`, its number of castles, preview and description;
+/// - `scenarios` and `campaigns`: by language folder, their files and descriptions;
+/// - `captions`: by language, the original's captions from their French.
+fn menu(files: &Files, folders: &[Language], langs: &[(String, Rules)]) -> String {
+    let ini = |path: &str| files.text(path).map(Ini::parse);
+    let setup = ini("Donnees/Partie.ini").expect("Partie.ini");
+    let count = |section: &str, key: &str| setup.int_or(section, key, 0);
+    let value = |section: &str, key: String| setup.str_or(section, &key, "0").trim().to_owned();
+    let rules = |f: &dyn Fn(&Rules) -> String| by_suffix(langs.iter().map(|(s, r)| (s, r)), f);
+    let folder_of = |suffix: &str| folders.iter().find(|l| l.suffix == suffix).map_or("Francais", |l| l.folder.as_str());
+
+    let lists = by_suffix(langs.iter().map(|(s, r)| (s, (s, r))), |(suffix, r)| {
+        let own = ini(&format!("Donnees/{}/Partie.ini", folder_of(suffix)));
+        let french = ini("Donnees/Francais/Partie.ini");
+        let named = |section: &str, prefix: &str, n: i64| {
+            list(1..=n, |i| {
+                let key = format!("{prefix}{i}Nom");
+                let text = |f: &Option<Ini>| f.as_ref().and_then(|f| f.get(section, &key)).map(caption);
+                quote(&text(&own).or_else(|| text(&french)).unwrap_or_default())
+            })
+        };
+        let groups = [
+            ("peoples", list(&r.peoples, |p| quote(&p.name))),
+            ("worlds", list(&r.world_types, |w| quote(&w.name))),
+            ("epochs", list(&r.epochs, |e| quote(&e.name))),
+            ("epochSpeeds", list(&r.epoch_speeds, |e| quote(&e.name))),
+            ("stocks", list(&r.start_resources, |e| quote(&e.name))),
+            ("sizes", named("Monde", "Taille", count("Monde", "NombreTailles"))),
+            ("abundances", named("Monde", "Ressources", count("Monde", "NombreRessources"))),
+            ("resurrections", named("Resurrections_Nombre", "Resurrection", count("Resurrections_Nombre", "NombreResurrections"))),
+            ("speeds", named("Resurrections_Vitesse", "Resurrection", count("Resurrections_Vitesse", "NombreResurrections"))),
+            ("difficulties", named("Monde", "Difficulte", count("Monde", "NombreDifficultes"))),
+            ("special", list(&r.special_skills, |n| quote(n))),
+            ("resources", list(&r.resources, |x| quote(&x.skill_name))),
+            // (service and object 0 are "none")
+            ("services", list(r.services.iter().skip(1), |x| quote(&x.name))),
+            ("objects", list(&r.item_skills, |n| quote(n))),
+            ("races", list(&r.races, |x| quote(&x.name[0]))),
+        ];
+        format!("{{{}}}", groups.map(|(k, v)| format!("\"{k}\":{v}")).join(","))
+    });
+
+    let sizes = list(1..=count("Monde", "NombreTailles"), |i| {
+        let dimensions = value("Monde", format!("Taille{i}Dimensions"));
+        let (w, h) = dimensions.split_once('*').unwrap_or((&dimensions, &dimensions));
+        format!("[{},{},{},{}]", w.trim(), h.trim(), value("Monde", format!("Taille{i}Ressources")), value("Monde", format!("Taille{i}Fiefs")))
+    });
+    let numbers = |section: &str, prefix: &str, suffix: &str, n: i64| list(1..=n, |i| value(section, format!("{prefix}{i}{suffix}")));
+    let abundances = numbers("Monde", "Ressources", "Multiplicateur", count("Monde", "NombreRessources"));
+    let resurrections = numbers("Resurrections_Nombre", "Resurrection", "Valeur", count("Resurrections_Nombre", "NombreResurrections"));
+    let speeds = numbers("Resurrections_Vitesse", "Resurrection", "Valeur", count("Resurrections_Vitesse", "NombreResurrections"));
+    let difficulties = list(1..=count("Monde", "NombreDifficultes"), |i| {
+        format!("[{},{}]", value("Monde", format!("Difficulte{i}BonusXP")), value("Monde", format!("Difficulte{i}CoefVieChateaux")))
+    });
+
+    let first = &langs[0].1;
+    let arms = (0..first.objects.len()).filter(|&i| !first.objects[i].unique && first.objects[i].price > 0);
+    let objects = list(arms, |i| format!("{{\"index\":{i},\"name\":{}}}", rules(&|r| quote(&r.objects[i].name))));
+
+    // the files as they are written (`Files` lists them in lower case)
+    let manifest = files.text("manifest.txt").unwrap_or_default();
+    let paths: Vec<&str> = manifest.lines().filter_map(|l| l.split('\t').next()).collect();
+    let text = |path: &str| files.text(path).map(|t| t.replace("\r\n", "\n").trim().to_owned());
+    let maps = list(paths.iter().filter_map(|p| p.strip_prefix("Cartes/")?.strip_suffix("/Terrain.png")), |name| {
+        let dir = format!("Cartes/{name}");
+        let castles = ini(&format!("{dir}/Informations.ini")).map_or(0, |f| f.int_or("Chateaux", "NombreChateaux", 0));
+        let preview = [format!("{dir}/Apercu.png"), format!("{dir}/Terrain.png")].into_iter().find(|p| files.exists(p)).unwrap();
+        let description = by_suffix(langs.iter().map(|(s, _)| (s, s)), |s| {
+            // (only French and English ones exist)
+            let own = text(&format!("{dir}/Description{s}.txt"));
+            let other = || text(&format!("{dir}/Description{}.txt", if s == "FR" { "FR" } else { "EN" }));
+            quote(&own.or_else(other).or_else(|| text(&format!("{dir}/Description.txt"))).unwrap_or_default())
+        });
+        format!("{{\"name\":{},\"castles\":{castles},\"preview\":{},\"description\":{description}}}", quote(name), quote(&preview))
+    });
+
+    // a file and its description, next to it
+    let described = |path: &str| {
+        let stem = path.strip_suffix(".snr").unwrap_or(path);
+        let name = stem.rsplit('/').next().unwrap_or(stem);
+        format!("{{\"name\":{},\"path\":{},\"description\":{}}}", quote(name), quote(path), quote(&text(&format!("{stem}.txt")).unwrap_or_default()))
+    };
+    let with_games = || folders.iter().filter(|l| ["FR", "EN"].contains(&l.suffix.as_str())).map(|l| (&l.suffix, l.folder.as_str()));
+    let scenarios = by_suffix(with_games(), |folder| {
+        let dir = format!("Sauvegardes/Scenarios/{folder}/");
+        list(paths.iter().filter(|p| p.starts_with(&dir) && p.ends_with(".snr")), |p| described(p))
+    });
+    let campaigns = by_suffix(with_games(), |folder| {
+        let dir = format!("Sauvegardes/Campagnes/{folder}/");
+        let missions: Vec<(&str, &str)> = paths.iter().filter(|p| p.ends_with(".snr")).filter_map(|p| Some((p.strip_prefix(&dir)?.split_once('/')?.0, *p))).collect();
+        let mut names: Vec<&str> = missions.iter().map(|m| m.0).collect();
+        names.dedup();
+        list(names, |name| {
+            let description = text(&format!("{dir}{name}/{name}.txt")).unwrap_or_default();
+            let missions = list(missions.iter().filter(|m| m.0 == name), |m| described(m.1));
+            format!("{{\"name\":{},\"description\":{},\"missions\":{missions}}}", quote(name), quote(&description))
+        })
+    });
+
+    let captions = by_suffix(langs.iter().filter(|(s, _)| s != "FR").map(|(s, _)| (s, s)), |suffix| {
+        let mut out = Vec::new();
+        for (file, section) in [("Fenetre_Partie.ini", "Fenetre_Partie"), ("Fenetre_MDIFrmMain.ini", "Fenetre_MDIFrmMain")] {
+            let (Some(french), Some(own)) = (files.text(&format!("Donnees/Francais/{file}")), ini(&format!("Donnees/{}/{file}", folder_of(suffix)))) else { continue };
+            for (key, text) in french.lines().filter(|l| !l.starts_with([';', '#'])).filter_map(|l| l.split_once('=')) {
+                if let Some(translated) = own.get(section, key.trim()) {
+                    out.push((caption(text), caption(translated)));
+                }
+            }
+        }
+        out.sort();
+        out.dedup_by(|a, b| a.0 == b.0);
+        format!("{{{}}}", out.iter().map(|(a, b)| format!("{}:{}", quote(a), quote(b))).collect::<Vec<_>>().join(","))
+    });
+
+    format!(
+        "{{\"lists\":{lists},\"sizes\":{sizes},\"abundances\":{abundances},\"resurrections\":{resurrections},\"speeds\":{speeds},\
+         \"difficulties\":{difficulties},\"objects\":{objects},\"maps\":{maps},\"scenarios\":{scenarios},\"campaigns\":{campaigns},\"captions\":{captions}}}"
+    )
 }
 
 fn main() {
@@ -54,5 +191,6 @@ fn main() {
         )
     });
     let names = list(&rules.names, |names| list(names, |n| quote(n)));
-    println!("{{\"races\":[{}],\"names\":{names}}}", races.collect::<Vec<_>>().join(","));
+    let menu = menu(&files, &languages(&files), &langs);
+    println!("{{\"races\":[{}],\"names\":{names},\"menu\":{menu}}}", races.collect::<Vec<_>>().join(","));
 }

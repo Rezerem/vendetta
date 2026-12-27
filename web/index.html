@@ -38,54 +38,216 @@
   #netstatus { position: fixed; left: 24px; top: 4px; z-index: 2; color: #fc6;
                font: bold 12px Arial, "Liberation Sans", sans-serif; pointer-events: none; }
   #netstatus[hidden] { display: none; }
-  /* The pre-game menu: the solo game's settings (a link's hash fills them in). */
-  #menu { position: fixed; inset: 0; z-index: 3; display: flex; align-items: center;
-          justify-content: center; background: #000;
-          font: 15px Arial, "Liberation Sans", sans-serif; color: #e8e8d0; }
-  #menu[hidden], #loading[hidden] { display: none; }
-  #menu form, #main { background: rgb(52, 70, 34); border: 3px solid rgb(120, 150, 70);
-               border-radius: 12px; padding: 20px 28px; min-width: 300px; }
-  #menu h1 { margin: 0 0 16px; font-size: 22px; text-align: center; }
-  #menu label { display: grid; grid-template-columns: 1fr 200px; align-items: center;
-                gap: 16px; margin: 8px 0; }
-  #menu input[type=number], #menu select { width: 100%; box-sizing: border-box; font: inherit; }
-  #menu input[type=checkbox] { justify-self: start; margin: 0; }
-  /* only a line above, so that its fields stay in the form's columns */
-  #menu fieldset { border: none; border-top: 1px solid rgb(120, 150, 70); margin: 14px 0 0; padding: 0; }
-  /* the settings that can be as in the original, in a window that a button opens */
-  #menu .original { position: fixed; inset: 0; z-index: 1; display: flex; align-items: center;
-                    justify-content: center; background: rgba(0, 0, 0, 0.6); }
-  #menu .original[hidden] { display: none; }
-  #menu .original .window { background: rgb(52, 70, 34); border: 3px solid rgb(120, 150, 70);
-                            border-radius: 12px; padding: 20px 28px; box-sizing: border-box;
-                            width: min(calc(100vw - 24px), 480px); max-height: calc(100vh - 24px);
-                            overflow-y: auto; }
-  #menu .original-open { justify-self: stretch; font: inherit; padding: 1px 6px; text-align: left; }
-  #menu .buttons { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
-  #menu button { font: bold 15px Arial, "Liberation Sans", sans-serif; padding: 6px 14px; }
-  #main { display: flex; flex-direction: column; gap: 12px; }
-  #main[hidden], #menu form[hidden] { display: none; }
-  #main button { padding: 10px 14px; }
-  #main .about { margin: 0 0 4px; max-width: 360px; font-size: 13px; line-height: 1.45; color: #c8c8b0; }
-  #main .about a { color: #f0dc90; }
-  /* Network play: entering a room, then the room itself. */
-  #lobby { background: rgb(52, 70, 34); border: 3px solid rgb(120, 150, 70);
-           border-radius: 12px; padding: 20px 28px; min-width: 360px; }
-  #lobby[hidden], #lobby > div[hidden], #lobby [hidden] { display: none; }
-  #lobby input[type=text] { width: 100%; box-sizing: border-box; font: inherit; }
-  #lobby .code { font: bold 28px monospace; letter-spacing: 4px; }
-  #lobby .error { color: #ff8080; min-height: 1.2em; margin: 8px 0 0; text-align: center; }
+  /* The pre-game menu: the original's setup screen (spec/06-pregame.md §2), a menu bar, a tab
+     per way to play on the left, and the characters always at hand on the right. It grows with
+     the window (see `fitMenu`); on a phone its two sides are one above the other. */
+  #menu { position: fixed; inset: 0; z-index: 3; display: flex; overflow: auto; background: #808080;
+          font: 11px Tahoma, Arial, "Liberation Sans", sans-serif; color: #000; color-scheme: light; }
+  #menu[hidden], #loading[hidden], #menu [hidden] { display: none !important; }
+  #desk { margin: auto; width: 1010px; min-height: 700px; box-sizing: border-box; background: #f0f0f0; display: flex;
+          flex-direction: column; }
+  #menu input, #menu select, #menu button { font: inherit; color: inherit; }
+  #menu a { color: #0050b0; }
+  #menu p { margin: 0; }
+  /* the menu bar */
+  #menubar { display: flex; border-bottom: 1px solid #a0a0a0; font-size: 12px; }
+  #menubar > div { position: relative; }
+  #menubar > div > button { background: none; border: none; padding: 4px 9px; height: 100%; }
+  #menubar > div > button:hover, #menubar > div.open > button { background: #cce4f7; }
+  #menubar .drop { position: absolute; z-index: 5; left: 0; top: 100%; background: #f0f0f0; border: 1px solid #a0a0a0;
+               box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.4); padding: 2px; min-width: 190px; display: none; }
+  #menubar .open .drop { display: block; }
+  #menubar .drop button { display: block; width: 100%; text-align: left; background: none; border: none;
+                      padding: 4px 22px; white-space: nowrap; }
+  #menubar .drop button:hover:not(:disabled), #menubar .drop button:focus-visible { background: #0078d7; color: #fff; }
+  #menubar .drop button:disabled { color: #808080; }
+  #menubar .drop button.on::before { content: "•"; position: absolute; margin-left: -12px; }
+  #menubar .drop hr { border: none; border-top: 1px solid #c0c0c0; margin: 3px 0; }
+  /* both sides, and the buttons under the right one */
+  #sides { flex: 1; display: grid; grid-template: 1fr auto / minmax(0, 1fr) 305px; gap: 4px 6px; padding: 3px; }
+  #left { grid-row: 1 / 3; min-width: 0; display: flex; flex-direction: column; }
+  #right { min-width: 0; display: flex; flex-direction: column; }
+  #menu .tabs { display: flex; }
+  #menu .tabs button { flex: 1 1 auto; background: #f0f0f0; border: 1px solid; border-color: #fff #707070 transparent #fff;
+                       padding: 4px 3px; margin: 2px 0 0; position: relative; }
+  #menu .tabs button[aria-selected=true] { margin: 0 0 -1px; padding-bottom: 6px; z-index: 1;
+                       outline: 1px dotted #000; outline-offset: -4px; }
+  #menu .page { flex: 1; border: 1px solid; border-color: #fff #707070 #707070 #fff; padding: 10px 7px 7px;
+                display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  /* frames, with their title in the line */
+  #menu fieldset { border: 1px solid #a0a0a0; box-shadow: inset 1px 1px #fff, 1px 1px #fff; margin: 0;
+                   padding: 4px 8px 8px; min-width: 0; }
+  #menu legend { padding: 0 3px; }
+  #menu .grow { flex: 1; }
+  #menu .page-of { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  /* fields */
+  #menu input[type=text], #menu input[type=number], #menu select, #menu .list, #menu .text {
+    background: #fff; border: 1px solid; border-color: #707070 #e0e0e0 #e0e0e0 #707070; border-radius: 0;
+    box-sizing: border-box; min-width: 0; height: 21px; padding: 0 2px; }
+  #menu :disabled, #menu .off { color: #808080; }
+  #menu input[type=number] { text-align: right; appearance: textfield; -moz-appearance: textfield; }
+  #menu input[type=number]::-webkit-inner-spin-button { display: none; }
+  #menu input[type=range] { width: 100%; min-width: 0; height: 18px; margin: 0; appearance: none; -webkit-appearance: none; cursor: pointer;
+    background: linear-gradient(#707070, #707070) 0 7px / 100% 1px no-repeat, linear-gradient(#fff, #fff) 0 8px / 100% 2px no-repeat; }
+  #menu input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 16px; background: #f0f0f0;
+    border: 1px solid; border-color: #fff #555 #555 #fff; box-shadow: 1px 1px #000; }
+  #menu input[type=range]::-moz-range-thumb { width: 7px; height: 14px; border-radius: 0; background: #f0f0f0;
+    border: 1px solid; border-color: #fff #555 #555 #fff; }
+  #menu input[type=radio], #menu input[type=checkbox] { margin: 0 4px 0 0; vertical-align: -2px; }
+  #menu .push { background: #f0f0f0; border: 1px solid; border-color: #fff #555 #555 #fff; box-shadow: 1px 1px #000;
+                border-radius: 0; padding: 6px 14px; }
+  #menu .push:active:not(:disabled) { border-color: #555 #fff #fff #555; box-shadow: none; }
+  #menu .push:disabled { color: #808080; text-shadow: 1px 1px #fff; }
+  #menu .push.go { animation: go 1s steps(2) infinite; }
+  @keyframes go { 50% { background: #8fe08f; } }
+  @media (prefers-reduced-motion: reduce) { #menu .push.go { animation: none; background: #8fe08f; } }
+  #menu .list { list-style: none; margin: 0; height: auto; overflow: auto; padding: 1px; cursor: default; }
+  #menu .list li { padding: 1px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #menu .list li[aria-selected=true] { background: #0078d7; color: #fff; }
+  #menu .text { height: auto; overflow: auto; padding: 4px; line-height: 1.35; white-space: pre-line; }
+  #menu .note { background: #ffffe1; }
+  #menu .error { color: #c00; min-height: 1.3em; }
+  /* "Monde" */
+  #world-page .top { display: grid; grid-template-columns: minmax(0, 1fr) 245px; gap: 10px; }
+  #map-frame { min-height: 122px; }
+  #map-frame legend label { margin-right: 10px; }
+  #generated { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1.1fr) 40px; gap: 9px 6px; align-items: center; }
+  #loaded { display: grid; grid-template-columns: minmax(0, 1fr) 118px minmax(0, 1.2fr); gap: 6px; height: 118px; }
+  #loaded img { width: 118px; height: 118px; object-fit: contain; background: #000; }
+  #rules { display: grid; grid-template-columns: 1fr 108px; gap: 3px 4px; align-items: center; align-content: start; padding-top: 7px; }
+  #people-count { display: grid; grid-template-columns: auto minmax(0, 1fr) 40px; gap: 8px; align-items: center; margin: 6px 100px 8px 28px; }
+  #people-rows { display: grid; grid-template-columns: 20px minmax(0, 1fr) 40px 105px 48px; gap: 4px 6px; align-items: center; }
+  #people-rows .row { display: contents; }
+  #people-rows .number { text-align: center; }
+  #people-rows .heads { display: contents; }
+  /* "Champ de bataille" */
+  #armies { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  #armies fieldset { display: flex; flex-direction: column; gap: 6px; }
+  #armies .line { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  #armies .slider { display: grid; grid-template-columns: minmax(0, 1fr) 40px; gap: 6px; }
+  #armies select { width: 110px; }
+  #armies .list { height: 290px; }
+  #armies .list label { display: block; }
+  /* the scenarios, the campaigns and the saved game: a list, what it says */
+  #menu .choose { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 8px; }
+  #menu .choose .list { min-height: 170px; }
+  /* the lobby */
+  #lobby { gap: 8px; }
+  #lobby label { display: grid; grid-template-columns: 1fr 1.2fr; align-items: center; gap: 10px; margin: 5px 0; }
+  #lobby input[type=number], #lobby select { width: 100%; }
+  #lobby #enter { width: min(100%, 420px); margin: 20px auto; }
+  #lobby #room { position: relative; }
+  #lobby #room-settings { columns: 2; column-gap: 20px; }
+  #lobby #room-settings > label { break-inside: avoid; margin: 0 0 6px; }
+  #lobby .code { font: bold 26px monospace; letter-spacing: 4px; }
   #lobby table { width: 100%; border-collapse: collapse; margin: 8px 0; }
   #lobby td { padding: 3px 4px; }
   #lobby tr.offline { color: #999; }
-  #lobby td label { display: flex; align-items: center; gap: 6px; margin: 0; }
-  /* "Partager", discreet, in a corner of the menus; its window, over everything. */
-  #main, #menu form, #room, #ingame .panel { position: relative; }
-  .github-link { position: absolute; top: 6px; left: 10px; }
+  #lobby td label { display: flex; align-items: center; gap: 4px; margin: 0; }
+  #menu .buttons { display: flex; gap: 12px; justify-content: center; margin-top: 10px; }
+  /* the characters */
+  #right .page { padding-top: 6px; }
+  #new-character, #load-character { flex: 1; display: flex; flex-direction: column; gap: 9px; min-height: 590px; }
+  #new-character .name { display: flex; gap: 4px; }
+  #new-character input[type=text] { flex: 1; text-align: center; }
+  #new-character .list { columns: 3; column-gap: 0; column-fill: auto; height: 82px; }
+  #new-character .text { height: 88px; margin-top: 6px; }
+  #new-character .sexes { display: flex; justify-content: space-around; }
+  #new-character .create { display: block; width: 172px; margin: 2px auto; font-size: 20px; line-height: 20px; }
+  #new-character .generate { display: grid; gap: 10px; justify-content: center; }
+  #load-character .who { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 6px; }
+  #load-character .who .list { height: 218px; }
+  #load-character .details { display: grid; grid-template-columns: auto 1fr; gap: 1px 6px; align-content: start; align-items: center; position: relative;
+                             padding: 6px; min-height: 208px; }
+  #load-character .details h2 { grid-column: 1 / 3; margin: 0 0 4px; font: bold 12px Tahoma, Arial, sans-serif; text-align: center;
+                                overflow-wrap: anywhere; }
+  #load-character .details canvas { position: absolute; right: 6px; bottom: 6px; width: 48px; image-rendering: pixelated; }
+  #load-character .details select { width: 44px; }
+  #load-character .more { flex: 1; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 6px; }
+  #load-character .more > div { display: flex; flex-direction: column; min-height: 0; }
+  #load-character .more .text { flex: 1 1 200px; height: 0; }
+  #load-character .look { flex: 1; display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: flex-start; }
+  #load-character .look canvas { width: 72px; image-rendering: pixelated; }
+  #load-character .look .push { width: 104px; padding: 6px 2px; }
+  #go { display: flex; justify-content: space-between; padding: 4px 2px 4px 0; }
+  #go .push { min-width: 92px; padding: 8px 12px; }
+  #go [type=submit] { font-weight: bold; }
+  /* (on phones: to the characters, further down) */
+  #to-side { display: none; }
+  /* A field with a button after it. */
+  #menu .pick { display: flex; gap: 4px; min-width: 0; }
+  #menu .pick select, #menu .pick input { flex: 1; min-width: 0; }
+  /* windows over the menu: the rules, the options, the look of a character */
+  #menu .original, #character, #about { position: fixed; inset: 0; z-index: 6; display: flex; align-items: center;
+                    justify-content: center; background: rgba(0, 0, 0, 0.45); }
+  #menu .window { background: #f0f0f0; border: 1px solid; border-color: #fff #555 #555 #fff; box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.6);
+                  padding: 0 14px 12px; box-sizing: border-box; width: min(100%, 420px); max-height: 100%; overflow-y: auto; }
+  #menu .window h1 { background: #0a246a; color: #fff; font: bold 12px Tahoma, Arial, sans-serif; margin: 0 -14px 10px; padding: 4px 8px; }
+  #menu .window label { display: grid; grid-template-columns: 1fr 200px; align-items: center; gap: 10px; margin: 5px 0; }
+  #menu .window input[type=checkbox] { justify-self: start; }
+  #menu .window fieldset { margin-top: 8px; }
+  #character .race { display: flex; gap: 12px; align-items: flex-start; margin: 8px 0; }
+  #character .race img { width: 64px; flex: none; image-rendering: pixelated; }
+  #character .race p { max-height: 90px; overflow: auto; line-height: 1.35; }
+  #character .look { display: flex; gap: 16px; align-items: center; margin: 8px 0; }
+  #character canvas { height: 128px; image-rendering: pixelated; flex: none; background: #c8c8c8; }
+  #character .layers { flex: 1; }
+  #character .row { display: grid; grid-template-columns: 1fr auto 4em auto; align-items: center;
+                    gap: 6px; margin: 6px 0; }
+  #character .row span:nth-child(3) { text-align: center; }
+  #about .window p { line-height: 1.45; margin: 8px 0; }
   .share-open { position: absolute; top: 6px; right: 10px; background: none; border: none;
                 padding: 2px 4px !important; color: #c8c8b0; text-decoration: underline;
                 font: 12px Arial, "Liberation Sans", sans-serif !important; cursor: pointer; }
   .share-open:hover { color: #fff; }
+  #menu #room .share-open { color: #0050b0; top: 0; right: 0; }
+  #ingame .panel { position: relative; }
+  /* Phones: one side above the other, the tabs in a strip that scrolls, bigger things to touch. */
+  @media (max-width: 760px) {
+    #menu { font-size: 14px; }
+    #desk { width: 100%; min-height: 100%; }
+    #menubar { font-size: 14px; }
+    #menubar > div > button { padding: 9px 10px; }
+    #menubar .drop { position: fixed; top: auto; right: 6px; left: 6px; }
+    #menubar .drop button { padding: 10px 24px; }
+    #sides { display: flex; flex-direction: column; padding: 3px 3px 0; }
+    #menu .tabs { overflow-x: auto; scrollbar-width: none; }
+    #menu .tabs button { flex: 1 0 auto; padding: 9px 10px; }
+    #menu input[type=text], #menu input[type=number], #menu select { height: 32px; font-size: 16px; }
+    #menu input[type=range] { height: 32px; background-position: 0 15px, 0 16px; }
+    #menu input[type=range]::-webkit-slider-thumb { width: 18px; height: 28px; }
+    #menu input[type=radio], #menu input[type=checkbox] { width: 20px; height: 20px; vertical-align: -5px; }
+    #menu .list li, #menu .list label { padding: 6px; }
+    #world-page .top, #armies, #menu .choose { grid-template-columns: minmax(0, 1fr); }
+    #menu .choose .list { min-height: 0; max-height: 260px; }
+    #generated { grid-template-columns: auto minmax(0, 1fr) 60px; }
+    #generated > select { grid-column: 2 / 4; }
+    #generated > .blank { display: block; }
+    #loaded { grid-template-columns: minmax(0, 1fr) 118px; height: auto; }
+    #loaded .list { max-height: 118px; }
+    #loaded .text { grid-column: 1 / 3; }
+    #rules { grid-template-columns: 1fr 45%; gap: 6px; }
+    #people-count { margin: 6px 0 10px; grid-template-columns: auto minmax(0, 1fr) 52px; }
+    #people-rows { grid-template-columns: 16px minmax(0, 1fr) 50px 62px; }
+    #people-rows .row > .villagers, #people-rows .heads > .villagers { grid-column: 2; }
+    #people-rows .row > input[type=range] { grid-column: 2 / 4; }
+    #people-rows .row > input[type=number] { grid-column: 4; }
+    #people-rows .row > .people { grid-column: 2 / 4; }
+    #people-rows .heads > :not(.balance) { display: none; }
+    #people-rows .heads > .balance { grid-column: 1 / 5; }
+    #armies .list { height: 200px; }
+    #armies select { width: 50%; }
+    #lobby #room-settings { columns: 1; }
+    #new-character, #load-character { min-height: 0; }
+    #new-character .list { height: 180px; }
+    #load-character .more .text { height: 200px; flex: none; }
+    #go { position: sticky; bottom: 0; background: #f0f0f0; padding: 8px 4px; border-top: 1px solid #a0a0a0; z-index: 2; }
+    #go { gap: 8px; }
+    #go .push { padding: 12px 14px; min-width: 0; }
+    #menu #to-side { display: block; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #right { scroll-margin-top: 4px; }
+    #menu .window label { grid-template-columns: 1fr 52%; }
+  }
   #share { position: fixed; inset: 0; z-index: 6; display: flex; align-items: center;
            justify-content: center; background: rgba(0, 0, 0, 0.6);
            font: 15px Arial, "Liberation Sans", sans-serif; color: #e8e8d0; }
@@ -126,37 +288,6 @@
   #ingame .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
   #ingame .row button { padding: 4px 0; width: 40px; margin-left: 6px; }
   #ingame select { font: inherit; }
-  /* A field with a button after it. */
-  #menu .pick { display: flex; gap: 4px; min-width: 0; }
-  #menu .pick select, #menu .pick input { flex: 1; min-width: 0; }
-  #menu .pick button { padding: 2px 8px; }
-  #menu .pick button[hidden] { display: none; }
-  /* The window making a new character, over the menu. */
-  #character { position: fixed; inset: 0; z-index: 1; display: flex; align-items: center;
-               justify-content: center; background: rgba(0, 0, 0, 0.6); }
-  #character[hidden], #character [hidden] { display: none; }
-  #menu #character form { width: min(calc(100vw - 24px), 480px); box-sizing: border-box;
-                          max-height: calc(100vh - 24px); overflow-y: auto; min-width: 0; }
-  #character input[type=text] { width: 100%; box-sizing: border-box; font: inherit; }
-  #character .race { display: flex; gap: 12px; align-items: flex-start; margin: 8px 0; }
-  #character .race img { width: 64px; flex: none; image-rendering: pixelated; }
-  #character .race p, #character .note { margin: 0; font-size: 13px; color: #c8c8b0; }
-  #character .look { display: flex; gap: 16px; align-items: center; margin: 8px 0; }
-  #character canvas { height: 128px; image-rendering: pixelated; flex: none;
-                      background: rgba(0, 0, 0, 0.25); border-radius: 6px; }
-  #character .layers { flex: 1; }
-  #character .row { display: grid; grid-template-columns: 1fr auto 4em auto; align-items: center;
-                    gap: 6px; margin: 6px 0; }
-  #character .row span:nth-child(3) { text-align: center; }
-  #character .row button { padding: 2px 10px; }
-  #character .error { color: #ff8080; min-height: 1.2em; margin: 8px 0 0; text-align: center; }
-  /* Small screens (phones): the menus keep off the edges, and scroll when taller than it. */
-  @media (max-width: 480px), (max-height: 480px) {
-    #menu { overflow-y: auto; align-items: safe center; }
-    #menu form, #main, #lobby { min-width: 0; width: min(calc(100vw - 24px), 440px); box-sizing: border-box;
-                                padding: 12px 16px; margin: 12px auto; }
-    #menu label { grid-template-columns: 1fr 55%; gap: 8px; }
-  }
 </style>
 <script>
   // The language (`Langues.ini` suffix): the menu's choice, else the address's `lang=`, else
@@ -179,7 +310,6 @@
   // The page's texts by language, from their French.
   const translations = {
     EN: {
-      "Continuer": "Continue",
       "Vendetta est un jeu de rôle en 2D vu de dessus du début des années 2000, centré sur la construction, l'artisanat, le commerce et le combat, bien avant que Minecraft n'existe. Ceci est une adaptation récente pour le Web, avec quelques agréments en plus. Pour un jeu plus récent de l'auteur original, voyez": "Vendetta is a 2D top-down RPG game from the early 2000s that focused on building, crafting, trading and fighting, before Minecraft ever existed. This is a recent port for the Web with some niceties added in. For a more recent game by the original author, look at",
       "Nouveau": "New game",
       "Multijoueur": "Multiplayer",
@@ -322,9 +452,29 @@
       "tous les joueurs ne sont pas prêts": "not every player is ready",
       "Ko": "KB",
       " s : ": " s: ",
+      "Options": "Options",
+      "Paramètres de la partie": "Game settings",
+      "Rétablir les réglages d'origine": "Restore the default settings",
+      "Partager ces réglages": "Share these settings",
+      "Les campagnes ne se jouent pas encore : leurs missions suivent un script que le jeu ne lit pas.": "Campaigns cannot be played yet: their missions follow a script that the game does not read.",
+      "Aucune description.": "No description.",
+      "Aucun scénario : leurs fichiers .snr manquent.": "No scenario: their .snr files are missing.",
+      "Partie en cours": "Game in progress",
+      "Aucune partie sauvegardée.": "No saved game.",
+      "Niveau": "Level",
+      "Equipe": "Team",
+      "Vie": "Life",
+      "Energie": "Stamina",
+      "Magie": "Magic",
+      "Moral": "Morale",
+      "Attaque": "Attack",
+      "Défense": "Defense",
+      "Vous dirigez un villageois tiré au sort.": "You lead a villager picked at random.",
+      "Aucune compétence acquise.": "No skill acquired.",
+      "MOYENNE": "AVERAGE",
+      "Un nom au hasard": "A random name",
     },
     ES: {
-      "Continuer": "Continuar",
       "Vendetta est un jeu de rôle en 2D vu de dessus du début des années 2000, centré sur la construction, l'artisanat, le commerce et le combat, bien avant que Minecraft n'existe. Ceci est une adaptation récente pour le Web, avec quelques agréments en plus. Pour un jeu plus récent de l'auteur original, voyez": "Vendetta es un juego de rol en 2D con vista cenital de principios de los años 2000, centrado en la construcción, la artesanía, el comercio y el combate, antes de que existiera Minecraft. Esta es una adaptación reciente para la Web, con algunas mejoras añadidas. Para un juego más reciente del autor original, mira",
       "Nouveau": "Nueva partida",
       "Multijoueur": "Multijugador",
@@ -470,9 +620,29 @@
       "Menu": "Menú",
       "Ko": "KB",
       " s : ": " s: ",
+      "Options": "Opciones",
+      "Paramètres de la partie": "Ajustes de la partida",
+      "Rétablir les réglages d'origine": "Restablecer los ajustes iniciales",
+      "Partager ces réglages": "Compartir estos ajustes",
+      "Les campagnes ne se jouent pas encore : leurs missions suivent un script que le jeu ne lit pas.": "Las campañas aún no se pueden jugar: sus misiones siguen un guion que el juego no lee.",
+      "Aucune description.": "Sin descripción.",
+      "Aucun scénario : leurs fichiers .snr manquent.": "Ningún escenario: faltan sus archivos .snr.",
+      "Partie en cours": "Partida en curso",
+      "Aucune partie sauvegardée.": "Ninguna partida guardada.",
+      "Niveau": "Nivel",
+      "Equipe": "Equipo",
+      "Vie": "Vida",
+      "Energie": "Energía",
+      "Magie": "Magia",
+      "Moral": "Moral",
+      "Attaque": "Ataque",
+      "Défense": "Defensa",
+      "Vous dirigez un villageois tiré au sort.": "Diriges a un aldeano elegido al azar.",
+      "Aucune compétence acquise.": "Ninguna habilidad adquirida.",
+      "MOYENNE": "MEDIA",
+      "Un nom au hasard": "Un nombre al azar",
     },
     JA: {
-      "Continuer": "続ける",
       "Vendetta est un jeu de rôle en 2D vu de dessus du début des années 2000, centré sur la construction, l'artisanat, le commerce et le combat, bien avant que Minecraft n'existe. Ceci est une adaptation récente pour le Web, avec quelques agréments en plus. Pour un jeu plus récent de l'auteur original, voyez": "Vendetta は2000年代初頭の見下ろし型2Dロールプレイングゲームで、Minecraft が登場する前から建築・クラフト・交易・戦闘を中心にしていました。これはいくつかの改良を加えた、最近のWeb版です。原作者によるより新しいゲームはこちら：",
       "Nouveau": "新規",
       "Multijoueur": "マルチプレイ",
@@ -618,9 +788,29 @@
       "Interface": "インターフェース",
       " s : ": " 秒：",
       "Ko": "KB",
+      "Options": "オプション",
+      "Paramètres de la partie": "ゲームの設定",
+      "Rétablir les réglages d'origine": "初期設定に戻す",
+      "Partager ces réglages": "この設定を共有",
+      "Les campagnes ne se jouent pas encore : leurs missions suivent un script que le jeu ne lit pas.": "キャンペーンはまだ遊べません。ミッションのスクリプトにゲームが対応していません。",
+      "Aucune description.": "説明はありません。",
+      "Aucun scénario : leurs fichiers .snr manquent.": "シナリオがありません（.snrファイルが見つかりません）。",
+      "Partie en cours": "進行中のゲーム",
+      "Aucune partie sauvegardée.": "保存されたゲームはありません。",
+      "Niveau": "レベル",
+      "Equipe": "チーム",
+      "Vie": "生命力",
+      "Energie": "体力",
+      "Magie": "魔力",
+      "Moral": "士気",
+      "Attaque": "攻撃",
+      "Défense": "防御",
+      "Vous dirigez un villageois tiré au sort.": "無作為に選ばれた村人を操作します。",
+      "Aucune compétence acquise.": "習得した技能はありません。",
+      "MOYENNE": "平均",
+      "Un nom au hasard": "ランダムな名前",
     },
     ZH: {
-      "Continuer": "继续",
       "Vendetta est un jeu de rôle en 2D vu de dessus du début des années 2000, centré sur la construction, l'artisanat, le commerce et le combat, bien avant que Minecraft n'existe. Ceci est une adaptation récente pour le Web, avec quelques agréments en plus. Pour un jeu plus récent de l'auteur original, voyez": "Vendetta 是一款2000年代初的俯视角2D角色扮演游戏，早在 Minecraft 出现之前就以建造、制作、交易和战斗为核心。这是最近为网页移植的版本，并加入了一些便利改进。原作者较新的游戏请看：",
       "Nouveau": "新游戏",
       "Multijoueur": "多人游戏",
@@ -766,17 +956,40 @@
       "Interface": "界面",
       " s : ": " 秒：",
       "Ko": "KB",
+      "Options": "选项",
+      "Paramètres de la partie": "游戏设置",
+      "Rétablir les réglages d'origine": "恢复默认设置",
+      "Partager ces réglages": "分享这些设置",
+      "Les campagnes ne se jouent pas encore : leurs missions suivent un script que le jeu ne lit pas.": "战役暂时无法游玩：游戏尚不能读取其任务脚本。",
+      "Aucune description.": "没有说明。",
+      "Aucun scénario : leurs fichiers .snr manquent.": "没有剧本：缺少 .snr 文件。",
+      "Partie en cours": "进行中的游戏",
+      "Aucune partie sauvegardée.": "没有已保存的游戏。",
+      "Niveau": "等级",
+      "Equipe": "队伍",
+      "Vie": "生命",
+      "Energie": "体力",
+      "Magie": "魔力",
+      "Moral": "士气",
+      "Attaque": "攻击",
+      "Défense": "防御",
+      "Vous dirigez un villageois tiré au sort.": "您将操控一名随机选出的村民。",
+      "Aucune compétence acquise.": "尚未习得技能。",
+      "MOYENNE": "平均",
+      "Un nom au hasard": "随机名字",
     },
   };
   // a language without the page's texts gets them in English
   const textsOf = (lang) => (lang === "FR" ? {} : translations[lang] ?? translations.EN);
-  const t = (fr) => textsOf(language)[fr] ?? fr;
+  // the original's captions, by language and French (races.json, once it is there)
+  let captions = {};
+  const t = (fr) => textsOf(language)[fr] ?? captions[language]?.[fr] ?? fr;
   // The page's own texts in the language, from `previous`: each text's French is kept with
   // what it shows, or found back from its translation for a text written since.
   const french = new WeakMap();
   function translatePage(previous) {
     document.documentElement.lang = language.toLowerCase();
-    const back = new Map(Object.entries(textsOf(previous)).map(([fr, text]) => [text, fr]));
+    const back = new Map(Object.entries({ ...captions[previous], ...textsOf(previous) }).map(([fr, text]) => [text, fr]));
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const text = n.nodeValue.trim();
@@ -798,36 +1011,158 @@
 </head>
 <body>
 <div id="menu" hidden>
-  <div id="main">
-    <a href="https://github.com/qsantos/vendetta" class="github-link">
-      <svg width="25" height="25" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M56.7937 84.9688C44.4187 83.4688 35.7 74.5625 35.7 63.0313C35.7 58.3438 37.3875 53.2813 40.2 49.9063C38.9812 46.8125 39.1687 40.25 40.575 37.5313C44.325 37.0625 49.3875 39.0313 52.3875 41.75C55.95 40.625 59.7 40.0625 64.2937 40.0625C68.8875 40.0625 72.6375 40.625 76.0125 41.6563C78.9187 39.0313 84.075 37.0625 87.825 37.5313C89.1375 40.0625 89.325 46.625 88.1062 49.8125C91.1062 53.375 92.7 58.1563 92.7 63.0313C92.7 74.5625 83.9812 83.2813 71.4187 84.875C74.6062 86.9375 76.7625 91.4375 76.7625 96.5938L76.7625 106.344C76.7625 109.156 79.1062 110.75 81.9187 109.625C98.8875 103.156 112.2 86.1875 112.2 65.1875C112.2 38.6563 90.6375 17 64.1062 17C37.575 17 16.2 38.6562 16.2 65.1875C16.2 86 29.4187 103.25 47.2312 109.719C49.7625 110.656 52.2 108.969 52.2 106.438L52.2 98.9375C50.8875 99.5 49.2 99.875 47.7 99.875C41.5125 99.875 37.8562 96.5 35.2312 90.2188C34.2 87.6875 33.075 86.1875 30.9187 85.9063C29.7937 85.8125 29.4187 85.3438 29.4187 84.7813C29.4187 83.6563 31.2937 82.8125 33.1687 82.8125C35.8875 82.8125 38.2312 84.5 40.6687 87.9688C42.5437 90.6875 44.5125 91.9063 46.8562 91.9063C49.2 91.9063 50.7 91.0625 52.8562 88.9063C54.45 87.3125 55.6687 85.9063 56.7937 84.9688Z" fill="black"/>
-      </svg>
-    </a>
-    <button type="button" class="share-open" data-share="game">Partager</button>
-    <h1>Vendetta</h1>
-    <p class="about">Vendetta est un jeu de rôle en 2D vu de dessus du début des années 2000, centré sur la construction, l'artisanat, le commerce et le combat, bien avant que Minecraft n'existe. Ceci est une adaptation récente pour le Web, avec quelques agréments en plus. Pour un jeu plus récent de l'auteur original, voyez <a href="https://store.steampowered.com/app/397160/Aurora_Dusk_Steam_Age/" target="_blank" rel="noopener">Aurora Dusk: Steam Age</a></p>
-    <button type="button" id="continue" disabled>Continuer</button>
-    <button type="button" id="new">Nouveau</button>
-    <button type="button" id="multi">Multijoueur</button>
-    <label id="language-row">Langue
-      <select id="language">
+ <div id="desk">
+  <nav id="menubar">
+    <div><button type="button">Partie</button><div class="drop" id="bar-game"></div></div>
+    <div><button type="button">Personnages</button><div class="drop">
+      <button type="button" data-do="new">Nouveau</button>
+      <button type="button" data-do="load">Charger</button>
+      <button type="button" data-do="edit">Personnaliser</button>
+      <hr><button type="button" data-do="delete">Supprimer</button></div></div>
+    <div><button type="button">Options</button><div class="drop">
+      <button type="button" class="original-open" id="options-open"><span>Paramètres de la partie</span> (<span class="how"></span>)…</button>
+      <button type="button" data-do="reset">Rétablir les réglages d'origine</button>
+      <button type="button" data-share="settings">Partager ces réglages</button></div></div>
+    <div><button type="button">Langue</button><div class="drop" id="bar-language">
+      <select id="language" hidden>
         <option value="FR">Français</option>
         <option value="EN">English</option>
         <option value="ES">Español</option>
         <option value="JA">日本語</option>
         <option value="ZH">中文（简体）</option>
+      </select></div></div>
+    <div><button type="button">?</button><div class="drop">
+      <button type="button" data-do="about">A propos</button>
+      <button type="button" data-share="game">Partager</button></div></div>
+  </nav>
+  <div id="sides">
+   <div id="left">
+    <div class="tabs" role="tablist" id="tabs">
+      <button type="button" role="tab" data-tab="campaign">Campagne</button>
+      <button type="button" role="tab" data-tab="world">Monde personnalisé</button>
+      <button type="button" role="tab" data-tab="battle">Champ de bataille</button>
+      <button type="button" role="tab" data-tab="scenario">Charger scénario</button>
+      <button type="button" role="tab" data-tab="saved">Charger partie</button>
+      <button type="button" role="tab" data-tab="multi">Multijoueur</button>
+    </div>
+    <form id="setup" class="page grow">
+     <div id="campaign-page" class="page-of" hidden>
+      <fieldset><legend>Sélectionnez une campagne</legend>
+        <div class="choose"><ul class="list" id="campaigns"></ul><div class="text note" id="campaign-text"></div></div></fieldset>
+      <fieldset><legend>Sélectionnez un scénario</legend>
+        <div class="choose"><ul class="list" id="missions"></ul><div class="text note" id="mission-text"></div></div></fieldset>
+      <p>Les campagnes ne se jouent pas encore : leurs missions suivent un script que le jeu ne lit pas.</p>
+     </div>
+     <div id="world-page" class="page-of">
+      <fieldset><legend>Monde</legend>
+       <div class="top">
+        <fieldset id="map-frame"><legend>Carte
+          <label id="load-map"><input type="radio" name="land-from" value="load"><span>Charger</span></label>
+          <label><input type="radio" name="land-from" value="make" checked><span>Générer</span></label></legend>
+          <div id="generated">
+            <span>Taille :</span><select name="preset" data-list="sizes" data-default="2"></select>
+            <span>Largeur :</span><input type="range" min="128" max="1024" step="16"><input type="number" name="width" min="16" max="1024" value="256">
+            <span>Relief :</span><select name="world" data-list="worlds" data-default="1"></select>
+            <span>Hauteur :</span><input type="range" min="128" max="1024" step="16"><input type="number" name="height" min="16" max="1024" value="256">
+            <span>Ressources :</span><select name="abundance" data-list="abundances" data-default="1"></select>
+            <span class="blank"></span><input type="range" min="20" max="6400"><input type="number" name="nodes" min="1" max="20000" value="200">
+          </div>
+          <div id="loaded" hidden><ul class="list" id="maps"></ul><img id="map-preview" alt=""><div class="text note" id="map-text"></div></div>
+        </fieldset>
+        <div id="rules">
+          <span class="of-world">Ressources de départ :</span><select class="of-world" name="stock" data-list="stocks" data-default="0"></select>
+          <span>Epoque de départ :</span><select name="epoch" data-list="epochs" data-default="0"></select>
+          <span>Changement d'époque :</span><select name="epochspeed" data-list="epochSpeeds" data-default="2"></select>
+          <span>Résurrections au château :</span><select name="resurrections" data-list="resurrections" data-default="6"></select>
+          <span>Vitesse de résurrection :</span><select name="resurrection" data-list="speeds" data-default="2"></select>
+          <span>Difficulté :</span><select name="difficulty" data-list="difficulties" data-default="0"></select>
+        </div>
+       </div>
+      </fieldset>
+      <fieldset class="grow" id="peoples"><legend>Peuples</legend>
+        <div id="people-count"><span>Nombre de peuples :</span><input type="range" min="2" max="16"><input type="number" name="fiefs" min="2" max="16" value="4"></div>
+        <div id="people-rows"><div class="heads"><span class="number">N°</span><span class="balance"><span>Nombre de villageois :</span>
+          <label style="margin-left:12px"><input type="checkbox" name="balance" checked><span>Equilibrer les peuples</span></label></span><span></span><span>Peuple :</span><span>Equipe :</span></div></div>
+      </fieldset>
+      <fieldset class="grow" id="armies-frame" hidden><legend>Armées</legend><div id="armies"></div></fieldset>
+     </div>
+     <div id="scenario-page" class="page-of" hidden>
+      <fieldset class="grow"><legend>Sélectionner une partie</legend>
+        <div class="choose"><ul class="list" id="scenarios"></ul><div class="text note" id="scenario-text"></div></div></fieldset>
+     </div>
+     <div id="saved-page" class="page-of" hidden>
+      <fieldset class="grow"><legend>Sélectionner une partie</legend>
+        <div class="choose"><ul class="list" id="saves"></ul><div class="text note" id="saved-text"></div></div></fieldset>
+     </div>
+     <div class="original" hidden><div class="window">
+      <h1>Paramètres de la partie</h1>
+      <fieldset><legend>Jeu</legend>
+    <label>Forme du pays
+      <select name="shape">
+        <option value="">au hasard</option>
+        <option value="free">libre</option><option value="continent">un continent</option>
+        <option value="archipelago">un archipel</option><option value="lakes">des lacs</option>
+        <option value="highlands">des hautes terres</option><option value="rivers">des fleuves</option>
+        <option value="coast">une côte</option>
       </select></label>
-  </div>
-  <div id="lobby" hidden>
-    <h1>Multijoueur</h1>
+    <label>Vitesse <input type="number" name="speed" min="5" max="30" placeholder="10"></label>
+    <label>Graine <input type="number" name="seed" min="0" placeholder="au hasard"></label></fieldset>
+      <fieldset><legend>Règles de l'original</legend>
+      <label>Tout comme l'original <input type="checkbox" class="all-original"></label>
+      <label>Routes
+        <select name="roads">
+          <option value="">vers les châteaux proches</option>
+          <option value="ring">en anneau (l'original)</option>
+        </select></label>
+      <label>Bords de la carte
+        <select name="edges">
+          <option value="">reliés (un tore)</option>
+          <option value="closed">fermés (l'original)</option>
+        </select></label>
+      <label>Paysage
+        <select name="land">
+          <option value="">naturel</option>
+          <option value="original">en taches (l'original)</option>
+        </select></label>
+      <label>Villes
+        <select name="towns">
+          <option value="">groupées</option>
+          <option value="scattered">éparses (l'original)</option>
+        </select></label>
+      <label>Monstres
+        <select name="monsters">
+          <option value="">rôdent vers l'ennemi</option>
+          <option value="wait">guettent une proie (l'original)</option>
+        </select></label>
+      <label>Chemins
+        <select name="paths">
+          <option value="">les plus rapides</option>
+          <option value="greedy">droit devant (l'original)</option>
+        </select></label>
+      <label>Poursuite
+        <select name="chase">
+          <option value="">au-devant de la cible</option>
+          <option value="direct">droit sur la cible (l'original)</option>
+        </select></label>
+      <label>Nouvelle maison
+        <select name="rebuild">
+          <option value="">aussi à la place de l'ancienne</option>
+          <option value="elsewhere">ailleurs seulement (l'original)</option>
+        </select></label>
+      </fieldset>
+      <fieldset><legend>Tests</legend>
+      <label>Invincible <input type="checkbox" name="god"></label>
+      <label>Performances <input type="checkbox" name="perf"></label></fieldset>
+      <div class="buttons"><button type="button" class="push original-close">Fermer</button></div>
+    </div></div>
+    </form>
+    <div id="lobby" class="page grow" hidden>
     <div id="enter">
       <label>Votre nom <input type="text" id="name" maxlength="24"></label>
-      <div class="buttons"><button type="button" id="create">Créer une partie</button></div>
+      <div class="buttons"><button type="button" class="push" id="create">Créer une partie</button></div>
       <label>Code de la partie <input type="text" id="code" maxlength="8" autocapitalize="characters"></label>
       <div class="buttons">
-        <button type="button" id="lobby-back">Retour</button>
-        <button type="button" id="join">Rejoindre</button>
+        <button type="button" class="push" id="join">Rejoindre</button>
       </div>
     </div>
     <div id="room" hidden>
@@ -859,7 +1194,7 @@
           </select></label>
         <label>Peuples <input type="number" name="fiefs" min="2" max="200" placeholder="4"></label>
         <label>Villageois par peuple <input type="number" name="villagers" min="1" max="2000" placeholder="10"></label>
-        <label>Règles de l'original <button type="button" class="original-open"></button></label>
+        <label>Règles de l'original <button type="button" class="push original-open"></button></label>
         <div class="original" hidden><div class="window">
           <h1>Règles de l'original</h1>
           <label>Tout comme l'original <input type="checkbox" class="all-original"></label>
@@ -903,7 +1238,7 @@
               <option value="">aussi à la place de l'ancienne</option>
               <option value="elsewhere">ailleurs seulement (l'original)</option>
             </select></label>
-          <div class="buttons"><button type="button" class="original-close">Fermer</button></div>
+          <div class="buttons"><button type="button" class="push original-close">Fermer</button></div>
         </div></div>
         <label>Vitesse <input type="number" name="speed" min="5" max="30" placeholder="10"></label>
         <label>Graine <input type="number" name="seed" min="0" placeholder="au hasard"></label>
@@ -921,100 +1256,57 @@
           </select></label>
       </fieldset>
       <div class="buttons">
-        <button type="button" id="leave">Quitter</button>
-        <button type="button" id="room-start">Jouer</button>
+        <button type="button" class="push" id="leave">Quitter</button>
+        <button type="button" class="push" id="room-start">Jouer</button>
       </div>
     </div>
     <p class="error" id="lobby-error"></p>
   </div>
-  <form hidden>
-    <button type="button" class="share-open" data-share="settings">Partager</button>
-    <h1>Vendetta</h1>
-    <label>Personnage
-      <span class="pick"><select class="character"></select><button type="button" class="character-edit">✎</button><button type="button" class="character-delete">✕</button></span></label>
-    <label>Taille de la carte
-      <select name="size">
-        <option value="128">128 × 128</option><option value="192">192 × 192</option>
-        <option value="256">256 × 256</option><option value="384">384 × 384</option>
-        <option value="512">512 × 512</option><option value="640">640 × 640</option>
-        <option value="768">768 × 768</option><option value="1024">1024 × 1024</option>
-      </select></label>
-    <label>Type de monde
-      <select name="world">
-        <option value="">au hasard</option>
-        <option value="1">Classique</option><option value="2">Plaines</option>
-        <option value="3">Désert</option><option value="4">Montagneux</option>
-        <option value="5">Grands Lacs</option>
-      </select></label>
-    <label>Forme du pays
-      <select name="shape">
-        <option value="">au hasard</option>
-        <option value="free">libre</option><option value="continent">un continent</option>
-        <option value="archipelago">un archipel</option><option value="lakes">des lacs</option>
-        <option value="highlands">des hautes terres</option><option value="rivers">des fleuves</option>
-        <option value="coast">une côte</option>
-      </select></label>
-    <label>Peuples <input type="number" name="fiefs" min="2" max="200" placeholder="4"></label>
-    <label>Villageois par peuple <input type="number" name="villagers" min="1" max="2000" placeholder="10"></label>
-    <label>Règles de l'original <button type="button" class="original-open"></button></label>
-    <div class="original" hidden><div class="window">
-      <h1>Règles de l'original</h1>
-      <label>Tout comme l'original <input type="checkbox" class="all-original"></label>
-      <label>Routes
-        <select name="roads">
-          <option value="">vers les châteaux proches</option>
-          <option value="ring">en anneau (l'original)</option>
-        </select></label>
-      <label>Bords de la carte
-        <select name="edges">
-          <option value="">reliés (un tore)</option>
-          <option value="closed">fermés (l'original)</option>
-        </select></label>
-      <label>Paysage
-        <select name="land">
-          <option value="">naturel</option>
-          <option value="original">en taches (l'original)</option>
-        </select></label>
-      <label>Villes
-        <select name="towns">
-          <option value="">groupées</option>
-          <option value="scattered">éparses (l'original)</option>
-        </select></label>
-      <label>Monstres
-        <select name="monsters">
-          <option value="">rôdent vers l'ennemi</option>
-          <option value="wait">guettent une proie (l'original)</option>
-        </select></label>
-      <label>Chemins
-        <select name="paths">
-          <option value="">les plus rapides</option>
-          <option value="greedy">droit devant (l'original)</option>
-        </select></label>
-      <label>Poursuite
-        <select name="chase">
-          <option value="">au-devant de la cible</option>
-          <option value="direct">droit sur la cible (l'original)</option>
-        </select></label>
-      <label>Nouvelle maison
-        <select name="rebuild">
-          <option value="">aussi à la place de l'ancienne</option>
-          <option value="elsewhere">ailleurs seulement (l'original)</option>
-        </select></label>
-      <div class="buttons"><button type="button" class="original-close">Fermer</button></div>
-    </div></div>
-    <label>Vitesse <input type="number" name="speed" min="5" max="30" placeholder="10"></label>
-    <label>Graine <input type="number" name="seed" min="0" placeholder="au hasard"></label>
-    <fieldset><legend>Tests</legend>
-      <label>Invincible <input type="checkbox" name="god"></label>
-      <label>Performances <input type="checkbox" name="perf"></label>
-    </fieldset>
-    <div class="buttons">
-      <button type="button" id="back">Retour</button>
-      <button type="submit">Jouer</button>
+   </div>
+   <div id="right">
+    <div class="tabs" role="tablist" id="character-tabs">
+      <button type="button" role="tab" data-tab="new">Nouveau personnage</button>
+      <button type="button" role="tab" data-tab="load">Charger personnage</button>
     </div>
-  </form>
+    <div class="page grow">
+     <form id="new-character">
+      <fieldset><legend>Nom :</legend>
+        <p class="error" id="new-error"></p>
+        <div class="name"><input type="text" name="name" maxlength="24" aria-label="Nom" autocomplete="off"><button type="button" class="push" id="new-name" style="padding:0 6px" title="Un nom au hasard">↻</button></div></fieldset>
+      <fieldset><legend>Race :</legend><ul class="list" id="new-race"></ul><div class="text" id="new-description"></div></fieldset>
+      <fieldset><legend>Sexe :</legend>
+        <div class="sexes"><label><input type="radio" name="sex" value="m" checked><span>Masculin</span></label><label><input type="radio" name="sex" value="f"><span>Féminin</span></label></div>
+        <p class="error" id="new-imposed" style="text-align:center"></p></fieldset>
+      <fieldset><legend>Validation :</legend><button type="submit" class="push create" aria-label="Créer">✓</button></fieldset>
+      <fieldset class="grow"><legend>Génération automatiquement de personnages :</legend>
+        <div class="generate"><button type="button" class="push" data-make="1">Générer 1 personnage</button>
+          <button type="button" class="push" data-make="10">Générer 10 personnage</button>
+          <button type="button" class="push" data-make="50">Générer 50 personnages</button></div></fieldset>
+     </form>
+     <div id="load-character" hidden>
+      <div class="who"><div><ul class="list" id="characters"></ul><span id="character-count"></span></div>
+        <fieldset class="details" id="character-details"></fieldset></div>
+      <div class="more">
+        <div><div class="tabs"><button type="button" aria-selected="true" tabindex="-1">Apparence</button></div>
+          <div class="page look"><canvas id="character-look" width="24" height="32"></canvas>
+            <button type="button" class="push" data-do="edit">Personnaliser</button>
+            <button type="button" class="push" data-do="delete">Supprimer</button></div></div>
+        <div><div class="tabs" id="skill-tabs"><button type="button" role="tab" data-tab="skills">Compétences</button><button type="button" role="tab" data-tab="bestiary">Bestiaire</button></div>
+          <div class="text" id="character-skills"></div></div></div>
+     </div>
+    </div>
+   </div>
+   <div id="go"><button type="button" class="push" data-share="settings">Partager</button><button type="button" class="push" id="to-side"></button><button type="submit" form="setup" class="push" id="play">Jouer</button></div>
+  </div>
+ </div>
+  <div id="about" hidden><div class="window" role="dialog">
+    <h1>Vendetta</h1>
+    <p>Vendetta est un jeu de rôle en 2D vu de dessus du début des années 2000, centré sur la construction, l'artisanat, le commerce et le combat, bien avant que Minecraft n'existe. Ceci est une adaptation récente pour le Web, avec quelques agréments en plus. Pour un jeu plus récent de l'auteur original, voyez <a href="https://store.steampowered.com/app/397160/Aurora_Dusk_Steam_Age/" target="_blank" rel="noopener">Aurora Dusk: Steam Age</a></p>
+    <p><a href="https://github.com/qsantos/vendetta" target="_blank" rel="noopener">github.com/qsantos/vendetta</a></p>
+    <div class="buttons"><button type="button" class="push" id="about-close">Fermer</button></div>
+  </div></div>
   <div id="character" hidden>
-    <form>
+    <form class="window">
       <h1 id="character-title">Nouveau personnage</h1>
       <label>Nom <span class="pick"><input type="text" name="name" maxlength="24"><button type="button" id="character-name">↻</button></span></label>
       <label>Race <select name="race"></select></label>
@@ -1024,12 +1316,12 @@
       <p class="note" id="character-imposed" hidden>Ce choix est imposé par votre race.</p>
       <fieldset><legend>Apparence</legend>
         <div class="look"><canvas id="character-preview" width="24" height="32"></canvas><div class="layers" id="character-layers"></div></div>
-        <div class="buttons"><button type="button" id="character-random">Apparence aléatoire</button></div>
+        <div class="buttons"><button type="button" class="push" id="character-random">Apparence aléatoire</button></div>
       </fieldset>
       <p class="error" id="character-error"></p>
       <div class="buttons">
-        <button type="button" id="character-cancel">Annuler</button>
-        <button type="submit" id="character-submit">Créer</button>
+        <button type="button" class="push" id="character-cancel">Annuler</button>
+        <button type="submit" class="push" id="character-submit">Créer</button>
       </div>
     </form>
   </div>
@@ -1106,7 +1398,7 @@
   // Digits are the object keys: keep Firefox's quick find (' is 4 on AZERTY, /) and similar
   // shortcuts from taking them.
   window.addEventListener("keydown", (e) => {
-    if (e.target.closest && e.target.closest("form, #lobby")) return; // the menu's fields
+    if (e.target.closest && e.target.closest("#menu")) return; // the menu's fields
     if (/^(Digit\d|Quote|Slash)$/.test(e.code) && !e.ctrlKey && !e.metaKey) e.preventDefault();
   });
 </script>
@@ -1520,10 +1812,19 @@
 
   // The options in the URL's hash (see client/src/options.rs), which the game reads as it
   // starts: `play` starts it at once; without it, the pre-game menu shows them. The page never
-  // changes the address, and a reload starts afresh: "Continuer" resumes the saved game.
+  // changes the address, and a reload starts afresh: "Charger partie" resumes the saved game.
   const hashItems = () => decodeURIComponent(location.hash.slice(1)).split("&").filter((o) => o);
   // The settings of a world, as the menu shows them (and a link shares them).
   const settingFields = ["size", "world", "shape", "fiefs", "villagers", "roads", "edges", "land", "towns", "monsters", "paths", "chase", "rebuild", "speed", "seed"];
+  // Those only the setup screen has.
+  const setupFields = ["mode", "scenario", "map", "nodes", "citizens", "peoples", "teams", "equipment", "epoch", "epochspeed", "stock", "resurrections", "resurrection", "xp", "castles"];
+  // `items` with the names of files as the game reads them, whether they come from the menu or,
+  // decoded, from the address.
+  const encodedFiles = (items) =>
+    items.map((o) => {
+      const [, key, value] = o.match(/^(map|scenario)=(.*)$/s) ?? [];
+      return key ? key + "=" + (/%[0-9A-F]{2}/i.test(value) ? value : encodeURIComponent(value)) : o;
+    });
   // The window sharing a link to the page with `items` in its hash (none: the page alone),
   // as a QR code and an address to copy, `note` saying what it opens.
   const share = (items, note) => {
@@ -1572,12 +1873,12 @@
     const items = (startHash || "").split("&");
     const room = items.find((o) => o.startsWith("room="));
     if (networkGame() && room) share([room], "Ce lien rejoint cette partie.");
-    else share(items.filter((o) => settingFields.some((k) => o.startsWith(k + "="))), "Ce lien ouvre le jeu avec les réglages de cette partie.");
+    else share(items.filter((o) => [...settingFields, ...setupFields].some((k) => o.startsWith(k + "="))), "Ce lien ouvre le jeu avec les réglages de cette partie.");
   });
   document.querySelector('[data-share="game"]').addEventListener("click", () => share([], "Ce lien ouvre le jeu."));
   // The options of the game chosen in the menus; none yet.
   let startHash = null;
-  // The settings the game in progress was started with, for "Continuer la partie".
+  // The settings the game in progress was started with, for "Charger partie".
   const lastKey = "vendetta-game";
   // This page's build (the game's hash, set by build-web.sh): the server lets only pages of the
   // same build play together, as a different one would not keep the same world.
@@ -1732,6 +2033,7 @@
     }
   });
   function begin(items) {
+    items = encodedFiles(items);
     const kept = items.filter((o) => o !== "new");
     try {
       localStorage.setItem(lastKey, kept.filter((o) => o !== "play").join("&"));
@@ -1846,25 +2148,31 @@
     }
   };
 
-  // The pre-game menu: the form mirrors the hash; flags are checkboxes, other keys values.
+  // The pre-game menu.
   {
-    const form = document.querySelector("#menu form");
+    const $ = (id) => document.getElementById(id);
+    const form = $("setup");
+    // The settings a world and a room share (a room's are in `#room-settings`), and those only
+    // the setup screen has.
     const fields = settingFields;
     const flags = ["god", "perf"];
+    // those of the window "Paramètres de la partie", as they are in the hash
+    const ruleFields = ["shape", "roads", "edges", "land", "towns", "monsters", "paths", "chase", "rebuild", "speed", "seed"];
     // The settings that can be as in the original (their value then), in a window of their own
     // in `root` (the form, the room's settings), with a switch for them all; the button that
     // opens it tells how many are. Returns what shows that again, after a change from afar.
     const original = { roads: "ring", edges: "closed", land: "original", towns: "scattered", monsters: "wait", paths: "greedy", chase: "direct", rebuild: "elsewhere" };
-    const originalPanel = (root) => {
+    const originalPanel = (root, button = root.querySelector(".original-open")) => {
       const panel = root.querySelector(".original");
       const all = panel.querySelector(".all-original");
-      const button = root.querySelector(".original-open");
       const keys = Object.keys(original);
       const show = () => {
         const n = keys.filter((k) => root.elements[k].value === original[k]).length;
         all.checked = n === keys.length;
         const how = n === 0 ? t("aucune") : n === keys.length ? t("toutes") : n + "/" + keys.length;
-        button.textContent = how + " …";
+        const shown = button.querySelector(".how");
+        if (shown) shown.textContent = how;
+        else button.textContent = how + " …";
       };
       const close = () => {
         panel.hidden = true;
@@ -1892,53 +2200,545 @@
       show();
       return show;
     };
-    const showOriginal = originalPanel(form);
-    const fill = () => {
-      const items = hashItems();
-      const value = (k) => (items.find((o) => o.startsWith(k + "=")) || "").slice(k.length + 1);
-      for (const k of fields) form.elements[k].value = value(k);
-      if (!form.elements.size.value) form.elements.size.value = "128";
-      for (const k of flags) form.elements[k].checked = items.includes(k);
-      showOriginal();
+    const showOriginal = originalPanel(form, $("options-open"));
+
+    // The setup screen. Its fields are its state: they are kept in this browser, and a link's
+    // hash fills them in. What its lists offer comes with the races (races.json, `menu`): until
+    // then, and without it, they are empty and the game's defaults hold.
+    const setupKey = "vendetta-setup";
+    let menu = null;
+    let tab = "world";
+    let mapName = "";
+    let scenarioPath = "";
+    const MAX_PEOPLES = 16;
+    const VILLAGERS = 50;
+    const SOLDIERS = 100;
+    const field = (name) => form.elements[name];
+    // the lists of names in the language (those the original names)
+    const names = (list) => menu?.lists[language]?.[list] ?? menu?.lists.FR[list] ?? [];
+    const option = (text, value) => new Option(text, value);
+    const make = (tag, props = {}, ...children) => {
+      const e = Object.assign(document.createElement(tag), props);
+      e.append(...children);
+      return e;
     };
-    // the menu's items, the hash's other ones kept (e.g. `test`)
-    const items = () => {
-      const ours = (o) => fields.some((k) => o.startsWith(k + "=")) || flags.includes(o) || o === "play" || o === "new";
-      const out = hashItems().filter((o) => !ours(o));
-      for (const k of fields) {
-        const v = String(form.elements[k].value).trim();
-        if (v && !(k === "size" && v === "128")) out.push(k + "=" + v);
+    // A list to pick one line of: `items` as [value, text], with the keyboard too.
+    const listBox = (ul, pick) => {
+      ul.tabIndex = 0;
+      ul.setAttribute("role", "listbox");
+      const lines = () => [...ul.children];
+      ul.addEventListener("click", (e) => {
+        const li = e.target.closest("li");
+        if (li) pick(li.dataset.value);
+      });
+      ul.addEventListener("keydown", (e) => {
+        const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+        if (!by) return;
+        e.preventDefault();
+        const at = lines().findIndex((l) => l.getAttribute("aria-selected") === "true");
+        const next = lines()[Math.max(0, Math.min(lines().length - 1, at + by))];
+        if (next) pick(next.dataset.value);
+      });
+      return (items, chosen) => {
+        ul.replaceChildren(
+          ...items.map(([value, text]) => {
+            const li = make("li", { textContent: text, title: text });
+            li.dataset.value = value;
+            li.setAttribute("role", "option");
+            li.setAttribute("aria-selected", value === chosen);
+            return li;
+          }),
+        );
+        const at = ul.querySelector("[aria-selected=true]");
+        // (not scrollIntoView, which would move the page as well)
+        if (at && (at.offsetTop < ul.scrollTop + ul.offsetTop || at.offsetTop + at.offsetHeight > ul.scrollTop + ul.offsetTop + ul.clientHeight)) ul.scrollTop = at.offsetTop - ul.offsetTop;
+      };
+    };
+    // A slider and the number it sets, typed as well.
+    const pair = (range, number, changed) => {
+      const show = () => {
+        range.value = number.value;
+        range.disabled = number.disabled;
+      };
+      range.addEventListener("input", () => {
+        number.value = range.value;
+        changed?.();
+      });
+      number.addEventListener("input", () => {
+        range.value = number.value;
+        changed?.();
+      });
+      number.addEventListener("change", () => {
+        const n = Math.round(Number(number.value)) || Number(number.min);
+        number.value = Math.max(Number(number.min), Math.min(Number(number.max), n));
+        show();
+        changed?.();
+      });
+      return show;
+    };
+    const shows = ["width", "height", "nodes", "fiefs"].map((name) => pair(field(name).previousElementSibling, field(name), name === "fiefs" ? () => showPeoples() : undefined));
+
+    // "Peuples": a row for each, its villagers, people and team.
+    const rows = Array.from({ length: MAX_PEOPLES }, (_, i) => {
+      const range = make("input", { type: "range", min: 1, max: 250 });
+      const number = make("input", { type: "number", name: "villagers" + i, min: 1, max: 2000, value: VILLAGERS });
+      const people = make("select", { name: "people" + i, className: "people" });
+      const team = make("select", { name: "team" + i });
+      for (let k = 1; k <= MAX_PEOPLES; k++) team.add(option(k, k));
+      team.value = i + 1;
+      // the first people is always the first team (as in the original)
+      team.disabled = i === 0;
+      const row = make("div", { className: "row" }, make("span", { className: "number", textContent: i + 1 }), range, number, people, team);
+      $("people-rows").append(row);
+      const show = pair(range, number, () => {
+        if (!field("balance").checked) return;
+        for (const r of rows) {
+          r.number.value = number.value;
+          r.show();
+        }
+      });
+      return { row, number, people, team, show };
+    });
+    const showPeoples = () => {
+      const n = Number(field("fiefs").value) || 4;
+      rows.forEach((r, i) => {
+        r.row.hidden = i >= n;
+        r.show();
+      });
+    };
+    // "Armées": the soldiers and the people of both, and the objects each soldier has.
+    const armies = ["Armée alliée", "Armée adverse"].map((title, i) => {
+      const range = make("input", { type: "range", min: 1, max: 300 });
+      const number = make("input", { type: "number", name: "soldiers" + i, min: 1, max: 1000, value: SOLDIERS });
+      const people = make("select", { name: "army" + i });
+      const armed = make("input", { type: "checkbox", name: "armed" + i });
+      const objects = make("div", { className: "list" });
+      $("armies").append(
+        make(
+          "fieldset",
+          {},
+          make("legend", {}, make("span", { textContent: title })),
+          make("div", { className: "line" }, make("span", { textContent: "Peuple :" }), people),
+          make("span", { textContent: "Nombre de soldats :" }),
+          make("div", { className: "slider" }, range, number),
+          make("label", {}, armed, make("span", { textContent: "Equipement :" })),
+          objects,
+        ),
+      );
+      const show = pair(range, number);
+      return { number, people, armed, objects, show };
+    });
+    const armyObjects = (a) => (a.armed.checked ? [...a.objects.querySelectorAll("input:checked")].map((b) => b.value) : []);
+
+    // The choice of a size sets the map's, its resources and (on a random land) how many
+    // peoples; that of an abundance only the resources (`ComboTaille_Click`).
+    const applyPreset = (withPeoples) => {
+      const size = menu?.sizes[field("preset").value];
+      if (!size) return;
+      if (withPeoples) [field("width").value, field("height").value, , field("fiefs").value] = size;
+      field("nodes").value = Math.round(size[2] * (menu.abundances[field("abundance").value] ?? 1));
+      for (const f of shows) f();
+      showPeoples();
+    };
+    field("preset").addEventListener("change", () => applyPreset(true));
+    field("abundance").addEventListener("change", () => applyPreset(false));
+
+    const loadsMap = () => tab === "world" && field("land-from").value === "load";
+    const mapNamed = () => menu?.maps.find((m) => m.name === mapName);
+    const gamesOf = (kind) => menu?.[kind][language] ?? menu?.[kind][language === "FR" ? "FR" : "EN"] ?? [];
+    const pickMap = listBox($("maps"), (name) => {
+      mapName = name;
+      showMap();
+      saveSetup();
+    });
+    // (a map has its castles: as many peoples)
+    const showMap = () => {
+      const load = loadsMap();
+      $("generated").hidden = load;
+      $("loaded").hidden = !load;
+      const maps = menu?.maps ?? [];
+      if (!mapNamed()) mapName = maps[0]?.name ?? "";
+      pickMap(maps.map((m) => [m.name, m.name]), mapName);
+      const map = mapNamed();
+      if (map) {
+        urls.then((urls) => ($("map-preview").src = urls.get(map.preview.toLowerCase()) ?? "assets/" + map.preview));
+        $("map-text").textContent = map.description[language] ?? map.description.FR;
       }
-      for (const k of flags) if (form.elements[k].checked) out.push(k);
+      field("fiefs").disabled = load;
+      if (load && map) field("fiefs").value = map.castles;
+      for (const f of shows) f();
+      showPeoples();
+    };
+    for (const radio of form.querySelectorAll("[name=land-from]")) radio.addEventListener("change", showMap);
+
+    const pickScenario = listBox($("scenarios"), (path) => {
+      scenarioPath = path;
+      showScenarios();
+      saveSetup();
+    });
+    const showScenarios = () => {
+      const scenarios = gamesOf("scenarios");
+      let chosen = scenarios.find((s) => s.path === scenarioPath) ?? scenarios[0];
+      scenarioPath = chosen?.path ?? "";
+      pickScenario(scenarios.map((s) => [s.path, s.name]), scenarioPath);
+      $("scenario-text").textContent = chosen ? chosen.description || t("Aucune description.") : menu ? t("Aucun scénario : leurs fichiers .snr manquent.") : "";
+      showPlay();
+    };
+    let campaign = "";
+    let mission = "";
+    const pickCampaign = listBox($("campaigns"), (name) => {
+      campaign = name;
+      mission = "";
+      showCampaigns();
+    });
+    const pickMission = listBox($("missions"), (name) => {
+      mission = name;
+      showCampaigns();
+    });
+    const showCampaigns = () => {
+      const all = gamesOf("campaigns");
+      const c = all.find((c) => c.name === campaign) ?? all[0];
+      const m = c?.missions.find((m) => m.name === mission) ?? c?.missions[0];
+      pickCampaign(all.map((c) => [c.name, c.name]), c?.name);
+      pickMission((c?.missions ?? []).map((m) => [m.name, m.name]), m?.name);
+      $("campaign-text").textContent = c?.description ?? "";
+      $("mission-text").textContent = m?.description ?? "";
+    };
+    // "Charger partie": the one game this browser keeps.
+    const lastItems = () => {
+      try {
+        return (localStorage.getItem(lastKey) || "").split("&").filter((o) => o);
+      } catch (e) {
+        return [];
+      }
+    };
+    const itemOf = (items, k) => (items.find((o) => o.startsWith(k + "=")) || "").slice(k.length + 1);
+    const decoded = (text) => {
+      try {
+        return decodeURIComponent(text);
+      } catch (e) {
+        return text;
+      }
+    };
+    const pickSave = listBox($("saves"), () => {});
+    const showSaves = () => {
+      const saved = blobs.has("save");
+      pickSave(saved ? [["save", t("Partie en cours")]] : [], "save");
+      const items = lastItems();
+      const scenario = decoded(itemOf(items, "scenario"));
+      const map = decoded(itemOf(items, "map"));
+      const mode = scenario ? "Charger scénario" : items.includes("mode=battle") ? "Champ de bataille" : "Monde personnalisé";
+      const character = progressRecords().solo?.character;
+      const lines = [t(mode)];
+      if (scenario) lines.push(scenario.split("/").pop().replace(/\.snr$/, ""));
+      else if (map) lines.push(map);
+      if (character) lines.push(t("Personnage") + " : " + character);
+      $("saved-text").textContent = saved ? lines.join("\n") : t("Aucune partie sauvegardée.");
+      showPlay();
+    };
+
+    // The names in the lists, in the language; what is chosen stays.
+    const showLists = () => {
+      if (!menu) return;
+      const refill = (select, options, fallback) => {
+        const was = select.dataset.filled ? select.value : select.dataset.wanted ?? String(fallback);
+        select.replaceChildren(...options);
+        select.dataset.filled = "yes";
+        select.value = was;
+        if (select.selectedIndex < 0) select.value = String(fallback);
+      };
+      for (const select of form.querySelectorAll("[data-list]")) {
+        const options = names(select.dataset.list).map((n, i) => option(n, i));
+        // (not in the original: a relief by chance)
+        if (select.name === "world") options.push(option(t("Aléatoire"), "random"));
+        refill(select, options, select.dataset.default);
+      }
+      const peoples = () => [...names("peoples").map((n, i) => option(n, i + 1)), option(t("Aléatoire"), 0)];
+      rows.forEach((r, i) => refill(r.people, peoples(), i ? 0 : 1));
+      armies.forEach((a, i) => refill(a.people, peoples(), i ? 0 : 1));
+      for (const a of armies) {
+        const checked = new Set(a.objects.dataset.filled ? [...a.objects.querySelectorAll("input:checked")].map((b) => b.value) : (a.objects.dataset.wanted ?? "").split("."));
+        const objects = menu.objects.map((o) => [String(o.index), o.name[language] ?? o.name.FR]).sort((x, y) => x[1].localeCompare(y[1], language.toLowerCase()));
+        a.objects.dataset.filled = "yes";
+        a.objects.replaceChildren(...objects.map(([index, name]) => make("label", {}, make("input", { type: "checkbox", value: index, checked: checked.has(index) }), name)));
+      }
+    };
+
+    // The settings as start options (see client/src/options.rs).
+    const items = () => {
+      const out = [];
+      const put = (k, v, usual) => v !== "" && v !== undefined && String(v) !== String(usual) && out.push(k + "=" + v);
+      const n = (name) => Number(field(name).value);
+      const rules = () => {
+        for (const k of ruleFields) put(k, String(field(k).value).trim(), "");
+        for (const k of flags) if (field(k).checked) out.push(k);
+      };
+      if (tab === "scenario") {
+        out.push("scenario=" + encodeURIComponent(scenarioPath));
+        rules();
+        return out;
+      }
+      const battle = tab === "battle";
+      if (battle) out.push("mode=battle");
+      if (loadsMap()) out.push("map=" + encodeURIComponent(mapName));
+      else {
+        out.push("size=" + (n("width") === n("height") ? n("width") : n("width") + "x" + n("height")), "nodes=" + n("nodes"));
+        if (field("world").value !== "random" && field("world").value !== "") out.push("world=" + (n("world") + 1));
+      }
+      const sides = battle ? armies : rows.slice(0, n("fiefs"));
+      out.push("citizens=" + sides.map((s) => s.number.value).join("+"));
+      if (menu) out.push("peoples=" + sides.map((s) => s.people.value).join("+"));
+      if (battle) {
+        const equipment = armies.map((a) => armyObjects(a).join("."));
+        if (equipment.some((e) => e)) out.push("equipment=" + equipment.join("+"));
+      } else out.push("teams=" + sides.map((s) => s.team.value).join("+"));
+      if (menu) {
+        if (!battle) put("stock", n("stock") + 1, 1);
+        put("epoch", n("epoch") + 1, 1);
+        put("epochspeed", n("epochspeed") + 1, 3);
+        put("resurrections", menu.resurrections[n("resurrections")], -1);
+        put("resurrection", menu.speeds[n("resurrection")], 1);
+        const [xp, castles] = menu.difficulties[n("difficulty")] ?? [0, 1];
+        put("xp", xp, 0);
+        put("castles", castles, 1);
+      }
+      rules();
       return out;
     };
-    form.querySelector('[data-share="settings"]').addEventListener("click", () => {
-      share(items().filter((o) => fields.some((k) => o.startsWith(k + "="))), "Ce lien ouvre le jeu avec ces réglages.");
+    // Start options into the fields (a link's; those it does not give, as they were).
+    const fill = (items) => {
+      const value = (k) => itemOf(items, k);
+      const has = (k) => items.some((o) => o.startsWith(k + "="));
+      const set = (select, v) => {
+        select.dataset.wanted = v;
+        select.value = v;
+      };
+      const nth = (list, v) => Math.max(0, (menu?.[list] ?? []).findIndex((x) => String([x].flat()[0]) === v));
+      if (has("scenario")) {
+        scenarioPath = decoded(value("scenario"));
+        tab = "scenario";
+      } else tab = items.includes("mode=battle") ? "battle" : "world";
+      if (has("size")) {
+        const [w, h] = value("size").split(/x/i);
+        [field("width").value, field("height").value] = [w, h ?? w];
+        const preset = (menu?.sizes ?? []).findIndex((s) => String(s[0]) === w && String(s[1]) === (h ?? w));
+        if (preset >= 0) set(field("preset"), preset);
+        field("nodes").value = has("nodes") ? value("nodes") : Math.round((50 * w * (h ?? w)) / 16384);
+      }
+      if (has("map")) mapName = decoded(value("map"));
+      if (tab === "world") field("land-from").value = has("map") ? "load" : "make";
+      if (has("world")) set(field("world"), Number(value("world")) - 1);
+      else if (has("size")) set(field("world"), "random");
+      const sides = tab === "battle" ? armies : rows;
+      const each = (k) => (has(k) ? value(k).split(/[+ ]/) : []);
+      if (tab === "world" && (has("citizens") || has("fiefs"))) field("fiefs").value = Math.max(2, Math.min(MAX_PEOPLES, has("citizens") ? each("citizens").length : Number(value("fiefs"))));
+      // (the shorter forms of older links)
+      if (has("villagers")) for (const r of rows) r.number.value = value("villagers");
+      sides.forEach((s, i) => {
+        const [citizens, people, team] = [each("citizens")[i], each("peoples")[i], each("teams")[i]];
+        if (citizens) s.number.value = citizens;
+        if (people) set(s.people, people);
+        if (team && s.team) s.team.value = team;
+        s.show();
+      });
+      if (new Set(each("citizens")).size > 1) field("balance").checked = false;
+      if (has("equipment")) {
+        each("equipment").forEach((objects, i) => {
+          armies[i].objects.dataset.wanted = objects;
+          armies[i].armed.checked = !!objects;
+          const wanted = new Set(objects.split("."));
+          for (const b of armies[i].objects.querySelectorAll("input")) b.checked = wanted.has(b.value);
+        });
+      }
+      if (has("stock")) set(field("stock"), Number(value("stock")) - 1);
+      if (has("epoch")) set(field("epoch"), Number(value("epoch")) - 1);
+      if (has("epochspeed")) set(field("epochspeed"), Number(value("epochspeed")) - 1);
+      if (has("resurrections")) set(field("resurrections"), nth("resurrections", value("resurrections")));
+      if (has("resurrection")) set(field("resurrection"), nth("speeds", value("resurrection")));
+      if (has("xp")) set(field("difficulty"), nth("difficulties", value("xp")));
+      for (const k of ruleFields) field(k).value = value(k);
+      for (const k of flags) field(k).checked = items.includes(k);
+    };
+    // The fields as they were last left in this browser.
+    const named = () => [...form.elements].filter((e) => e.name && e.type !== "radio");
+    const saveSetup = () => {
+      const kept = { tab, mapName, scenarioPath, load: field("land-from").value === "load", equipment: armies.map((a) => (a.objects.dataset.filled ? [...a.objects.querySelectorAll("input:checked")].map((b) => b.value).join(".") : a.objects.dataset.wanted ?? "")), fields: {} };
+      for (const e of named()) kept.fields[e.name] = e.type === "checkbox" ? e.checked : e.dataset.list || e.dataset.filled ? (e.dataset.filled ? e.value : e.dataset.wanted) : e.value;
+      try {
+        localStorage.setItem(setupKey, JSON.stringify(kept));
+      } catch (e) {}
+    };
+    const restoreSetup = (kept) => {
+      if (!kept) return;
+      tab = kept.tab ?? tab;
+      mapName = kept.mapName ?? "";
+      scenarioPath = kept.scenarioPath ?? "";
+      field("land-from").value = kept.load ? "load" : "make";
+      armies.forEach((a, i) => (a.objects.dataset.wanted = kept.equipment?.[i] ?? ""));
+      for (const e of named()) {
+        const v = kept.fields?.[e.name];
+        if (v === undefined || v === null) continue;
+        if (e.type === "checkbox") e.checked = v;
+        else {
+          if (e.tagName === "SELECT") e.dataset.wanted = v;
+          e.value = v;
+        }
+      }
+    };
+    const showAll = () => {
+      showLists();
+      showOriginal();
+      for (const a of armies) {
+        a.show();
+        a.objects.hidden = !a.armed.checked;
+      }
+      showMap();
+      showScenarios();
+      showCampaigns();
+      showSaves();
+      showTab();
+    };
+    form.addEventListener("input", saveSetup);
+    form.addEventListener("change", () => {
+      for (const a of armies) a.objects.hidden = !a.armed.checked;
+      saveSetup();
     });
+
+    // The tabs, and the menu "Partie", which has them too.
+    const tabs = [...$("tabs").children];
+    const canPlay = () => ({ world: true, battle: true, scenario: !!scenarioPath, saved: blobs.has("save") })[tab] ?? false;
+    const showPlay = () => {
+      for (const b of [$("play"), $("bar-play")]) b.disabled = !canPlay();
+    };
+    const showTab = () => {
+      const battle = tab === "battle";
+      for (const b of tabs) b.setAttribute("aria-selected", b.dataset.tab === tab);
+      for (const b of $("bar-game").querySelectorAll("[data-tab]")) b.classList.toggle("on", b.dataset.tab === tab);
+      form.hidden = tab === "multi";
+      $("lobby").hidden = tab !== "multi";
+      for (const page of form.querySelectorAll(".page-of")) page.hidden = page.id !== (battle ? "world" : tab) + "-page";
+      $("peoples").hidden = battle;
+      $("armies-frame").hidden = !battle;
+      // (an army has no castle, and always a random land)
+      for (const e of form.querySelectorAll(".of-world")) e.classList.toggle("off", battle), "disabled" in e && (e.disabled = battle);
+      $("load-map").classList.toggle("off", battle);
+      $("load-map").firstElementChild.disabled = battle;
+      showMap();
+      showPlay();
+    };
+    const openTab = (name) => {
+      tab = name;
+      showTab();
+      saveSetup();
+      tabs.find((b) => b.dataset.tab === name)?.scrollIntoView({ block: "nearest", inline: "center" });
+      if (name === "multi") openLobby($("code").value);
+    };
+    for (const b of tabs) {
+      b.addEventListener("click", () => openTab(b.dataset.tab));
+      const item = make("button", { type: "button" }, make("span", { textContent: b.textContent }));
+      item.dataset.tab = b.dataset.tab;
+      item.addEventListener("click", () => openTab(b.dataset.tab));
+      $("bar-game").append(item);
+    }
+    $("bar-game").append(make("hr"), make("button", { type: "submit", id: "bar-play", textContent: "Commencer" }));
+    $("bar-play").setAttribute("form", "setup");
+    $("tabs").addEventListener("keydown", (e) => {
+      const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!by) return;
+      const shown = tabs.filter((b) => !b.hidden);
+      const next = shown[(shown.findIndex((b) => b.dataset.tab === tab) + by + shown.length) % shown.length];
+      openTab(next.dataset.tab);
+      next.focus();
+    });
+
+    // The menu bar: a menu opens with a press, the others by going over them; the language is
+    // one of them.
+    const bar = $("menubar");
+    const openMenu = (div) => {
+      for (const d of bar.children) d.classList.toggle("open", d === div);
+    };
+    for (const div of bar.children) {
+      div.firstElementChild.addEventListener("click", () => openMenu(div.classList.contains("open") ? null : div));
+      div.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && bar.querySelector(".open") && openMenu(div));
+      div.querySelector(".drop").addEventListener("click", () => openMenu(null));
+    }
+    document.addEventListener("pointerdown", (e) => bar.contains(e.target) || openMenu(null));
+    $("menu").addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !bar.querySelector(".open")) return;
+      bar.querySelector(".open").firstElementChild.focus();
+      openMenu(null);
+    });
+    for (const o of languageSelect.options) {
+      const b = make("button", { type: "button", textContent: o.textContent });
+      b.addEventListener("click", () => setLanguage(o.value));
+      const show = () => b.classList.toggle("on", o.value === language);
+      onLanguage.push(show);
+      show();
+      $("bar-language").append(b);
+    }
+    const about = $("about");
+    $("about-close").addEventListener("click", () => (about.hidden = true));
+    about.addEventListener("click", (e) => e.target === about && (about.hidden = true));
+    about.addEventListener("keydown", (e) => e.key === "Escape" && (about.hidden = true));
+    const actions = {
+      about: () => {
+        about.hidden = false;
+        $("about-close").focus();
+      },
+      new: () => openSide("new"),
+      load: () => openSide("load"),
+      edit: () => races && chosenCharacter() && openCharacter(chosenCharacter()),
+      delete: () => deleteCharacter(),
+      reset: () => {
+        const kept = tab;
+        form.reset();
+        for (const s of form.querySelectorAll("select")) {
+          delete s.dataset.filled;
+          delete s.dataset.wanted;
+        }
+        for (const a of armies) {
+          a.objects.dataset.wanted = "";
+          delete a.objects.dataset.filled;
+        }
+        rows.forEach((r, i) => (r.team.value = i + 1));
+        tab = kept;
+        showAll();
+        saveSetup();
+      },
+    };
+    for (const b of document.querySelectorAll("#menu [data-do]")) b.addEventListener("click", () => actions[b.dataset.do]());
+    for (const b of document.querySelectorAll('#menu [data-share="settings"]')) {
+      b.addEventListener("click", () => {
+        if (["world", "battle", "scenario"].includes(tab)) share(items().filter((o) => !flags.includes(o)), "Ce lien ouvre le jeu avec ces réglages.");
+        else share([], "Ce lien ouvre le jeu.");
+      });
+    }
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      const character = characterItems();
-      const others = character.length ? items().filter((o) => !/^(names|characters)=/.test(o)) : items();
+      if (!canPlay()) return;
+      if (tab === "saved") {
+        playing = { game: "solo", character: progressRecords().solo?.character ?? "" };
+        return begin([...lastItems(), "play"]);
+      }
+      // the hash's other options kept (e.g. `layout`)
+      const ours = [...fields, ...setupFields];
+      const others = hashItems().filter((o) => !ours.some((k) => o.startsWith(k + "=")) && !flags.includes(o) && !/^(play|new|names=|characters=|players=)/.test(o));
+      const setup = items();
+      // the character plays in the first people of its team
+      const c = chosenCharacter();
+      const teams = tab === "battle" ? ["1", "2"] : tab === "world" ? itemOf(setup, "teams").split("+") : [];
+      const place = teams.indexOf(String(c?.team ?? 1));
+      if (place > 0) setup.push("players=" + (place + 1));
       playing = { game: "solo", character: chosen };
-      begin([...others, ...character, "play", "new"]);
+      begin([...others, ...setup, ...characterItems(), "play", "new"]);
     });
-    document.getElementById("continue").addEventListener("click", () => {
-      let last = "";
-      try {
-        last = localStorage.getItem(lastKey) || "";
-      } catch (e) {}
-      playing = { game: "solo", character: progressRecords().solo?.character ?? "" };
-      begin([...last.split("&").filter((o) => o), "play"]);
-    });
-    // The main menu ("Continuer", greyed without a saved game; "Nouveau") and the form.
-    const main = document.getElementById("main");
-    const show = (onForm) => {
-      main.hidden = onForm;
-      form.hidden = !onForm;
+    // The window as big as the screen allows (the original's was made for 1024×768).
+    const fitMenu = () => {
+      const wide = innerWidth > 760;
+      $("desk").style.zoom = wide ? Math.max(0.75, Math.min(2, innerWidth / 1012, innerHeight / 702)) : "";
     };
-    document.getElementById("new").addEventListener("click", () => show(true));
-    document.getElementById("back").addEventListener("click", () => show(false));
-    const $ = (id) => document.getElementById(id);
+    addEventListener("resize", fitMenu);
+    fitMenu();
 
     // Characters to play as (the original's "Personnage"), kept in this browser apart from the
     // worlds: a name, a playable race (its index in the rules), a sex and a look (one file of
@@ -2047,6 +2847,7 @@
         select.value = chosen;
         for (const b of select.parentElement.querySelectorAll(".character-edit, .character-delete")) b.hidden = !chosen;
       }
+      showSide();
     };
     // `pick`: a `.pick` holding a `select.character`, a `.character-edit` and a `.character-delete`
     // button
@@ -2061,11 +2862,7 @@
         }
       });
       pick.querySelector(".character-edit").addEventListener("click", () => races && openCharacter(chosenCharacter()));
-      pick.querySelector(".character-delete").addEventListener("click", () => {
-        if (!confirm(t("Supprimer ce personnage ?") + "\n" + chosen)) return;
-        characters = characters.filter((c) => c.name !== chosen);
-        choose("");
-      });
+      pick.querySelector(".character-delete").addEventListener("click", deleteCharacter);
       return pick;
     };
     const newCharacterField = () => {
@@ -2074,9 +2871,6 @@
       pick.innerHTML = '<select class="character"></select><button type="button" class="character-edit">✎</button><button type="button" class="character-delete">✕</button>';
       return characterField(pick);
     };
-    characterField(form.querySelector(".pick"));
-    onLanguage.push(showCharacters);
-    showCharacters();
 
     // The window making a new character: name, race (with its portrait and description), sex
     // (some races impose one) and look, one choice per list, shown standing, turning.
@@ -2237,7 +3031,7 @@
       const error = !name ? "Entrez un nom." : taken ? "Un autre personnage possède déjà ce nom." : "";
       $("character-error").textContent = t(error);
       if (error) return;
-      const made = { name, race: race().index, female: draft.female, look: files(), progress: editing?.progress };
+      const made = { name, race: race().index, female: draft.female, look: files(), progress: editing?.progress, team: editing?.team };
       if (editing) {
         characters[characters.indexOf(editing)] = made;
         renamedCharacter(editing.name, name);
@@ -2246,12 +3040,200 @@
       choose(name);
       closeCharacter();
     });
-    onLanguage.push(() => races && !sheet.hidden && showRace(false));
+    // The right side: a new character, or those there are.
+    let side = characters.length ? "load" : "new";
+    const openSide = (name) => {
+      side = name;
+      $("new-character").hidden = side !== "new";
+      $("load-character").hidden = side !== "load";
+      for (const b of $("character-tabs").children) b.setAttribute("aria-selected", b.dataset.tab === side);
+    };
+    for (const b of $("character-tabs").children) b.addEventListener("click", () => openSide(b.dataset.tab));
+    openSide(side);
+    $("to-side").addEventListener("click", () => $("right").scrollIntoView({ behavior: "smooth" }));
+
+    // "Nouveau personnage": its look is drawn by chance, and changed afterwards.
+    const maker = $("new-character");
+    let making = 0;
+    const isTaken = (name) => characters.some((c) => c.name.toLowerCase() === name.toLowerCase());
+    const nameError = (name) => (!name ? "Entrez un nom." : /[\\/:*?"<>|.]/.test(name) ? "Ce nom comporte un caractère incorrect." : isTaken(name) ? "Un autre personnage possède déjà ce nom." : "");
+    const showMakerName = () => {
+      const error = nameError(maker.elements.name.value.trim());
+      $("new-error").textContent = t(error);
+      const b = maker.querySelector(".create");
+      b.disabled = !!error || !races;
+      b.classList.toggle("go", !b.disabled);
+    };
+    const pickRace = listBox($("new-race"), (k) => {
+      making = Number(k);
+      showMaker();
+    });
+    const showMaker = () => {
+      showMakerName();
+      if (!races) return;
+      const r = races.races[making];
+      const sex = maker.elements.sex;
+      if (!r.female) sex.value = "m";
+      if (!r.male) sex.value = "f";
+      for (const radio of sex) radio.disabled = radio.value === "m" ? !r.male : !r.female;
+      $("new-imposed").textContent = r.male && r.female ? "" : t("Ce choix est imposé par votre race.");
+      pickRace(races.races.map((r, k) => [String(k), raceName(r, sex.value === "f")]), String(making));
+      $("new-description").textContent = r.description[language] ?? r.description.FR;
+    };
+    const addCharacter = (name, r, female) => {
+      const look = r.looks[female ? 1 : 0].map((l) => l[Math.floor(Math.random() * l.length)]);
+      characters.push({ name: name.charAt(0).toUpperCase() + name.slice(1), race: r.index, female, look });
+      return characters[characters.length - 1].name;
+    };
+    const drawName = (female) => {
+      const all = races.names[female ? 1 : 0];
+      for (let k = 0; k < 1000; k++) {
+        const name = all[Math.floor(Math.random() * all.length)] ?? "";
+        if (!nameError(name)) return name;
+      }
+      return "";
+    };
+    maker.elements.name.addEventListener("input", showMakerName);
+    for (const radio of maker.elements.sex) radio.addEventListener("change", showMaker);
+    $("new-name").addEventListener("click", () => {
+      if (races) maker.elements.name.value = drawName(maker.elements.sex.value === "f");
+      showMakerName();
+    });
+    maker.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = maker.elements.name.value.trim();
+      if (!races || nameError(name)) return;
+      maker.elements.name.value = "";
+      choose(addCharacter(name, races.races[making], maker.elements.sex.value === "f"));
+      openSide("load");
+    });
+    for (const b of maker.querySelectorAll("[data-make]")) {
+      b.addEventListener("click", () => {
+        if (!races) return;
+        let last = "";
+        for (let k = 0; k < Number(b.dataset.make); k++) {
+          const r = races.races[Math.floor(Math.random() * races.races.length)];
+          const female = r.female && (!r.male || Math.random() < 0.5);
+          const name = drawName(female);
+          if (name) last = addCharacter(name, r, female);
+        }
+        if (last) choose(last);
+        openSide("load");
+      });
+    }
+
+    // "Charger personnage": the characters, and what the one who will play is.
+    const pickCharacter = listBox($("characters"), (name) => choose(name));
+    let lookOf = 0;
+    // (standing, as in the window above)
+    const drawLook = (canvases, look) => {
+      const n = ++lookOf;
+      for (const c of canvases) c.getContext("2d").clearRect(0, 0, c.width, c.height);
+      if (!look?.length) return;
+      Promise.all(look.map(image)).then((imgs) => {
+        if (n !== lookOf) return;
+        const [w, h] = [imgs[0].width / 3, imgs[0].height / 4];
+        for (const c of canvases) {
+          [c.width, c.height] = [w, h];
+          const g = c.getContext("2d");
+          for (const img of imgs) g.drawImage(img, img.width / 3, img.height / 2, img.width / 3, img.height / 4, 0, 0, w, h);
+        }
+      }).catch(() => {});
+    };
+    // The levels that some experience is worth (`Gestion_Niveau`: the n-th takes n × `coef`
+    // more), with the coefficients of sim/src/stats.rs.
+    const COEFS = { b: [20, 20, 20, 20, 400, 250], s: 20, r: 15, v: 20, o: 20 };
+    const levelsOf = (progress, group) => (progress[group] ?? []).map((xp, i) => Math.floor((Math.sqrt(1 + (8 * xp) / (COEFS[group][i] ?? COEFS[group])) - 1) / 2 + 1e-9));
+    let skillTab = "skills";
+    const showSkills = () => {
+      const c = chosenCharacter();
+      const p = parseProgress(c?.progress);
+      for (const b of $("skill-tabs").children) b.setAttribute("aria-selected", b.dataset.tab === skillTab);
+      let lines = [];
+      if (c && skillTab === "skills") {
+        const all = [["s", "special"], ["r", "resources"], ["v", "services"], ["o", "objects"]].flatMap(([group, list]) => levelsOf(p, group).map((n, i) => [names(list)[i] ?? "?", n]));
+        const known = all.filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+        lines = known.map(([name, n]) => name + " : " + n);
+        const values = known.map(([, n]) => n);
+        if (values.length) lines.push("", "MINIMUM : " + Math.min(...values), t("MOYENNE") + " : " + Math.round(values.reduce((a, b) => a + b, 0) / values.length), "MAXIMUM : " + Math.max(...values));
+        else lines.push(t("Aucune compétence acquise."));
+      } else if (c) {
+        const kills = (p.k ?? []).map((n, i) => [names("races")[i] ?? "?", n]).filter(([, n]) => n > 0);
+        kills.sort((a, b) => a[0].localeCompare(b[0]));
+        lines = [...kills.map(([name, n]) => name + " : " + n), "", "TOTAL : " + kills.reduce((a, [, n]) => a + n, 0)];
+      }
+      $("character-skills").textContent = lines.join("\n");
+    };
+    for (const b of $("skill-tabs").children) {
+      b.addEventListener("click", () => {
+        skillTab = b.dataset.tab;
+        showSkills();
+      });
+    }
+    const showSide = () => {
+      pickCharacter([["", t("Un villageois")], ...characters.map((c) => [c.name, c.name])], chosen);
+      $("character-count").textContent = characters.length > 1 ? characters.length + " " + t("Personnages") : "";
+      const c = chosenCharacter();
+      $("to-side").textContent = c?.name ?? t("Un villageois");
+      const details = $("character-details");
+      for (const b of document.querySelectorAll('#menu [data-do="edit"], #menu [data-do="delete"]')) b.disabled = !c;
+      details.replaceChildren(make("h2", { textContent: c?.name ?? t("Un villageois") }));
+      if (c) {
+        const r = races?.races.find((r) => r.index === c.race);
+        const p = parseProgress(c.progress);
+        const bars = [0, 1, 2, 3, 4, 5].map((i) => levelsOf(p, "b")[i] ?? 0);
+        const skills = ["s", "r", "v", "o"].flatMap((g) => levelsOf(p, g));
+        const sum = (v) => v.reduce((a, b) => a + b, 0);
+        const team = make("select", {});
+        for (let k = 1; k <= MAX_PEOPLES; k++) team.add(option(k, k));
+        team.value = c.team ?? 1;
+        team.addEventListener("change", () => {
+          c.team = Number(team.value);
+          saveCharacters();
+        });
+        const line = (name, value) => details.append(make("span", { textContent: t(name) + " :" }), typeof value === "string" ? make("span", { textContent: value }) : value);
+        line("Niveau", String(Math.floor(1 + sum(bars) * 0.1 + sum(skills) * 0.01 + 1e-9)));
+        line("Equipe", team);
+        line("Race", r ? raceName(r, c.female) : "");
+        line("Sexe", t(c.female ? "Féminin" : "Masculin"));
+        ["Vie", "Energie", "Magie", "Moral", "Attaque", "Défense"].forEach((name, i) => line(name, String(BASE + bars[i])));
+        const canvas = make("canvas", { width: 24, height: 32 });
+        details.append(canvas);
+        drawLook([canvas, $("character-look")], c.look);
+      } else {
+        details.append(make("span", { textContent: t("Vous dirigez un villageois tiré au sort."), style: "grid-column: 1 / 3" }));
+        drawLook([$("character-look")], null);
+      }
+      showSkills();
+    };
+    // what each of its characteristics starts with (`Parametres_Persos.ini`)
+    const BASE = 20;
+    const deleteCharacter = () => {
+      if (!chosen || !confirm(t("Supprimer ce personnage ?") + "\n" + chosen)) return;
+      const at = characters.findIndex((c) => c.name === chosen);
+      characters.splice(at, 1);
+      choose(characters[Math.min(at, characters.length - 1)]?.name ?? "");
+    };
+    onLanguage.push(() => {
+      if (races && !sheet.hidden) showRace(false);
+      showCharacters();
+      showMaker();
+      showAll();
+    });
+    showCharacters();
+    showMaker();
     fetch("races.json")
       .then((r) => r.json())
       .then((data) => {
         races = data;
+        menu = data.menu;
+        captions = menu.captions;
+        translatePage(language);
+        // (an address's settings, now that what their numbers stand for is known)
+        if (linked) fill(hashItems());
+        showAll();
         showCharacters();
+        showMaker();
       })
       .catch((e) => console.warn("no races:", e));
 
@@ -2453,8 +3435,11 @@
     });
     // `fresh`: not back to a game in progress, even with a token for it.
     const openLobby = (code, fresh) => {
-      main.hidden = form.hidden = true;
-      lobby.hidden = false;
+      if (tab !== "multi") {
+        tab = "multi";
+        showTab();
+      }
+      if (netRoom && socket) return;
       try {
         $("name").value = localStorage.getItem(nameKey) || "";
       } catch (e) {}
@@ -2465,14 +3450,18 @@
         connect({ t: "rejoin", room: slot.room, token: slot.token });
       } else if (code && $("name").value.trim()) $("join").click();
     };
-    $("lobby-back").addEventListener("click", () => {
-      lobby.hidden = true;
-      show(false);
-    });
-    $("multi").addEventListener("click", () => openLobby(""));
     // a page opened as a file has no server
-    $("multi").hidden = location.protocol === "file:";
+    if (location.protocol === "file:") {
+      for (const b of document.querySelectorAll('#menu [data-tab="multi"]')) b.hidden = true;
+      if (tab === "multi") tab = "world";
+    }
 
+    // The settings: as last left, then an address's.
+    try {
+      restoreSetup(JSON.parse(localStorage.getItem(setupKey)));
+    } catch (e) {}
+    const linked = hashItems().some((o) => [...fields, ...setupFields].some((k) => o.startsWith(k + "=")) || flags.includes(o));
+    if (linked) fill(hashItems());
     // The game loads at once, behind the menus.
     startGame();
     const at = hashItems();
@@ -2483,14 +3472,11 @@
       document.getElementById("menu").hidden = false;
       openLobby(room);
     } else {
-      fill();
       document.getElementById("menu").hidden = false;
-      // a link with settings opens on the form
-      show(hashItems().some((o) => fields.some((k) => o.startsWith(k + "=")) || flags.includes(o)));
-      storageReady.then(() => {
-        document.getElementById("continue").disabled = !blobs.has("save");
-      });
+      if (tab === "multi") openLobby("");
     }
+    showAll();
+    storageReady.then(showSaves);
   }
 </script>
 </body>
