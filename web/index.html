@@ -229,6 +229,9 @@
                       background: linear-gradient(90deg, #99b4d1, #b9d1ea); font-weight: normal; }
   #options h1 .push { padding: 0; width: 20px; height: 18px; line-height: 14px; font-weight: bold; }
   #options .both { display: grid; grid-template-columns: 226px minmax(0, 1fr); gap: 10px; height: 400px; }
+  #options-pages p.sub { margin: 0 0 10px 22px; }
+  #room-settings .mods { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  #characters li.off:not([aria-selected=true]) { color: #909090; }
   #options-tree { overflow: auto; background: #fff; border: 1px solid; border-color: #707070 #e0e0e0 #e0e0e0 #707070; padding: 4px; }
   #options-tree:focus-visible { outline: 1px dotted #000; }
   #options-tree ul { list-style: none; margin: 0; padding: 0; }
@@ -531,6 +534,13 @@
       "Local (2 joueurs sur cet ordinateur)": "Local (2 players on this computer)",
       "En ligne": "Online",
       "Rejoindre une partie": "Join a game",
+      "Mods": "Mods",
+      "Les mods ajoutent du contenu au jeu. Ils valent pour les nouvelles parties : une partie sauvegardée garde les siens.": "Mods add content to the game. They apply to new games: a saved game keeps its own.",
+      "Le centaure et le lutin, jouables, le peuple des golems, et 25 objets : armures légendaires, talents, pelle, pistolet mitrailleur…": "The centaur and the imp, both playable, the golem people, and 25 objects: legendary armours, talents, shovel, machine gun…",
+      "L'atelier de sculpture, où fabriquer dix effigies de vie, de feu et de mort.": "The sculpture workshop, which makes ten effigies of life, fire and death.",
+      "Le bosquet, où appeler ours et tigres, et obtenir un ours de monte.": "The grove, to call bears and tigers, and get a bear to ride.",
+      "Ce personnage vient d'un mod désactivé (Options > Mods) :": "This character comes from a mod that is off (Options > Mods):",
+      "race d'un mod désactivé": "race of a mod that is off",
       "Importer": "Import",
       "Fiche du personnage": "Character sheet",
       "Importer des personnages": "Import characters",
@@ -755,6 +765,13 @@
       "Local (2 joueurs sur cet ordinateur)": "Local (2 jugadores en este ordenador)",
       "En ligne": "En línea",
       "Rejoindre une partie": "Unirse a una partida",
+      "Mods": "Mods",
+      "Les mods ajoutent du contenu au jeu. Ils valent pour les nouvelles parties : une partie sauvegardée garde les siens.": "Los mods añaden contenido al juego. Se aplican a las partidas nuevas: una partida guardada conserva los suyos.",
+      "Le centaure et le lutin, jouables, le peuple des golems, et 25 objets : armures légendaires, talents, pelle, pistolet mitrailleur…": "El centauro y el duende, jugables, el pueblo de los gólems y 25 objetos: armaduras legendarias, talentos, pala, pistola ametralladora…",
+      "L'atelier de sculpture, où fabriquer dix effigies de vie, de feu et de mort.": "El taller de escultura, donde fabricar diez efigies de vida, fuego y muerte.",
+      "Le bosquet, où appeler ours et tigres, et obtenir un ours de monte.": "La arboleda, para llamar a osos y tigres y conseguir un oso de monta.",
+      "Ce personnage vient d'un mod désactivé (Options > Mods) :": "Este personaje viene de un mod desactivado (Opciones > Mods):",
+      "race d'un mod désactivé": "raza de un mod desactivado",
       "Importer": "Importar",
       "Fiche du personnage": "Ficha del personaje",
       "Importer des personnages": "Importar personajes",
@@ -982,6 +999,13 @@
       "Local (2 joueurs sur cet ordinateur)": "ローカル（このPCで2人）",
       "En ligne": "オンライン",
       "Rejoindre une partie": "ゲームに参加",
+      "Mods": "MOD",
+      "Les mods ajoutent du contenu au jeu. Ils valent pour les nouvelles parties : une partie sauvegardée garde les siens.": "MODはゲームに内容を追加します。新しいゲームに適用され、保存したゲームは元のMODのままです。",
+      "Le centaure et le lutin, jouables, le peuple des golems, et 25 objets : armures légendaires, talents, pelle, pistolet mitrailleur…": "プレイ可能なケンタウロスと小妖精、ゴーレムの民、25種のアイテム（伝説の鎧、才能、シャベル、機関銃など）。",
+      "L'atelier de sculpture, où fabriquer dix effigies de vie, de feu et de mort.": "命・火・死の像を10種作れる彫刻の工房。",
+      "Le bosquet, où appeler ours et tigres, et obtenir un ours de monte.": "熊や虎を呼び出し、乗用の熊を得られる森。",
+      "Ce personnage vient d'un mod désactivé (Options > Mods) :": "このキャラクターは無効なMODのものです（オプション > MOD）：",
+      "race d'un mod désactivé": "無効なMODの種族",
       "Importer": "読み込み（ファイル）",
       "Fiche du personnage": "キャラクターシート",
       "Importer des personnages": "キャラクターの読み込み",
@@ -1209,6 +1233,13 @@
       "Local (2 joueurs sur cet ordinateur)": "本地（同一台电脑2人）",
       "En ligne": "在线",
       "Rejoindre une partie": "加入游戏",
+      "Mods": "模组",
+      "Les mods ajoutent du contenu au jeu. Ils valent pour les nouvelles parties : une partie sauvegardée garde les siens.": "模组为游戏添加内容。仅用于新游戏：已保存的游戏保留原来的模组。",
+      "Le centaure et le lutin, jouables, le peuple des golems, et 25 objets : armures légendaires, talents, pelle, pistolet mitrailleur…": "可玩的半人马和小精灵、魔像民族，以及25种物品：传奇铠甲、天赋、铁铲、机关枪等。",
+      "L'atelier de sculpture, où fabriquer dix effigies de vie, de feu et de mort.": "可制作十种生命、火焰和死亡雕像的雕刻工坊。",
+      "Le bosquet, où appeler ours et tigres, et obtenir un ours de monte.": "可召唤熊和老虎，并获得骑乘熊的树林。",
+      "Ce personnage vient d'un mod désactivé (Options > Mods) :": "此角色来自未启用的模组（选项 > 模组）：",
+      "race d'un mod désactivé": "未启用模组的种族",
       "Importer": "导入",
       "Fiche du personnage": "角色资料",
       "Importer des personnages": "导入角色",
@@ -1594,6 +1625,10 @@
             <option value="">neufs (leurs gains leur restent)</option>
             <option value="saved">tels que sauvegardés</option>
           </select></label>
+        <div class="mods"><span>Mods</span><input type="hidden" name="mods">
+         <label><input type="checkbox" data-mod="sylpack"> SylPack</label>
+         <label><input type="checkbox" data-mod="magie_effigique"> Magie effigique</label>
+         <label><input type="checkbox" data-mod="magie_shamanique"> Magie shamanique</label></div>
        </fieldset></div>
       </fieldset>
       <div class="buttons">
@@ -1646,7 +1681,7 @@
   <div id="options" hidden><div class="window" role="dialog" aria-labelledby="options-title">
     <h1><span id="options-title">Options</span><button type="button" class="push" id="options-x" aria-label="Annuler">✕</button></h1>
     <div class="both">
-     <div id="options-tree" tabindex="0"><ul role="tree"><li role="treeitem" data-page="game" aria-expanded="true"><i></i><span>Jeu</span><ul role="group"><li role="treeitem" data-page="rules"><span>Règles</span></li><li role="treeitem" data-page="display" aria-expanded="true"><i></i><span>Affichage</span><ul role="group"><li role="treeitem" data-page="interface"><span>Interface</span></li><li role="treeitem" data-page="messages"><span>Messages d'informations</span></li><li role="treeitem" data-page="characters"><span>Personnages</span></li><li role="treeitem" data-page="terrain"><span>Terrain</span></li></ul></li><li role="treeitem" data-page="sounds"><span>Sons</span></li><li role="treeitem" data-page="maps"><span>Cartes</span></li><li role="treeitem" data-page="network"><span>Réseau</span></li><li role="treeitem" data-page="advanced"><span>Avancé</span></li></ul></li><li role="treeitem" data-page="saves"><span>Sauvegardes</span></li><li role="treeitem" data-page="statistics"><span>Statistiques</span></li></ul></div>
+     <div id="options-tree" tabindex="0"><ul role="tree"><li role="treeitem" data-page="game" aria-expanded="true"><i></i><span>Jeu</span><ul role="group"><li role="treeitem" data-page="rules"><span>Règles</span></li><li role="treeitem" data-page="mods"><span>Mods</span></li><li role="treeitem" data-page="display" aria-expanded="true"><i></i><span>Affichage</span><ul role="group"><li role="treeitem" data-page="interface"><span>Interface</span></li><li role="treeitem" data-page="messages"><span>Messages d'informations</span></li><li role="treeitem" data-page="characters"><span>Personnages</span></li><li role="treeitem" data-page="terrain"><span>Terrain</span></li></ul></li><li role="treeitem" data-page="sounds"><span>Sons</span></li><li role="treeitem" data-page="maps"><span>Cartes</span></li><li role="treeitem" data-page="network"><span>Réseau</span></li><li role="treeitem" data-page="advanced"><span>Avancé</span></li></ul></li><li role="treeitem" data-page="saves"><span>Sauvegardes</span></li><li role="treeitem" data-page="statistics"><span>Statistiques</span></li></ul></div>
      <div id="options-pages">
       <fieldset data-page="game"><legend>Jeu</legend>
        <label class="pair">Langue <select id="options-language"></select></label>
@@ -1699,6 +1734,14 @@
           <option value="">aussi à la place de l'ancienne</option>
           <option value="elsewhere">ailleurs seulement (l'original)</option>
         </select></label></fieldset></fieldset>
+      <fieldset data-page="mods"><legend>Mods</legend>
+       <p>Les mods ajoutent du contenu au jeu. Ils valent pour les nouvelles parties : une partie sauvegardée garde les siens.</p>
+       <label><input type="checkbox" form="setup" name="mod-sylpack"><span>SylPack</span></label>
+       <p class="sub">Le centaure et le lutin, jouables, le peuple des golems, et 25 objets : armures légendaires, talents, pelle, pistolet mitrailleur…</p>
+       <label><input type="checkbox" form="setup" name="mod-magie_effigique"><span>Magie effigique</span></label>
+       <p class="sub">L'atelier de sculpture, où fabriquer dix effigies de vie, de feu et de mort.</p>
+       <label><input type="checkbox" form="setup" name="mod-magie_shamanique"><span>Magie shamanique</span></label>
+       <p class="sub">Le bosquet, où appeler ours et tigres, et obtenir un ours de monte.</p></fieldset>
       <fieldset data-page="display"><legend>Affichage</legend>
        <label id="options-fullscreen-row"><input type="checkbox" id="options-fullscreen"><span>Plein écran</span></label>
        <label class="pair">Interface : <select id="options-layout"><option value="auto">Automatique</option><option value="touch">Tactile</option><option value="desktop">Bureau</option></select></label></fieldset>
@@ -2300,7 +2343,7 @@
   // changes the address, and a reload starts afresh: "Charger partie" resumes the saved game.
   const hashItems = () => decodeURIComponent(location.hash.slice(1)).split("&").filter((o) => o);
   // The settings of a world, as the menu shows them (and a link shares them).
-  const settingFields = ["size", "world", "shape", "fiefs", "villagers", "roads", "edges", "land", "towns", "monsters", "paths", "chase", "rebuild", "summons", "recharge", "speed", "seed"];
+  const settingFields = ["size", "world", "shape", "fiefs", "villagers", "roads", "edges", "land", "towns", "monsters", "paths", "chase", "rebuild", "summons", "recharge", "mods", "speed", "seed"];
   // Those only the setup screen has.
   const setupFields = ["mode", "scenario", "map", "nodes", "citizens", "peoples", "teams", "equipment", "epoch", "epochspeed", "stock", "resurrections", "resurrection", "xp", "castles"];
   // `items` with the names of files as the game reads them, whether they come from the menu or,
@@ -3073,6 +3116,18 @@
       }
     };
 
+    // The player mods (Options > Mods), by their folder as `mods=` writes it, in the order the
+    // game loads them (`Files::available_mods`): the bits of the numbers of their data files.
+    const MODS = ["magie_effigique", "magie_shamanique", "sylpack"];
+    const MOD_NAMES = { magie_effigique: "Magie effigique", magie_shamanique: "Magie shamanique", sylpack: "SylPack" };
+    const chosenMods = () => MODS.filter((m) => field("mod-" + m).checked);
+    const modsOf = (items) => MODS.filter((m) => itemOf(items, "mods").split(/[+ ]/).includes(m));
+    const dataVersions = {/* build-web.sh */};
+    const dataUrl = (name, mods) => {
+      const choice = mods.reduce((n, m) => n + (1 << MODS.indexOf(m)), 0);
+      const file = name + (choice ? "-" + choice : "") + ".json";
+      return file + (dataVersions[file] ? "?v=" + dataVersions[file] : "");
+    };
     // The original's two rules, as start options: they also hold for a game gone on with.
     const savedRules = () => [...(field("summons").value === "50" ? [] : ["summons=" + field("summons").value]), ...(field("recharge").checked ? [] : ["recharge=off"])];
     // (a slider has no empty value: its usual one)
@@ -3085,6 +3140,7 @@
       const rules = () => {
         for (const k of ruleFields) if (k !== "summons") put(k, String(field(k).value).trim(), k === "speed" ? 10 : "");
         out.push(...savedRules());
+        if (chosenMods().length) out.push("mods=" + chosenMods().join("+"));
         for (const k of flags) if (field(k).checked) out.push(k);
       };
       if (tab === "scenario") {
@@ -3172,6 +3228,7 @@
       if (has("xp")) set(field("difficulty"), nth("difficulties", value("xp")));
       for (const k of ruleFields) setField(field(k), value(k));
       field("recharge").checked = value("recharge") !== "off";
+      for (const m of MODS) field("mod-" + m).checked = modsOf(items).includes(m);
       for (const k of flags) field(k).checked = items.includes(k);
     };
     // The fields as they were last left in this browser.
@@ -3235,7 +3292,7 @@
     };
     // (a half of the screen has to hold the interface)
     const DUO_WIDTH = 1000;
-    const duoReady = () => !!chosenCharacter() && characters.some((c) => c.name === duo.second) && duo.second !== chosen;
+    const duoReady = () => available(chosenCharacter()) && characters.some((c) => c.name === duo.second && available(c)) && duo.second !== chosen;
     // the second player's character, when the games are played by two
     const secondCharacter = () => (duo.on && duoReady() && innerWidth >= DUO_WIDTH ? characters.find((c) => c.name === duo.second) : undefined);
     const showDuo = () => {
@@ -3409,7 +3466,7 @@
       },
       new: () => openSide("new"),
       load: () => openSide("load"),
-      edit: () => races && chosenCharacter() && openCharacter(chosenCharacter()),
+      edit: () => races && available(chosenCharacter()) && openCharacter(chosenCharacter()),
       delete: () => deleteCharacter(),
       options: () => openOptions(),
       reset: () => {
@@ -3427,6 +3484,7 @@
         tab = kept;
         showAll();
         saveSetup();
+        useMods(chosenMods());
       },
     };
     // Their comments, in a window (the original's were in Notepad).
@@ -3464,11 +3522,14 @@
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       if (!canPlay()) return;
+      if (tab !== "saved" && chosenCharacter() && !available(chosenCharacter())) return alert(t("Ce personnage vient d'un mod désactivé (Options > Mods) :") + " " + modNames(chosenCharacter().mods));
       // (as the original, which goes to the last way to play)
       if (tab === "multi") openTab(lastGame);
       if (tab === "saved") {
         const records = progressRecords();
         playing = { game: "solo", characters: [records.solo?.character ?? "", records["solo/2"]?.character ?? ""] };
+        // (its report names what it has)
+        useMods(modsOf(lastItems()));
         return begin([...lastItems().filter((o) => !/^(summons|recharge)=/.test(o)), ...savedRules(), "play"]);
       }
       setWorld("save", null);
@@ -3623,6 +3684,7 @@
         fullscreen.dispatchEvent(new Event("change"));
       }
       setLanguage($("options-language").value);
+      if (!inNetRoom()) useMods(chosenMods());
       options.hidden = true;
     };
     $("options-ok").addEventListener("click", acceptOptions);
@@ -3696,10 +3758,44 @@
       }
     };
     // `b=1,2;s=…` (sim::stats::Progress::text) as {b: [1, 2], s: …}, and back
-    const parseProgress = (text) => Object.fromEntries((text || "").split(";").filter((g) => g.includes("=")).map((g) => [g.split("=")[0], g.split("=")[1].split(",").map(Number)]));
-    const progressText = (p) =>
-      Object.entries(p)
+    // (`O` and `K`, the skills and kills of mods, as {id: number})
+    const rawProgress = (text) =>
+      Object.fromEntries(
+        (text || "").split(";").filter((g) => g.includes("=")).map((g) => {
+          const [k, v] = g.split("=");
+          return [k, k === "O" || k === "K" ? Object.fromEntries(v.split(",").map((x) => [x.split("~")[0], Number(x.split("~")[1])])) : v.split(",").map(Number)];
+        }),
+      );
+    const modGroups = () => [["O", "o", menu?.skillIds ?? []], ["K", "k", menu?.raceIds ?? []]];
+    // The same with those of the mods in use at their places in the lists of names.
+    const parseProgress = (text) => {
+      const p = rawProgress(text);
+      for (const [named, group, ids] of modGroups()) {
+        for (const [id, n] of Object.entries(p[named] ?? {})) {
+          const i = ids.indexOf(id);
+          if (i < 0) continue;
+          p[group] ??= [];
+          while (p[group].length <= i) p[group].push(0);
+          p[group][i] = n;
+        }
+        delete p[named];
+      }
+      return p;
+    };
+    // (from either form)
+    const progressText = (p) => {
+      p = { ...p };
+      for (const [named, group, ids] of modGroups()) {
+        const own = (p[group] ?? []).filter((n, i) => !ids[i]);
+        const more = (p[group] ?? []).flatMap((n, i) => (ids[i] && n ? [[ids[i], n]] : []));
+        const all = { ...p[named], ...Object.fromEntries(more) };
+        delete p[named];
+        if (p[group]) p[group] = own;
+        if (Object.keys(all).length) p[named] = all;
+      }
+      return Object.entries(p)
         .map(([k, v]) => {
+          if (!Array.isArray(v)) return [k, Object.entries(v).filter(([, x]) => Number(x.toFixed(2))).map(([id, x]) => id + "~" + Number(x.toFixed(2)))];
           const n = v.map((x) => String(Number(x.toFixed(2))));
           while (n.length && n[n.length - 1] === "0") n.pop();
           return [k, n];
@@ -3707,6 +3803,9 @@
         .filter(([, n]) => n.length)
         .map(([k, n]) => k + "=" + n.join(","))
         .join(";");
+    };
+    // A name for what a mod added, whether it is in use or not.
+    const modThing = (id, list, ids) => names(list)[(menu?.[ids] ?? []).indexOf(id)] ?? id.split("/").pop().replace(/^./, (c) => c.toUpperCase());
     // The report of each game (the original's `Doc_Stastistiques.html`, which only kept the last
     // one): what the character got since the game started, or was taken up again. It is written
     // each time the game is saved, so that closing the window loses none; as numbers, to show
@@ -3727,16 +3826,19 @@
     const writeReport = (text, counts, character, seat) => {
       const now = Date.now();
       // (its first word is how the character starts)
-      if (!atStart[seat]) return void (atStart[seat] = { id: now, progress: parseProgress(text), counts });
+      if (!atStart[seat]) return void (atStart[seat] = { id: now, progress: rawProgress(text), counts });
       if (!prefs.record) return;
       const { id } = atStart[0];
       const start = atStart[seat];
       // (as the original, which kept nothing of a game of 10 s)
       if (now - id < 10000) return;
-      const progress = parseProgress(text);
+      const progress = rawProgress(text);
       const gained = (to, from) => to.map((v, i) => Math.max(0, v - (from[i] || 0)));
       const levels = Object.fromEntries(["b", "s", "r", "v", "o"].map((g) => [g, gained(levelsOf(progress, g), levelsOf(start.progress, g))]));
-      const row = { name: character, counts: gained(counts, start.counts), levels, kills: gained(progress.k ?? [], start.progress.k ?? []) };
+      // (those of mods, by id)
+      const gainedMore = (group, count) => Object.fromEntries(Object.entries(progress[group] ?? {}).map(([id, n]) => [id, count(n) - count(start.progress[group]?.[id] ?? 0)]).filter(([, n]) => n > 0));
+      const more = { skills: gainedMore("O", (xp) => levelsOf({ o: [xp] }, "o")[0]), kills: gainedMore("K", (n) => n) };
+      const row = { name: character, counts: gained(counts, start.counts), levels, more, kills: gained(progress.k ?? [], start.progress.k ?? []) };
       const written = reports().find((r) => r.id === id);
       const report = seat ? { ...written, id, second: row } : { id, ...row, second: written?.second };
       if (!report.levels) return;
@@ -3752,8 +3854,13 @@
       if (newGame || !record) record = { character: playing.characters[seat] ?? "", last: null };
       const c = characters.find((c) => c.name === record.character);
       if (c && record.last !== null) {
-        const [have, now, last] = [parseProgress(c.progress), parseProgress(text), parseProgress(record.last)];
+        const [have, now, last] = [rawProgress(c.progress), rawProgress(text), rawProgress(record.last)];
         for (const k of Object.keys(now)) {
+          if (!Array.isArray(now[k])) {
+            have[k] ??= {};
+            for (const [id, v] of Object.entries(now[k])) have[k][id] = (have[k][id] || 0) + Math.max(0, v - (last[k]?.[id] || 0));
+            continue;
+          }
           have[k] ??= [];
           now[k].forEach((v, i) => (have[k][i] = (have[k][i] || 0) + Math.max(0, v - (last[k]?.[i] || 0))));
           for (let i = 0; i < have[k].length; i++) have[k][i] ||= 0;
@@ -3789,11 +3896,17 @@
       } catch (e) {}
     };
     let races = null;
+    // whether we are in a room, whose mods hold (the lobby, below)
+    let inNetRoom = () => false;
     const raceName = (r, female) => (r.name[language] ?? r.name.FR)[female ? 1 : 0];
     const chosenCharacter = () => characters.find((c) => c.name === chosen);
+    // whether its race is there to play (else `mods`, those it needs, are off)
+    const available = (c) => !!c && (!races || races.races.some((r) => r.index === c.race));
+    const modNames = (mods) => (mods ?? []).map((m) => MOD_NAMES[m] ?? m).join(", ");
     // a character as in `characters=` (none: empty), with what it kept from its earlier games
-    // and the treasures it chose (`treasures`: ranks from 1; none kept: the free ones)
-    const characterText = (c, progress) => (c ? c.race + ":" + (c.female ? "f" : "m") + ":" + c.look.join(",") + (progress && (c.progress || c.treasures) ? ":" + (c.progress || "") : "") + (progress && c.treasures ? ":" + c.treasures.join(",") : "") : "");
+    // and the treasures it chose (`treasures`: ranks from 1, or the id of a mod's; none kept: the
+    // free ones)
+    const characterText = (c, progress) => (available(c) ? c.race + ":" + (c.female ? "f" : "m") + ":" + c.look.join(",") + (progress && (c.progress || c.treasures) ? ":" + (c.progress || "") : "") + (progress && c.treasures ? ":" + c.treasures.join(",") : "") : "");
     // the race of a character so written, in the language (none: empty)
     const raceOfText = (text) => {
       const [race, sex] = text.split(":");
@@ -3803,7 +3916,7 @@
     // the chosen character and the second player's, if any, as start options (none: the
     // villager as it is)
     const characterItems = (second) => {
-      const all = [chosenCharacter(), second].filter(Boolean);
+      const all = [chosenCharacter(), second].filter(available);
       const each = (f) => all.map((c) => encodeURIComponent(f(c))).join("+");
       return all.length ? ["names=" + each((c) => c.name), "characters=" + each((c) => characterText(c, true))] : [];
     };
@@ -3822,7 +3935,10 @@
     const showCharacters = () => {
       for (const select of document.querySelectorAll("#menu select.character")) {
         const options = [new Option(t("Un villageois"), "")];
-        for (const c of characters) options.push(new Option(c.name, c.name));
+        for (const c of characters) {
+          options.push(new Option(c.name, c.name));
+          options[options.length - 1].disabled = !available(c);
+        }
         if (races) options.push(new Option(t("Nouveau personnage…"), "\n"));
         select.replaceChildren(...options);
         select.value = chosen;
@@ -3842,7 +3958,7 @@
           choose(select.value);
         }
       });
-      pick.querySelector(".character-edit").addEventListener("click", () => races && openCharacter(chosenCharacter()));
+      pick.querySelector(".character-edit").addEventListener("click", () => races && (!chosen || available(chosenCharacter())) && openCharacter(chosenCharacter()));
       pick.querySelector(".character-delete").addEventListener("click", deleteCharacter);
       return pick;
     };
@@ -3863,7 +3979,9 @@
       const urls = new Map();
       for (const line of text.split("\n")) {
         const [path, , hash] = line.split("\t");
-        if (path) urls.set(path.toLowerCase(), "assets/" + path + (hash ? "?v=" + hash : ""));
+        if (!path) continue;
+        // (the mods are where their files say, see `key` in sim/src/files.rs)
+        for (const key of [path.toLowerCase(), path.toLowerCase().replace("mods/vrac/", "mods/")]) urls.set(key, "assets/" + path + (hash ? "?v=" + hash : ""));
       }
       return urls;
     });
@@ -4012,7 +4130,7 @@
       const error = !name ? "Entrez un nom." : taken ? "Un autre personnage possède déjà ce nom." : "";
       $("character-error").textContent = t(error);
       if (error) return;
-      const made = { name, race: race().index, female: draft.female, look: files(), progress: editing?.progress, team: editing?.team, treasures: editing?.race === race().index ? editing.treasures : undefined };
+      const made = { name, race: race().index, mods: race().mods, female: draft.female, look: files(), progress: editing?.progress, team: editing?.team, treasures: editing?.race === race().index ? editing.treasures : undefined };
       if (editing) {
         characters[characters.indexOf(editing)] = made;
         renamedCharacter(editing.name, name);
@@ -4122,6 +4240,7 @@
     const showMaker = () => {
       showMakerName();
       if (!races) return;
+      if (!races.races[making]) making = 0;
       const r = races.races[making];
       const sex = maker.elements.sex;
       if (!r.female) sex.value = "m";
@@ -4134,7 +4253,7 @@
     };
     const addCharacter = (name, r, female) => {
       const look = r.looks[female ? 1 : 0].map((l) => l[Math.floor(Math.random() * l.length)]);
-      characters.push({ name: name.charAt(0).toUpperCase() + name.slice(1), race: r.index, female, look });
+      characters.push({ name: name.charAt(0).toUpperCase() + name.slice(1), race: r.index, mods: r.mods, female, look });
       return characters[characters.length - 1].name;
     };
     const drawName = (female) => {
@@ -4224,10 +4343,12 @@
         ...all.flatMap((r) => {
           const cellsOf = (r) => {
             const gains = (group, named) => (r.levels[group] ?? []).map((n, i) => [n, named[i] ?? "?"]).filter(([n]) => n > 0).map(([n, name]) => `+${n} ${name}`);
-            const sum = (group) => (r.levels[group] ?? []).reduce((a, n) => a + n, 0);
+            const more = (what) => Object.entries(r.more?.[what] ?? {});
+            const sum = (group) => (r.levels[group] ?? []).reduce((a, n) => a + n, 0) + (group === "o" ? more("skills").reduce((a, [, n]) => a + n, 0) : 0);
             // (`Perso::level`)
             const level = 0.1 * sum("b") + 0.01 * (sum("s") + sum("r") + sum("v") + sum("o"));
             const kills = r.kills.map((n, i) => [n, names(n > 1 ? "manyRaces" : "races")[i] ?? "?"]).filter(([n]) => n > 0);
+            kills.push(...more("kills").map(([id, n]) => [n, modThing(id, n > 1 ? "manyRaces" : "races", "raceIds")]));
             kills.sort((a, b) => a[1].localeCompare(b[1], locale));
             return [
               [r.name || t("Un villageois")],
@@ -4235,7 +4356,7 @@
               r.counts[3] > 0 ? [String(r.counts[3])] : [],
               [number(level)],
               gains("b", texts.stats),
-              [...gains("s", names("special")), ...gains("r", names("resources")), ...gains("v", names("services")), ...gains("o", names("objects"))],
+              [...gains("s", names("special")), ...gains("r", names("resources")), ...gains("v", names("services")), ...gains("o", names("objects")), ...more("skills").map(([id, n]) => `+${n} ${modThing(id, "objects", "skillIds")}`)],
               kills.map(([n, name]) => `${n} ${name}`),
             ];
           };
@@ -4253,7 +4374,7 @@
     // The other documents of the menus. The tables come from the rules (see
     // sim/examples/support/documents.rs), once one is asked for.
     let tables = null;
-    const loadTables = () => (tables ??= fetch("documents.json").then((r) => r.json()).catch((e) => ((tables = null), Promise.reject(e))));
+    const loadTables = () => (tables ??= fetch(dataUrl("documents", modsInUse)).then((r) => r.json()).catch((e) => ((tables = null), Promise.reject(e))));
     const lineOf = (text, bold) => [bold ? make("b", { textContent: text }) : text, make("br")];
     const showTable = async (name) => {
       const [all, paths] = await Promise.all([loadTables(), urls]);
@@ -4407,8 +4528,8 @@
       const all = races?.races.find((r) => r.index === c.race)?.treasures ?? [];
       const [total, left, lacking] = menu?.fortune[language] ?? menu?.fortune.FR ?? [];
       const fortune = Math.floor(["s", "r", "v", "o"].flatMap((g) => levelsOf(p, g)).reduce((a, n) => a + n, 0) / 12);
-      const chosen = new Set(c.treasures ?? all.flatMap((o, i) => (o.price ? [] : [i + 1])));
-      const rest = () => fortune - all.reduce((a, o, i) => a + (chosen.has(i + 1) ? o.price : 0), 0);
+      const chosen = new Set(c.treasures ?? freeTreasures(all));
+      const rest = () => fortune - all.reduce((a, o) => a + (chosen.has(o.key) ? o.price : 0), 0);
       const colon = language === "FR" ? " : " : ": ";
       const remains = make("div", { textContent: left + colon + rest() });
       const box = $("character-skills");
@@ -4416,17 +4537,17 @@
         make("div", { textContent: total + colon + fortune }),
         remains,
         make("br"),
-        ...all.map((o, i) => {
+        ...all.map((o) => {
           const [name, description] = o.text[language] ?? o.text.FR;
-          const tick = make("input", { type: "checkbox", checked: chosen.has(i + 1) });
+          const tick = make("input", { type: "checkbox", checked: chosen.has(o.key) });
           tick.addEventListener("change", () => {
             if (tick.checked && o.price > rest()) {
               tick.checked = false;
               return alert(lacking + " " + name);
             }
-            if (tick.checked) chosen.add(i + 1);
-            else chosen.delete(i + 1);
-            c.treasures = [...chosen].sort((a, b) => a - b);
+            if (tick.checked) chosen.add(o.key);
+            else chosen.delete(o.key);
+            c.treasures = [...chosen];
             saveCharacters();
             remains.textContent = left + colon + rest();
           });
@@ -4448,16 +4569,24 @@
     const frenchNames = (list) => menu.lists.FR[list];
     const coefOf = (group, i) => COEFS[group][i] ?? COEFS[group];
     const lookName = (path) => path.split("/").pop().replace(/\.[^.]*$/, "");
-    const freeTreasures = (all) => all.flatMap((o, i) => (o.price ? [] : [i + 1]));
+    const freeTreasures = (all) => all.flatMap((o) => (o.price ? [] : [o.key]));
     const characterFile = (c) => {
       const p = parseProgress(c.progress);
       const r = races.races.find((r) => r.index === c.race);
+      // what it has from the mods that are off, by id
+      const raw = rawProgress(c.progress);
+      const others = [
+        ...Object.entries(raw.O ?? {}).filter(([id]) => !menu.skillIds.includes(id)).map(([id, xp]) => `compétence ${id} = ${xp}`),
+        ...Object.entries(raw.K ?? {}).filter(([id]) => !menu.raceIds.includes(id)).map(([id, n]) => `monstre ${id} = ${n}`),
+        ...(c.treasures ?? []).filter((k) => typeof k === "string" && !r.treasures.some((o) => o.key === k)).map((id) => `trésor ${id} = oui`),
+      ];
       const score = (group, i) => Number((BASE + levelOf(p[group]?.[i] ?? 0, coefOf(group, i))).toFixed(4));
       const chosen = new Set(c.treasures ?? freeTreasures(r.treasures));
       return [
         "[Personnage]",
         `Nom = ${c.name}`,
         `Race = ${r.name.FR[0]}`,
+        ...(r.mods.length ? [`Mod = ${modNames(r.mods)}`] : []),
         `Sexe = ${c.female ? "Féminin" : "Masculin"}`,
         `Equipe = ${c.team ?? 1}`,
         ...c.look.map((path, i) => `Apparence ${i + 1} = ${lookName(path)}`),
@@ -4469,15 +4598,16 @@
         ...SKILLS.flatMap(([group, list]) => frenchNames(list).map((name, i) => `${name} = ${score(group, i)}`)),
         "",
         "[Trésors]",
-        ...r.treasures.map((o, i) => `${o.text.FR[0]} = ${chosen.has(i + 1) ? "oui" : "non"}`),
+        ...r.treasures.map((o) => `${o.text.FR[0]} = ${chosen.has(o.key) ? "oui" : "non"}`),
         "",
         "[Bestiaire]",
         ...(p.k ?? []).flatMap((n, i) => (n > 0 ? [`${frenchNames("races")[i]} = ${n}`] : [])),
         "",
+        ...(others.length ? ["[Mods désactivés]", ...others, ""] : []),
       ];
     };
     const exportCharacters = () => {
-      const all = selected();
+      const all = selected().filter(available);
       if (!races || !all.length) return;
       const lines = [
         "; Vendetta - personnages. Ce fichier peut être modifié, puis importé dans le jeu.",
@@ -4507,7 +4637,7 @@
         if (title !== undefined) {
           const name = plainText(title);
           if (name === "personnage") found.push((sections = {}));
-          section = sections && ["personnage", "caracteristiques", "competences", "tresors", "bestiaire"].includes(name) ? (sections[name] ??= []) : null;
+          section = sections && ["personnage", "caracteristiques", "competences", "tresors", "bestiaire", "mods desactives"].includes(name) ? (sections[name] ??= []) : null;
           if (!section) ignored.push(line);
           continue;
         }
@@ -4517,11 +4647,11 @@
       }
       const made = found.flatMap((s) => {
         const own = Object.fromEntries((s.personnage ?? []).map(([k, v]) => [plainText(k), v]));
-        for (const [k, , line] of s.personnage ?? []) if (!/^(nom|race|sexe|equipe|apparence \d+)$/.test(plainText(k))) ignored.push(line);
+        for (const [k, , line] of s.personnage ?? []) if (!/^(nom|race|mod|sexe|equipe|apparence \d+)$/.test(plainText(k))) ignored.push(line);
         const name = (own.nom ?? "").replace(/[\\/:*?"<>|.]/g, " ").replace(/\s+/g, " ").trim().slice(0, 24).trim();
         const r = races.races.find((r) => r.name.FR.some((n) => plainText(n) === plainText(own.race ?? "")));
         if (!name || !r) {
-          ignored.push(`${name || "?"} : ${r ? t("Entrez un nom.") : t("race inconnue") + ` (${own.race ?? ""})`}`);
+          ignored.push(`${name || "?"} : ${r ? t("Entrez un nom.") : t(own.mod ? "race d'un mod désactivé" : "race inconnue") + ` (${own.mod ?? own.race ?? ""})`}`);
           return [];
         }
         const female = r.female && (!r.male || /^f/.test(plainText(own.sexe ?? "")));
@@ -4549,26 +4679,35 @@
           if (i < 0 || !/^\d{1,9}$/.test(v)) ignored.push(line);
           else put("k", i, Number(v));
         }
-        const c = { name, race: r.index, female, look, progress: progressText(p) || undefined, team: Math.min(MAX_PEOPLES, Math.max(1, Math.floor(number(own.equipe ?? "") || 1))) };
+        const extra = [];
+        for (const [k, v, line] of s["mods desactives"] ?? []) {
+          const [, kind, id] = /^(competence|monstre|tresor) (.+)$/i.exec(k.replace(/^\S+/, plainText)) ?? [];
+          const group = { competence: "O", monstre: "K" }[kind];
+          if (!kind || /[,;:~+&%]/.test(id) || (group && Number.isNaN(number(v)))) ignored.push(line);
+          else if (group) (p[group] ??= {})[id] = group === "K" ? Math.floor(number(v)) : number(v);
+          else extra.push(id);
+        }
+        const c = { name, race: r.index, mods: r.mods, female, look, progress: progressText(p) || undefined, team: Math.min(MAX_PEOPLES, Math.max(1, Math.floor(number(own.equipe ?? "") || 1))) };
         if (s.tresors) {
           const wanted = new Set();
           for (const [k, v, line] of s.tresors) {
             const i = r.treasures.findIndex((o) => plainText(o.text.FR[0]) === plainText(k));
             if (i < 0 || !/^(oui|non|1|0)$/.test(plainText(v))) ignored.push(line);
-            else if (/^(oui|1)$/.test(plainText(v))) wanted.add(i + 1);
+            else if (/^(oui|1)$/.test(plainText(v))) wanted.add(r.treasures[i].key);
           }
           // (those its fortune pays for)
           let fortune = Math.floor(total(parseProgress(c.progress), ["s", "r", "v", "o"]) / 12);
-          c.treasures = r.treasures.flatMap((o, i) => {
-            if (!wanted.has(i + 1)) return [];
+          c.treasures = r.treasures.flatMap((o) => {
+            if (!wanted.has(o.key)) return [];
             if (o.price > fortune) return ignored.push(`${name} : ${o.text.FR[0]} = oui (${menu.fortune[language]?.[2] ?? menu.fortune.FR[2]}${o.price})`), [];
             fortune -= o.price;
-            return [i + 1];
+            return [o.key];
           });
+          c.treasures.push(...extra);
         }
         return [c];
       });
-      return { made, ignored };
+      return { made, ignored, found: found.length };
     };
     // The window of the import: tells `text`, resolves to which of the `answers` is picked
     // (the last one with Escape).
@@ -4603,8 +4742,8 @@
         } catch (e) {
           text = new TextDecoder("windows-1252").decode(bytes);
         }
-        const { made, ignored } = readCharacters(text);
-        if (!made.length && !ignored.some((l) => l.includes(t("race inconnue")))) {
+        const { made, ignored, found } = readCharacters(text);
+        if (!found) {
           told.push(`${t("Ce fichier ne contient aucun personnage :")} ${file.name}`);
           continue;
         }
@@ -4723,13 +4862,19 @@
     }
     const showSide = () => {
       pickCharacter([["", t("Un villageois")], ...characters.map((c) => [c.name, c.name])], chosen);
-      for (const li of $("characters").children) if (marked.has(li.dataset.value)) li.setAttribute("aria-selected", true);
+      for (const li of $("characters").children) {
+        if (marked.has(li.dataset.value)) li.setAttribute("aria-selected", true);
+        const c = characters.find((c) => c.name === li.dataset.value);
+        if (!c || available(c)) continue;
+        li.classList.add("off");
+        li.title = t("Ce personnage vient d'un mod désactivé (Options > Mods) :") + " " + modNames(c.mods);
+      }
       const several = selected().length > 1 ? selected().length + " / " : "";
       $("character-count").textContent = characters.length > 1 ? several + characters.length + " " + t("Personnages") : "";
       const c = chosenCharacter();
       $("to-side").textContent = c?.name ?? t("Un villageois");
       const details = $("character-details");
-      for (const b of document.querySelectorAll('#menu [data-do="edit"], #menu [data-do="delete"], #menu [data-do="export"], #menu [data-do="sheet"]')) b.disabled = !c && (!["delete", "export"].includes(b.dataset.do) || !marked.size);
+      for (const b of document.querySelectorAll('#menu [data-do="edit"], #menu [data-do="delete"], #menu [data-do="export"], #menu [data-do="sheet"]')) b.disabled = (!c || (b.dataset.do !== "delete" && !available(c))) && (!["delete", "export"].includes(b.dataset.do) || !marked.size);
       details.replaceChildren(make("h2", { textContent: c?.name ?? t("Un villageois") }));
       if (c) {
         const r = races?.races.find((r) => r.index === c.race);
@@ -4744,7 +4889,7 @@
         const line = (name, value) => details.append(make("span", { textContent: t(name) + " :" }), typeof value === "string" ? make("span", { textContent: value }) : value);
         line("Niveau", String(Math.floor(1 + levelCount(p) + 1e-9)));
         line("Equipe", team);
-        line("Race", r ? raceName(r, c.female) : "");
+        line("Race", r ? raceName(r, c.female) : `(${modNames(c.mods)})`);
         line("Sexe", t(c.female ? "Féminin" : "Masculin"));
         ["Vie", "Energie", "Magie", "Moral", "Attaque", "Défense"].forEach((name, i) => line(name, statValue(p, i)));
         const canvas = make("canvas", { width: 24, height: 32 });
@@ -4774,26 +4919,53 @@
     });
     showCharacters();
     showMaker();
-    fetch("races.json")
-      .then((r) => r.json())
-      .then((data) => {
-        races = data;
-        menu = data.menu;
-        captions = menu.captions;
+    // What the lists offer, with these mods: true once it is another choice than before.
+    let modsInUse = [];
+    let modsAsked = null;
+    const useMods = async (mods) => {
+      const asked = mods.join("+");
+      if (asked === modsAsked) return false;
+      modsAsked = asked;
+      let data;
+      try {
+        data = await (await fetch(dataUrl("races", mods))).json();
+      } catch (e) {
+        if (asked === modsAsked) modsAsked = null;
+        console.warn("no races:", e);
+        return false;
+      }
+      if (asked !== modsAsked) return false;
+      // (the treasures' ranks are those among the game's own)
+      for (const r of data.races) {
+        let rank = 0;
+        for (const o of r.treasures) o.key = o.id || ++rank;
+      }
+      // (the arms of the mods before, which others now have the places of)
+      for (const o of menu?.objects ?? []) if (o.id) for (const b of form.querySelectorAll(`#armies input[value="${o.index}"]`)) b.checked = false;
+      const first = !races;
+      modsInUse = mods;
+      races = data;
+      menu = data.menu;
+      captions = menu.captions;
+      tables = null;
+      if (first) {
         translatePage(language);
         // (an address's settings, now that what their numbers stand for is known)
         if (linked) fill(hashItems());
-        showAll();
-        showCharacters();
-        showMaker();
+      } else closeInfo();
+      showAll();
+      showCharacters();
+      showMaker();
+      if (first) {
         // (back from a game)
         try {
           const back = sessionStorage.getItem(showReportKey);
           sessionStorage.removeItem(showReportKey);
           if (back && !$("menu").hidden) openReports();
         } catch (e) {}
-      })
-      .catch((e) => console.warn("no races:", e));
+      }
+      return true;
+    };
 
     // Network play (see the server crate): enter a room by creating one or with its code (or a
     // link with `#room=CODE`), pick a fief; the host sets the world and starts.
@@ -4804,7 +4976,9 @@
     const fail = (text) => ($("lobby-error").textContent = text);
     // the server's errors, as sentences
     const sentence = (m) => m.charAt(0).toUpperCase() + m.slice(1) + (language === "JA" || language === "ZH" ? "。" : ".");
+    // (its mods are then those of the lists)
     const inRoom = (yes) => {
+      if (!yes) useMods(chosenMods());
       $("enter").hidden = yes;
       $("room").hidden = !yes;
     };
@@ -4828,6 +5002,9 @@
       } catch (e) {}
     };
     let netRoom = null;
+    // (a room just made: its mods are first those of the options)
+    let freshRoom = false;
+    inNetRoom = () => !!netRoom && !$("room").hidden;
     // the room's settings, last told
     let roomItems = [];
     // whether the room's characters come as saved (else new, see client/src/options.rs)
@@ -4839,6 +5016,13 @@
       inRoom(true);
       $("room-code").textContent = msg.room;
       const host = msg.you === msg.host;
+      if (freshRoom && host && chosenMods().length && !msg.items.some((o) => o.startsWith("mods="))) send({ t: "settings", items: [...msg.items, "mods=" + chosenMods().join("+")] });
+      freshRoom = false;
+      useMods(modsOf(msg.items)).then((other) => other && !netStarted && netRoom === msg.room && showLobby(msg));
+      for (const b of settings.querySelectorAll("[data-mod]")) {
+        b.checked = modsOf(msg.items).includes(b.dataset.mod);
+        b.disabled = !host;
+      }
       for (const k of roomFields) {
         const el = settings.elements[k];
         if (el !== document.activeElement) el.value = roomValue(msg.items, k) || (k === "size" ? "128" : "");
@@ -5027,7 +5211,7 @@
       } catch (e) {}
       return n;
     };
-    $("create").addEventListener("click", () => name() && connect({ t: "create", name: name() }));
+    $("create").addEventListener("click", () => name() && ((freshRoom = true), connect({ t: "create", name: name() })));
     $("join").addEventListener("click", () => {
       const code = $("code").value.trim().toUpperCase();
       if (!code) return fail(t("Entrez le code de la partie."));
@@ -5049,6 +5233,7 @@
     $("room-start").addEventListener("click", () => send({ t: "start" }));
     document.querySelector('[data-share="room"]').addEventListener("click", () => shareRoom("room=" + netRoom));
     settings.addEventListener("input", () => {
+      settings.elements.mods.value = MODS.filter((m) => settings.querySelector(`[data-mod="${m}"]`).checked).join("+");
       const items = [];
       for (const k of roomFields) {
         const v = String(settings.elements[k].value).trim();
@@ -5085,6 +5270,7 @@
     } catch (e) {}
     const linked = hashItems().some((o) => [...fields, ...setupFields].some((k) => o.startsWith(k + "=")) || flags.includes(o));
     if (linked) fill(hashItems());
+    useMods(chosenMods());
     // The game loads at once, behind the menus.
     startGame();
     const at = hashItems();

@@ -618,11 +618,16 @@ impl World {
     /// `Charger_Sauvegarde_Tresor`: each treasure chosen (ranks in the race's `objects`; None:
     /// the free ones, which a new character preselects) and not owned yet is added, then the
     /// automatic uses run. One that the fortune left cannot pay is passed over.
-    pub fn load_talents(&mut self, rules: &Rules, i: usize, chosen: Option<&[usize]>) {
+    pub fn load_talents(&mut self, rules: &Rules, i: usize, chosen: Option<(&[usize], &[String])>) {
         let mut fortune = self.persos[i].fortune();
-        for (k, &o) in rules.races[self.persos[i].race].objects.iter().enumerate() {
+        // (the ranks are those among the game's own)
+        let mut rank = 0;
+        for &o in &rules.races[self.persos[i].race].objects {
+            let id = &rules.objects[o].mod_id;
+            let wanted = chosen.map(|(ranks, ids)| if id.is_empty() { ranks.contains(&rank) } else { ids.contains(id) });
+            rank += id.is_empty() as usize;
             let price = rules.objects[o].talent_price.max(0);
-            if chosen.map_or(price == 0, |c| c.contains(&k)) && price <= fortune && self.persos[i].object_count(o) == 0 {
+            if wanted.unwrap_or(price == 0) && price <= fortune && self.persos[i].object_count(o) == 0 {
                 fortune -= price;
                 self.persos[i].add_race_object(rules, o);
                 self.auto_use(rules, i);

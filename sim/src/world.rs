@@ -175,6 +175,8 @@ pub struct CharacterSetup {
     pub progress: Option<crate::stats::Progress>,
     /// The treasures it takes along, as ranks in its race's `objects` (None: the free ones).
     pub treasures: Option<Vec<usize>>,
+    /// Those of the mods, by their `mod_id` (`treasures` only ranks the game's own).
+    pub mod_treasures: Vec<String>,
 }
 
 impl CharacterSetup {
@@ -363,7 +365,7 @@ impl World {
                         progressed.push((i, progress));
                     }
                     if let Some(chosen) = &c.treasures {
-                        treasures.push((i, chosen.as_slice()));
+                        treasures.push((i, (chosen.as_slice(), c.mod_treasures.as_slice())));
                     }
                 }
                 world.player.get_or_insert(i);

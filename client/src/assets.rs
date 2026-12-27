@@ -137,7 +137,8 @@ impl Manifest {
             || lower.ends_with(".ia")
             || lower.ends_with(".snr")
             || lower.starts_with("cartes/")
-            || lower.starts_with("sons/");
+            || lower.starts_with("sons/")
+            || lower.starts_with("mods/") && lower.ends_with(".wav");
         wanted && !lower.ends_with("apercu.png") && !lower.ends_with("carte.png")
     }
 
@@ -401,8 +402,12 @@ impl Textures {
         self.pixels.get(&key(path))
     }
 
-    /// The path of the appearance sheet an object names (`FichierApparence`).
-    pub fn appearance(&self, name: &str) -> Option<&str> {
+    /// The path of the appearance sheet an object names (`FichierApparence`; mods may give the
+    /// folder it is in).
+    pub fn appearance<'a>(&'a self, name: &'a str) -> Option<&'a str> {
+        if name.contains('\\') {
+            return Some(name);
+        }
         self.appearances.get(&name.to_lowercase()).map(String::as_str)
     }
 }

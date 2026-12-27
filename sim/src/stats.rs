@@ -57,12 +57,17 @@ pub struct Progress {
     pub services: Vec<f64>,
     pub objects: Vec<f64>,
     pub bestiary: Vec<i64>,
+    /// The object skills and the races mods add, by their `mod_id`: the lists above only have
+    /// the game's own, whose ranks do not depend on the mods.
+    pub mod_objects: Vec<(String, f64)>,
+    pub mod_bestiary: Vec<(String, i64)>,
 }
 
 impl Progress {
     /// As text: `b=…;s=…;r=…;v=…;o=…;k=…`, the XP of the bars, the special, resource, service
     /// and object skills, and the kills per race, each a list of numbers (to the hundredth;
-    /// without the trailing zeros, nor an empty list).
+    /// without the trailing zeros, nor an empty list). Then `O=…;K=…`, the object skills and the
+    /// kills of the mods, each `id~number`.
     pub fn text(&self) -> String {
         fn list(v: impl Iterator<Item = String>) -> String {
             let mut v: Vec<String> = v.collect();
@@ -71,14 +76,17 @@ impl Progress {
             }
             v.join(",")
         }
-        let xp = |v: &[f64]| {
-            list(v.iter().map(|x| {
-                let s = format!("{x:.2}");
-                let s = s.trim_end_matches('0').trim_end_matches('.');
-                if s == "-0" { "0".to_owned() } else { s.to_owned() }
-            }))
+        let number = |x: &f64| {
+            let s = format!("{x:.2}");
+            let s = s.trim_end_matches('0').trim_end_matches('.');
+            if s == "-0" { "0".to_owned() } else { s.to_owned() }
         };
-        let groups = [("b", xp(&self.bars)), ("s", xp(&self.special)), ("r", xp(&self.resources)), ("v", xp(&self.services)), ("o", xp(&self.objects)), ("k", list(self.bestiary.iter().map(i64::to_string)))];
+        let xp = |v: &[f64]| list(v.iter().map(number));
+        let named = |v: Vec<(&String, String)>| v.iter().filter(|(_, n)| n != "0").map(|(id, n)| format!("{id}~{n}")).collect::<Vec<_>>().join(",");
+        let groups = [("b", xp(&self.bars)), ("s", xp(&self.special)), ("r", xp(&self.resources)), ("v", xp(&self.services)), ("o", xp(&self.objects)), ("k", list(self.bestiary.iter().map(i64::to_string))),
+            ("O", named(self.mod_objects.iter().map(|(id, x)| (id, number(x))).collect())),
+            ("K", named(self.mod_bestiary.iter().map(|(id, n)| (id, n.to_string())).collect())),
+        ];
         groups.iter().filter(|(_, v)| !v.is_empty()).map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join(";")
     }
 
@@ -96,6 +104,8 @@ impl Progress {
                 "v" => p.services = xp()?,
                 "o" => p.objects = xp()?,
                 "k" => p.bestiary = numbers().map(|x| x.parse().ok().filter(|x| *x >= 0)).collect::<Option<_>>()?,
+                "O" => p.mod_objects = numbers().map(|x| x.split_once('~').and_then(|(id, x)| Some((id.to_owned(), x.parse::<f64>().ok().filter(|x| x.is_finite() && *x >= 0.0)?)))).collect::<Option<_>>()?,
+                "K" => p.mod_bestiary = numbers().map(|x| x.split_once('~').and_then(|(id, x)| Some((id.to_owned(), x.parse().ok().filter(|x| *x >= 0)?)))).collect::<Option<_>>()?,
                 _ => return None,
             }
         }
@@ -105,15 +115,17 @@ impl Progress {
 
 impl Perso {
     /// What the character would keep (see [`Progress`]).
-    pub fn progress(&self) -> Progress {
-        let xp = |v: &[crate::perso::Skill]| v.iter().map(|s| s.xp.exp).collect();
+    pub fn progress(&self, rules: &Rules) -> Progress {
+        let xp = |v: &[crate::perso::Skill]| -> Vec<f64> { v.iter().map(|s| s.xp.exp).collect() };
         Progress {
             bars: self.bar_xp.iter().map(|x| x.exp).collect(),
             special: xp(&self.special),
             resources: xp(&self.resource_skills),
             services: xp(&self.services),
-            objects: xp(&self.objects),
-            bestiary: self.bestiary.clone(),
+            objects: xp(&self.objects).into_iter().zip(&rules.item_skill_ids).filter(|(_, id)| id.is_empty()).map(|(x, _)| x).collect(),
+            bestiary: self.bestiary.iter().zip(&rules.races).filter(|(_, r)| r.mod_id.is_empty()).map(|(&n, _)| n).collect(),
+            mod_objects: rules.item_skill_ids.iter().zip(&self.objects).filter(|(id, _)| !id.is_empty()).map(|(id, s)| (id.clone(), s.xp.exp)).collect(),
+            mod_bestiary: rules.races.iter().zip(&self.bestiary).filter(|(r, _)| !r.mod_id.is_empty()).map(|(r, &n)| (r.mod_id.clone(), n)).collect(),
         }
     }
 
@@ -138,8 +150,19 @@ impl Perso {
                 self.train(rules, t, 0.0);
             }
         }
+        for (id, v) in &progress.mod_objects {
+            if let Some(i) = rules.item_skill_ids.iter().position(|x| x == id) {
+                self.objects[i].xp.exp = *v;
+                self.train(rules, Trained::Object(i), 0.0);
+            }
+        }
         for (k, &v) in self.bestiary.iter_mut().zip(&progress.bestiary) {
             *k = v;
+        }
+        for (id, v) in &progress.mod_bestiary {
+            if let Some(i) = rules.races.iter().position(|r| r.mod_id == *id) {
+                self.bestiary[i] = *v;
+            }
         }
         self.update_bonus(rules);
         for (i, s) in bars.into_iter().enumerate() {
@@ -158,7 +181,7 @@ impl Perso {
             resources: vec![xp; self.resource_skills.len()],
             services: vec![xp; self.services.len()],
             objects: vec![xp; self.objects.len()],
-            bestiary: Vec::new(),
+            ..Default::default()
         };
         self.set_progress(rules, &progress);
     }

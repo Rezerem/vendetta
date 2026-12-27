@@ -1,8 +1,11 @@
 //! Converts an installed copy of the original game into web-friendly assets.
 //!
 //! usage: assetconv GAME_DIR OUT_DIR
+//!        assetconv mods OUT_DIR
 //!
-//! - `Images/**/*.bmp` become PNGs quantised to RGB565 like the original's 16-bit display,
+//! The second form makes the images of `Mods` transparent in assets converted before they were.
+//!
+//! - `Images/**/*.bmp` and `Mods/**/*.bmp` become PNGs quantised to RGB565 like the original's 16-bit display,
 //!   where black (the DirectDraw colour key) is transparent. Checkerboard dithers, which the original used to fake translucency,
 //!   are replaced with real alpha.
 //! - Other BMPs (map data) become opaque PNGs, pixel for pixel.
@@ -23,6 +26,9 @@ fn main() {
     if args.len() != 3 && args.len() != 4 {
         eprintln!("usage: {} GAME_DIR OUT_DIR [SOUNDFONT.sf2]", args[0]);
         std::process::exit(2);
+    }
+    if args[1] == "mods" {
+        return mod_sprites(Path::new(&args[2]));
     }
     let src = PathBuf::from(&args[1]);
     let out = PathBuf::from(&args[2]);
@@ -69,7 +75,7 @@ fn main() {
                         continue;
                     }
                 };
-                let img = if rel_str.starts_with("Images/") {
+                let img = if rel_str.starts_with("Images/") || rel_str.starts_with("Mods/") {
                     convert_sprite(&rel_str, img)
                 } else {
                     img
@@ -99,6 +105,37 @@ fn main() {
     manifest.sort();
     fs::write(out.join("manifest.txt"), manifest.join("\n") + "\n").unwrap();
     eprintln!("wrote {} files", manifest.len());
+}
+
+/// Converts the images of `Mods` still as they were in the BMPs: those without a transparent
+/// pixel.
+fn mod_sprites(out: &Path) {
+    let mut files = Vec::new();
+    walk(&out.join("Mods"), &mut files);
+    let path = out.join("manifest.txt");
+    let mut manifest: Vec<String> = fs::read_to_string(&path).unwrap().lines().map(str::to_owned).collect();
+    let mut count = 0;
+    for file in files.iter().filter(|f| f.extension().is_some_and(|e| e == "png")) {
+        let img = image::open(file).unwrap().to_rgba8();
+        if img.pixels().any(|p| p[3] != 255) {
+            continue;
+        }
+        let rel = file.strip_prefix(out).unwrap();
+        let name = rel.to_string_lossy().replace('\\', "/");
+        let sprite = convert_sprite(&name, img.clone());
+        if sprite == img {
+            continue;
+        }
+        save_png(&sprite, file);
+        manifest.retain(|l| l.split('\t').next() != Some(name.as_str()));
+        record(&mut manifest, rel, file);
+        count += 1;
+    }
+    if count > 0 {
+        manifest.sort();
+        fs::write(&path, manifest.join("\n") + "\n").unwrap();
+    }
+    eprintln!("{count} images of mods converted");
 }
 
 /// Writes an image as a PNG made as small as it losslessly can be (palettes, fewer channels,

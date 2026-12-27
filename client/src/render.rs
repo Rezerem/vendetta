@@ -24,14 +24,15 @@ pub fn castle_image(rules: &Rules, people: usize) -> String {
 /// Images the game needs, grouped by the loading screen's messages: (terrain and decors,
 /// characters). Every character, equipment and effect sheet is loaded, those of summons and
 /// projectiles too, so that nothing is missing mid-game.
-pub fn images(rules: &Rules, manifest: &Manifest) -> (Vec<String>, Vec<String>) {
+pub fn images(rules: &Rules, manifest: &Manifest, mods: &[String]) -> (Vec<String>, Vec<String>) {
     let mut terrain: Vec<String> = [TILESET, RESOURCES, TREASURES].map(String::from).to_vec();
     terrain.extend(rules.buildings.iter().map(|b| format!("{}.bmp", b.image)));
     terrain.extend(rules.decors.iter().map(|d| decor_image(&d.image)));
     terrain.extend((0..rules.peoples.len()).map(|p| castle_image(rules, p)));
     let sheets = ["Images/Persos/", "Images/Apparences/", "Images/Effets/"];
+    let of_mods = |p: &str| sim::files::key(p).split('/').nth(1).is_some_and(|m| mods.iter().any(|x| x == m));
     let persos = (manifest.entries.iter())
-        .filter(|(p, _)| p.ends_with(".png") && sheets.iter().any(|s| p.starts_with(s)))
+        .filter(|(p, _)| p.ends_with(".png") && (sheets.iter().any(|s| p.starts_with(s)) || p.starts_with("Mods/") && of_mods(p)))
         .map(|(p, _)| p.clone())
         .collect();
     (terrain, persos)

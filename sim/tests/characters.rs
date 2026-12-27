@@ -22,7 +22,7 @@ fn load() -> Option<(Files, Rules)> {
 /// A character of `race` and sex, with the last file of each of its lists.
 fn character(rules: &Rules, race: usize, female: bool) -> CharacterSetup {
     let look = rules.races[race].look_files[female as usize].iter().filter(|l| !l.is_empty()).map(|l| l.last().unwrap().clone()).collect();
-    CharacterSetup { race, female, look, progress: None, treasures: None }
+    CharacterSetup { race, female, look, progress: None, treasures: None, mod_treasures: Vec::new() }
 }
 
 fn player(rules: &Rules, files: &Files, characters: Vec<Option<CharacterSetup>>) -> sim::perso::Perso {
@@ -79,12 +79,12 @@ fn keeps_its_progress() {
         trained.train(&rules, t, gain);
     }
     trained.bestiary[2] = 7;
-    let progress = trained.progress();
+    let progress = trained.progress(&rules);
     assert_eq!(Progress::parse(&progress.text()).map(|p| p.text()), Some(progress.text()));
     let mut c = character(&rules, race, false);
     c.progress = Some(progress.clone());
     let p = player(&rules, &files, vec![Some(c)]);
-    assert_eq!(p.progress(), progress);
+    assert_eq!(p.progress(&rules), progress);
     assert_eq!(p.max, trained.max);
     assert!(p.max[0] > player(&rules, &files, vec![Some(character(&rules, race, false))]).max[0]);
     let levels = |p: &sim::perso::Perso| (p.bar_xp.map(|x| x.level), [&p.special, &p.resource_skills, &p.services, &p.objects].map(|v| v.iter().map(|s| (s.carac, s.xp.level)).collect::<Vec<_>>()));
@@ -137,7 +137,7 @@ fn takes_its_treasures() {
 #[test]
 fn progress_text() {
     use sim::stats::Progress;
-    let p = Progress { bars: vec![1.0, 0.5, 0.0, 0.0], special: vec![0.0; 4], resources: vec![], services: vec![0.126], objects: vec![], bestiary: vec![0, 3, 0] };
+    let p = Progress { bars: vec![1.0, 0.5, 0.0, 0.0], special: vec![0.0; 4], resources: vec![], services: vec![0.126], objects: vec![], bestiary: vec![0, 3, 0], ..Default::default() };
     assert_eq!(p.text(), "b=1,0.5;v=0.13;k=0,3");
     assert_eq!(Progress::parse("b=1,0.5;v=0.13;k=0,3").map(|p| p.text()), Some(p.text()));
     for bad in ["b=x", "q=1", "b=-1", "k=1.5", "b"] {

@@ -69,6 +69,8 @@ pub struct Race {
     pub description: String,
     /// `Portrait`: the race's picture (`Images\Portraits\...`), as written.
     pub portrait: String,
+    /// What stands for it whatever the mods (`Record::mod_id`), empty for the game's own.
+    pub mod_id: String,
     /// `RestrictionFeminin`: never female.
     pub no_female: bool,
     /// `RestrictionMaculin` (sic): never male. Misspelled variants in the data are ignored.
@@ -173,6 +175,10 @@ pub struct Rules {
     pub objects: Vec<ObjectType>,
     /// Item skill names (`ParamCompetencesObjets`), index 0 is "Sans".
     pub item_skills: Vec<String>,
+    /// What stands for each whatever the mods (`Record::mod_id`), empty for the game's own.
+    pub item_skill_ids: Vec<String>,
+    /// How many of each race's `objects`, the last ones, are everyone's.
+    pub common_objects: usize,
     /// Special skill names: 0 build, 1 demolish, 2 critical hit, 3 bargaining.
     pub special_skills: Vec<String>,
     /// Index 0 is the "none" service.
@@ -466,11 +472,29 @@ impl Rules {
         let objects_of = |r: &Record, count: &str, key: &str| -> Vec<usize> {
             (1..=r.int(count, 0)).map(|j| crate::vb::clng(r.num_j(key, j, 1.0) - 1.0).max(0) as usize).collect()
         };
-        let common = objects_of(params.global(Kind::Races), "NombreObjets", "Objet");
+        let mut common = objects_of(params.global(Kind::Races), "NombreObjets", "Objet");
+        // `TresorRace` and `EquipementRace`, only in mods: objects that say whose they are
+        // (treasure of the race 0: everyone's).
+        let mut given: Vec<[Vec<usize>; 2]> = vec![Default::default(); params.list(Kind::Races).len()];
+        for (o, r) in params.list(Kind::Objets).iter().enumerate() {
+            for (k, key) in ["TresorRace", "EquipementRace"].into_iter().enumerate() {
+                for v in r.all(key) {
+                    match crate::vb::clng(crate::ini::vb_val(v)) {
+                        0 if k == 0 => common.push(o),
+                        n => {
+                            if let Some(race) = usize::try_from(n - 1).ok().and_then(|n| given.get_mut(n)) {
+                                race[k].push(o);
+                            }
+                        }
+                    }
+                }
+            }
+        }
         let races: Vec<Race> = params
             .list(Kind::Races)
             .iter()
-            .map(|r| {
+            .zip(given)
+            .map(|(r, [treasures, worn])| {
                 let sexed = |base: &str, j: i64| -> BySex<String> {
                     let m = format!("{base}M");
                     let f = format!("{base}F");
@@ -492,6 +516,7 @@ impl Rules {
                     playable: r.flag("Jouable"),
                     description: r.get_l("Description", &suffix).unwrap_or("").to_owned(),
                     portrait: r.get("Portrait").unwrap_or("").to_owned(),
+                    mod_id: r.mod_id(),
                     no_female: r.flag("RestrictionFeminin"),
                     no_male: r.flag("RestrictionMaculin"),
                     size: (r.int("Largeur", 0) as i32, r.int("Hauteur", 0) as i32),
@@ -540,8 +565,8 @@ impl Rules {
                         .map(|v| crate::ini::vb_val(v) != 0.0)
                         .unwrap_or(false),
                     full_restore: r.flag("RestaurationComplete"),
-                    equipment: objects_of(r, "NombreEquipement", "Equipement"),
-                    objects: objects_of(r, "NombreObjets", "Objet").into_iter().chain(common.iter().copied()).collect(),
+                    equipment: objects_of(r, "NombreEquipement", "Equipement").into_iter().chain(worn).collect(),
+                    objects: objects_of(r, "NombreObjets", "Objet").into_iter().chain(treasures).chain(common.iter().copied()).collect(),
                     mount: r.flag("UtilisationMonture"),
                     resistances: {
                         let mut v: Vec<f64> = (1..=nresist as i64)
@@ -681,6 +706,8 @@ impl Rules {
             building_order: eco.building_order,
             objects: eco.objects,
             item_skills: eco.item_skills,
+            item_skill_ids: eco.item_skill_ids,
+            common_objects: common.len(),
             special_skills: eco.special_skills,
             services: eco.services,
             treasures: eco.treasures,

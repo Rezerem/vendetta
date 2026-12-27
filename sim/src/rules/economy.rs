@@ -177,7 +177,7 @@ pub struct ObjectType {
     pub use_range: i64,
     /// `Experience`: item skill XP per use.
     pub experience: f64,
-    /// `Invocation`: race summoned, -1 for none (the relative `+N` forms of mods are not handled).
+    /// `Invocation`: race summoned, -1 for none.
     pub invocation: i64,
     /// `InvocationIA_Fichier`
     pub invocation_ai: String,
@@ -212,6 +212,8 @@ pub struct ObjectType {
     pub mount: bool,
     pub flying: bool,
     pub talent_price: i64,
+    /// What stands for it whatever the mods (`Record::mod_id`), empty for the game's own.
+    pub mod_id: String,
     /// `FabricationBatiment`: building IDs this object is appended to (mods).
     made_in: Vec<String>,
 }
@@ -288,6 +290,8 @@ pub struct Economy {
     pub building_order: Vec<usize>,
     pub objects: Vec<ObjectType>,
     pub item_skills: Vec<String>,
+    /// `Record::mod_id` of each.
+    pub item_skill_ids: Vec<String>,
     pub special_skills: Vec<String>,
     pub services: Vec<Service>,
     pub treasures: Vec<TreasureTier>,
@@ -351,6 +355,8 @@ pub fn load(files: &Files, lang: &str, suffix: &str, params: &Params, epochs: us
         .map(|r| r.get_l("Nom", suffix).unwrap_or("").to_owned())
         .collect();
 
+    let item_skill_ids = params.list(Kind::CompetencesObjets).iter().map(Record::mod_id).collect();
+
     let default_path = params
         .list(Kind::Batiments)
         .iter()
@@ -376,7 +382,7 @@ pub fn load(files: &Files, lang: &str, suffix: &str, params: &Params, epochs: us
             BuildingType {
                 id: r.id.clone(),
                 female: r.flag(&format!("Feminin{suffix}")),
-                button_image: r.get("ImageBouton").filter(|s| !s.is_empty()).unwrap_or(&image).to_owned(),
+                button_image: format!("{}{}", r.get("CheminImageBouton").unwrap_or(""), r.get("ImageBouton").filter(|s| !s.is_empty()).unwrap_or(&image)),
                 image: format!("{path}{image}"),
                 name,
                 job: [
@@ -517,10 +523,14 @@ pub fn load(files: &Files, lang: &str, suffix: &str, params: &Params, epochs: us
                 ammo: r.get("PerteRessourceIndice").map_or(0, |v| clng(vb_val(v) - 1.0)),
                 ammo_quantity: single(r.num("PerteRessourceQuantite", 0.0)),
                 poison: single(r.num("Poison", 0.0)),
-                appearance: [
-                    super::last_of(r, &["FichierApparence", "FichierApparenceM"], 0, "\0").unwrap_or("").to_owned(),
-                    super::last_of(r, &["FichierApparence", "FichierApparenceF"], 0, "\0").unwrap_or("").to_owned(),
-                ],
+                // (`CheminApparence`, only in mods: the folder it is in)
+                appearance: ["FichierApparenceM", "FichierApparenceF"].map(|k| {
+                    let file = super::last_of(r, &["FichierApparence", k], 0, "\0").unwrap_or("");
+                    match r.get("CheminApparence").filter(|p| !p.is_empty() && !file.is_empty()) {
+                        Some(path) => format!("{}\\{file}", path.trim_end_matches('\\')),
+                        None => file.to_owned(),
+                    }
+                }),
                 appearance_size: (int(r, "ApparenceLargeur"), int(r, "ApparenceHauteur")),
                 appearance_offset: [(0, 0), (dir('H'), diry('H')), (dir('D'), diry('D')), (dir('B'), diry('B')), (dir('G'), diry('G'))],
                 appearance_front: [false, front('H'), front('D'), front('B'), front('G')],
@@ -554,6 +564,7 @@ pub fn load(files: &Files, lang: &str, suffix: &str, params: &Params, epochs: us
                 mount: r.flag("Monture"),
                 flying: r.flag("Volant"),
                 talent_price: r.get("PrixTalents").or(r.get("PrixTalent")).map(|v| clng(vb_val(v))).unwrap_or(0),
+                mod_id: r.mod_id(),
                 made_in: r.all("FabricationBatiment").map(str::to_owned).collect(),
             }
         })
@@ -672,6 +683,7 @@ pub fn load(files: &Files, lang: &str, suffix: &str, params: &Params, epochs: us
         building_order,
         objects,
         item_skills,
+        item_skill_ids,
         special_skills,
         services,
         treasures,

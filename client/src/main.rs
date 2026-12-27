@@ -325,7 +325,7 @@ async fn load_game(progress: loading::Progress) -> Result<Loaded, String> {
         }
     }
     let mut textures = assets::Textures::new(&manifest);
-    let (terrain, persos) = render::images(&rules, &manifest);
+    let (terrain, persos) = render::images(&rules, &manifest, files.mods());
     let hud = hud::images(&rules, &languages);
     let all: Vec<String> = terrain.iter().chain(&persos).chain(&hud).cloned().collect();
     let images: u64 = textures.missing(&all).iter().map(|p| assets::image_work(manifest.size(p))).sum();
@@ -335,12 +335,23 @@ async fn load_game(progress: loading::Progress) -> Result<Loaded, String> {
     textures.load_all(&manifest, &persos, &progress, &progress.label(6)).await;
     textures.load_all(&manifest, &hud, &progress, &progress.label(10)).await;
     progress.message(&progress.label(11));
-    let effects = effects::Effects::new(&files, &progress).await;
+    let mut effects = effects::Effects::new(&files, &progress).await;
     // The page loads the game behind its menus: the world waits for a game to be chosen.
     // (a frame at a time: `wait_seconds` takes off the last frame's duration, so it is over at
     // once after a slow frame, and would spin here forever)
     while !storage::started() {
         assets::yield_now().await;
+    }
+    let options = options::Options::load();
+    // The mods of that game: only now are they known.
+    if !options.mods.is_empty() {
+        files.set_mods(&options.mods);
+        rules = Rules::load(&files, &lang)?;
+        let (terrain, persos) = render::images(&rules, &manifest, files.mods());
+        let all: Vec<String> = terrain.into_iter().chain(persos).chain(hud::images(&rules, &languages)).collect();
+        progress.expect(textures.missing(&all).iter().map(|p| assets::image_work(manifest.size(p))).sum());
+        textures.load_all(&manifest, &all, &progress, &progress.label(6)).await;
+        effects.add_mods(&files).await;
     }
     // a language chosen in the menus meanwhile (the game then finds its command done)
     let chosen = lang::choose(&languages).folder;
@@ -354,7 +365,6 @@ async fn load_game(progress: loading::Progress) -> Result<Loaded, String> {
         }
     }
     progress.message(&progress.label(2));
-    let options = options::Options::load();
     options.set_rules(&mut rules);
     let touch_screen = storage::touch_screen();
     layout::set_touch(storage::layout().or(options.touch).unwrap_or(touch_screen));
@@ -476,13 +486,13 @@ async fn main() {
         std::iter::once(first).chain(other.then(second).flatten()).collect()
     };
     let player = players[0];
-    let report_progress = |world: &World, new_game: bool| {
+    let report_progress = |world: &World, rules: &Rules, new_game: bool| {
         for (seat, &player) in players.iter().enumerate() {
             let p = &world.persos[player];
-            storage::progress(&p.progress().text(), new_game, seat, p.frags, p.deaths);
+            storage::progress(&p.progress(rules).text(), new_game, seat, p.frags, p.deaths);
         }
     };
-    report_progress(&world, created);
+    report_progress(&world, &rules, created);
     // In network play, the world starts with the server's first tick, once the players have made their worlds.
     // Coming back to a game in progress, the ticks missed are played first, as fast as can be.
     if let Some(net) = &mut net {
@@ -1137,7 +1147,7 @@ async fn main() {
                 save_size = bytes.len();
                 storage::store(if net.is_some() { NET_SAVE } else { "save" }, &bytes);
             });
-            report_progress(&world, false);
+            report_progress(&world, &rules, false);
         }
         if quit {
             storage::quit();

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2 (2026-12-27)
+
+- **Mods**: the original's three mods, each on or off in Options > Mods: SylPack (the centaur and the imp to play, the golem people, 25 objects), Magie effigique (the sculpture workshop and its ten effigies) and Magie shamanique (the grove, its bears and tigers). A saved game keeps its own; in a room, the host's hold for everyone. What characters earn from a mod is kept while it is off.
+
 ## v1.1 (2026-12-27)
 
 - **Characters as files**: Personnages > Exporter saves the selected characters in a text file, which can be changed in a text editor; Importer, or dropping the file on the menus, adds them to another player's. The HTML sheet is now Personnages > Fiche du personnage.

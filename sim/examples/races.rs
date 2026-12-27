@@ -1,12 +1,14 @@
 //! The playable races, for the page's character window: `cargo run --release -p sim --example
-//! races [assets] > dist/races.json` (build-web.sh). For each race: its index in the rules, the
+//! races [assets] [dist]` writes `races.json` there (build-web.sh), and `races-<n>.json` for each
+//! choice of player mods, `n` having a bit for each of `Files::available_mods`. For each race: its index in the rules, the
 //! sexes it allows, whether its look is a whole sheet, its portrait, and its look's files for
 //! each sex (keys as `Files` lists them, one list per category); its name (male and female)
 //! and description in each language of `Langues.ini`, by suffix; its treasures' prices, names
-//! and descriptions (`treasures`, by the same languages). Also the random names, male
+//! and descriptions (`treasures`, by the same languages; those of mods also have an `id`, their
+//! `mod_id`); the mods without which it is not playable (`mods`). Also the random names, male
 //! and female, what the setup screen's lists offer (`menu`, see [`menu`]), and what the window
-//! about the races tells of each (`info`, see [`race_info`]). With a second argument
-//! `documents`, the tables of the menu "Documents" instead (`dist/documents.json`).
+//! about the races tells of each (`info`, see [`race_info`]). Beside
+//! each, `documents.json` has the tables of the menu "Documents". Prints the names of the files.
 
 #[path = "support/documents.rs"]
 mod documents;
@@ -57,6 +59,7 @@ fn caption(s: &str) -> String {
 /// - `scenarios` and `campaigns`: by language folder, their files and descriptions;
 /// - `captions`: by language, the original's captions from their French;
 /// - `report`: by language, the texts of the report of a game (spec/02-world.md §6.5);
+/// - `skillIds` and `raceIds`: the `mod_id` of each object skill and race, empty for the game's own;
 /// - `fortune`: by language, the texts about the treasures (total, left, lacking).
 fn menu(files: &Files, folders: &[Language], langs: &[(String, Rules)]) -> String {
     let ini = |path: &str| files.text(path).map(Ini::parse);
@@ -113,7 +116,7 @@ fn menu(files: &Files, folders: &[Language], langs: &[(String, Rules)]) -> Strin
 
     let first = &langs[0].1;
     let arms = (0..first.objects.len()).filter(|&i| !first.objects[i].unique && first.objects[i].price > 0);
-    let objects = list(arms, |i| format!("{{\"index\":{i},\"name\":{}}}", rules(&|r| quote(&r.objects[i].name))));
+    let objects = list(arms, |i| format!("{{\"index\":{i},\"id\":{},\"name\":{}}}", quote(&first.objects[i].mod_id), rules(&|r| quote(&r.objects[i].name))));
 
     // the files as they are written (`Files` lists them in lower case)
     let manifest = files.text("manifest.txt").unwrap_or_default();
@@ -199,8 +202,10 @@ fn menu(files: &Files, folders: &[Language], langs: &[(String, Rules)]) -> Strin
         list(["EtiquetteFortuneTotale", "EtiquetteFortuneRestante", "MessageFortuneManquante"], |key| quote(&globals.as_ref().and_then(|f| f.get("Parametres_Globales", key)).map(caption).unwrap_or_default()))
     });
 
+    let skill_ids = list(&first.item_skill_ids, |s| quote(s));
+    let race_ids = list(&first.races, |r| quote(&r.mod_id));
     format!(
-        "{{\"report\":{report},\"fortune\":{fortune},\"lists\":{lists},\"sizes\":{sizes},\"abundances\":{abundances},\"resurrections\":{resurrections},\"speeds\":{speeds},\
+        "{{\"skillIds\":{skill_ids},\"raceIds\":{race_ids},\"report\":{report},\"fortune\":{fortune},\"lists\":{lists},\"sizes\":{sizes},\"abundances\":{abundances},\"resurrections\":{resurrections},\"speeds\":{speeds},\
          \"difficulties\":{difficulties},\"objects\":{objects},\"maps\":{maps},\"scenarios\":{scenarios},\"campaigns\":{campaigns},\"captions\":{captions}}}"
     )
 }
@@ -222,7 +227,6 @@ fn race_info(files: &Files, folders: &[Language], langs: &[(String, Rules)]) -> 
         // `(j)` of the original's coefficients is the skill of that rank, "none" left out
         let signed = |v: f64, name: &str| format!("{}{}% {name}", if v > 0.0 { "+" } else { "-" }, (v.abs() * 100.0).round());
         let colon = if suffix == "FR" { " :" } else { ":" };
-        let shared = params.global(Kind::Races).get("NombreObjets").map_or(0, |v| sim::ini::vb_val(v) as usize);
 
         let races = list((0..rules.races.len()).filter(|&i| rules.races[i].playable), |i| {
             let (r, record) = (&rules.races[i], &params.list(Kind::Races)[i]);
@@ -292,7 +296,7 @@ fn race_info(files: &Files, folders: &[Language], langs: &[(String, Rules)]) -> 
             }
 
             // its own objects, without those every race has, which come last
-            let abilities = &r.objects[..r.objects.len().saturating_sub(shared)];
+            let abilities = &r.objects[..r.objects.len().saturating_sub(rules.common_objects)];
             format!(
                 "{{\"stats\":{},\"bonus\":{},\"malus\":{},\"traits\":{},\"abilities\":{}}}",
                 list(&r.coef, |c| (c * 100.0).round().to_string()),
@@ -320,14 +324,40 @@ fn race_info(files: &Files, folders: &[Language], langs: &[(String, Rules)]) -> 
 
 fn main() {
     let root = std::env::args().nth(1).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../assets").display().to_string());
-    let files = Files::from_dir(Path::new(&root)).expect("converted assets");
-    let langs: Vec<(String, Rules)> = languages(&files)
-        .into_iter()
-        .filter_map(|l| Rules::load(&files, &l.folder).ok().map(|r| (l.suffix, r)))
+    let out = std::env::args().nth(2).unwrap_or_else(|| "dist".to_owned());
+    let mut files = Files::from_dir(Path::new(&root)).expect("converted assets");
+    let mods = files.available_mods();
+    let playable = |files: &Files| -> Vec<bool> { Rules::load(files, "Francais").expect("rules").races.iter().map(|r| r.playable).collect() };
+    let plain = playable(&files);
+    // the races each mod makes playable
+    let made: Vec<Vec<bool>> = mods
+        .iter()
+        .map(|m| {
+            files.set_mods(std::slice::from_ref(m));
+            playable(&files).iter().enumerate().map(|(i, &p)| p && !plain.get(i).is_some_and(|&p| p)).collect()
+        })
         .collect();
-    if std::env::args().nth(2).as_deref() == Some("documents") {
-        return println!("{}", documents::documents(&files, &languages(&files), &langs));
+    for choice in 0..1usize << mods.len() {
+        let chosen: Vec<String> = mods.iter().enumerate().filter(|(k, _)| choice >> k & 1 == 1).map(|(_, m)| m.clone()).collect();
+        files.set_mods(&chosen);
+        let needs = |i: usize| -> Vec<&String> { mods.iter().zip(&made).filter(|(m, made)| chosen.contains(m) && made.get(i).is_some_and(|&p| p)).map(|(m, _)| m).collect() };
+        let (races, documents) = data(&files, &needs);
+        for (name, text) in [("races", races), ("documents", documents)] {
+            let name = if choice == 0 { format!("{name}.json") } else { format!("{name}-{choice}.json") };
+            std::fs::write(Path::new(&out).join(&name), text).expect("writing the data");
+            println!("{name}");
+        }
     }
+}
+
+/// `races.json` and `documents.json` with the mods `files` has chosen; `needs`: the mods that
+/// make a race playable.
+fn data<'a>(files: &Files, needs: &dyn Fn(usize) -> Vec<&'a String>) -> (String, String) {
+    let langs: Vec<(String, Rules)> = languages(files)
+        .into_iter()
+        .filter_map(|l| Rules::load(files, &l.folder).ok().map(|r| (l.suffix, r)))
+        .collect();
+    let documents = documents::documents(files, &languages(files), &langs);
     let (_, rules) = &langs[0];
     let races = (0..rules.races.len()).filter(|&i| rules.races[i].playable).map(|i| {
         let r = &rules.races[i];
@@ -336,11 +366,12 @@ fn main() {
         let descriptions = by_lang(&|rules| quote(&rules.races[i].description)).replacen('[', "{", 1);
         let treasures = list(&r.objects, |&o| {
             let named = by_suffix(langs.iter().map(|(s, rules)| (s, &rules.objects[o])), |o| list([&o.name, &o.description], |s| quote(s)));
-            format!("{{\"price\":{},\"text\":{named}}}", rules.objects[o].talent_price.max(0))
+            format!("{{\"id\":{},\"price\":{},\"text\":{named}}}", quote(&rules.objects[o].mod_id), rules.objects[o].talent_price.max(0))
         });
         let looks = list(&r.look_files, |lists| list(lists.iter().filter(|l| !l.is_empty()), |l| list(l, |f| quote(f))));
         format!(
-            "{{\"index\":{i},\"female\":{},\"male\":{},\"sheet\":{},\"portrait\":{},\"name\":{}}},\"description\":{}}},\"treasures\":{treasures},\"looks\":{looks}}}",
+            "{{\"index\":{i},\"mods\":{},\"female\":{},\"male\":{},\"sheet\":{},\"portrait\":{},\"name\":{}}},\"description\":{}}},\"treasures\":{treasures},\"looks\":{looks}}}",
+            list(needs(i), |m| quote(&m.replace(' ', "_"))),
             !r.no_female,
             !r.no_male,
             r.whole_sheet,
@@ -350,7 +381,8 @@ fn main() {
         )
     });
     let names = list(&rules.names, |names| list(names, |n| quote(n)));
-    let info = race_info(&files, &languages(&files), &langs);
-    let menu = menu(&files, &languages(&files), &langs);
-    println!("{{\"races\":[{}],\"names\":{names},\"info\":{info},\"menu\":{menu}}}", races.collect::<Vec<_>>().join(","));
+    let info = race_info(files, &languages(files), &langs);
+    let menu = menu(files, &languages(files), &langs);
+    let races = format!("{{\"races\":[{}],\"names\":{names},\"info\":{info},\"menu\":{menu}}}", races.collect::<Vec<_>>().join(","));
+    (races, documents)
 }

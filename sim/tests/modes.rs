@@ -72,7 +72,7 @@ fn equipment_is_kept_by_the_players_character() {
     let axe = rules.objects.iter().position(|o| o.name == "Hache").unwrap();
     let race = 1;
     let look = rules.races[race].look_files[0].iter().filter(|l| !l.is_empty()).map(|l| l[0].clone()).collect();
-    let characters = vec![Some(CharacterSetup { race, female: false, look, progress: None, treasures: None })];
+    let characters = vec![Some(CharacterSetup { race, female: false, look, progress: None, treasures: None, mod_treasures: Vec::new() })];
     let setup = WorldSetup { characters, names: vec!["Alix".into()], ..battle([10, 10], [vec![axe], vec![]]) };
     let w = World::create(&rules, &files, &setup).unwrap();
     let p = &w.persos[0];

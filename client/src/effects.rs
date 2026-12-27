@@ -78,7 +78,31 @@ pub struct Effects {
     critical_font: TextRenderer,
 }
 
+fn effect_type(r: &sim::params::Record, sound: Option<Sound>) -> EffectType {
+    let num = |k: &str| r.get(k).and_then(|v| v.trim().parse::<f64>().ok()).unwrap_or(0.0);
+    EffectType {
+        image: format!("Images/Effets/{}.bmp", r.get("Fichier").unwrap_or("").trim()),
+        w: num("Largeur") as i32,
+        h: num("Hauteur") as i32,
+        steps: num("NombreEtapes"),
+        step_duration: num("DureeEtape").max(1.0),
+        sound,
+    }
+}
+
 impl Effects {
+    /// Those the mods chosen since add (their sounds are not converted).
+    pub async fn add_mods(&mut self, files: &Files) {
+        let Ok(params) = Params::load(files, "Francais") else { return };
+        for r in params.list(Kind::Effets).iter().skip(self.types.len()) {
+            let sound = match r.get("Son").and_then(|s| files.get(&format!("Sons/{}", s.trim()))) {
+                Some(bytes) => load_sound_from_bytes(bytes).await.ok(),
+                None => None,
+            };
+            self.types.push(effect_type(r, sound));
+        }
+    }
+
     /// The effect types, with their sounds decoded (the `Sons/` files are loaded with the data).
     /// Decodes the effects' sounds, several at once (each takes the browser a frame or more),
     /// counting [`SOUND_WORK`] into `progress` as they are.
@@ -110,15 +134,7 @@ impl Effects {
         .await;
         let mut types = Vec::new();
         for (r, sound) in records.iter().zip(sounds) {
-            let num = |k: &str| r.get(k).and_then(|v| v.trim().parse::<f64>().ok()).unwrap_or(0.0);
-            types.push(EffectType {
-                image: format!("Images/Effets/{}.bmp", r.get("Fichier").unwrap_or("").trim()),
-                w: num("Largeur") as i32,
-                h: num("Hauteur") as i32,
-                steps: num("NombreEtapes"),
-                step_duration: num("DureeEtape").max(1.0),
-                sound,
-            });
+            types.push(effect_type(r, sound));
         }
         let ttf = include_bytes!("../fonts/LiberationSans-Bold.ttf");
         Effects {

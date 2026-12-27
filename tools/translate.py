@@ -13,7 +13,12 @@ and added to the converted assets.
         `Langues.ini`, and for Chinese and Japanese a font with the characters they use
         (`Polices/<folder>.otf`), all listed in `manifest.txt`. Only what changed is written.
 
-A translation file: {"language": {"name", "folder", "suffix", "font"?}, "texts": {place: text}},
+    python3 -I tools/translate.py mods ASSETS
+        writes only the texts of the player mods (`Donnees/ModsOfficiels/<folder>/Mods_Textes.txt`, which
+        `apply` writes too)
+
+A translation file: {"language": {"name", "folder", "suffix", "font"?}, "texts": {place: text},
+"mods": {English text: text}},
 where a place is `<file>|<section>|<key>` (`Jeu.ini|[Jeu]|EtiquetteNiveau`); a text missing
 keeps the French.
 """
@@ -302,6 +307,18 @@ def read_bytes(path):
         return f.read()
 
 
+def mod_texts(assets, data):
+    """The player mods' texts (see sim/src/params.rs `ModText`): `English<TAB>translation`."""
+    path = f"Donnees/ModsOfficiels/{data['language']['folder']}/Mods_Textes.txt"
+    write(os.path.join(assets, path), "".join(f"{a}\t{b}\n" for a, b in data["mods"].items()))
+    return path
+
+
+def apply_mods(assets, translations=TRANSLATIONS):
+    files = sorted(n for n in os.listdir(translations) if n.endswith(".json"))
+    update_manifest(assets, [mod_texts(assets, json.loads(read(os.path.join(translations, n)))) for n in files])
+
+
 def apply(assets, translations=TRANSLATIONS):
     donnees = os.path.join(assets, "Donnees")
     langs, written = [], ["Donnees/Langues.ini"]
@@ -328,8 +345,9 @@ def apply(assets, translations=TRANSLATIONS):
             if overlay:
                 write(os.path.join(mods, file), overlay)
                 written.append(f"Donnees/ModsOfficiels/{lang['folder']}/{file}")
+        written.append(mod_texts(assets, data))
         if "font" in lang:
-            chars = {c for t in texts.values() for c in t if ord(c) > 0x2E7F}
+            chars = {c for t in [*texts.values(), *data["mods"].values()] for c in t if ord(c) > 0x2E7F}
             font = lang["font"]
             subset_font(font["file"], font.get("index", 0), chars, os.path.join(assets, "Polices", lang["folder"] + ".otf"))
             written.append(f"Polices/{lang['folder']}.otf")
@@ -341,6 +359,8 @@ def apply(assets, translations=TRANSLATIONS):
 if __name__ == "__main__":
     if sys.argv[1:2] == ["extract"] and len(sys.argv) == 4:
         extract(sys.argv[2], sys.argv[3])
+    elif sys.argv[1:2] == ["mods"] and len(sys.argv) == 3:
+        apply_mods(sys.argv[2])
     elif sys.argv[1:2] == ["apply"] and len(sys.argv) in (3, 4):
         apply(*sys.argv[2:])
     else:

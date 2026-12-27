@@ -10,6 +10,8 @@ pub struct Files {
     by_key: HashMap<String, Vec<u8>>,
     /// Files known to exist (e.g. images, whose content only the renderer loads).
     listed: BTreeSet<String>,
+    /// The player mods the rules take in (see [`Files::set_mods`]).
+    mods: Vec<String>,
 }
 
 impl Files {
@@ -35,6 +37,32 @@ impl Files {
         let mut files = Files::new();
         walk(&mut files, root, root)?;
         Ok(files)
+    }
+
+    /// The player mods there are, by the name of their folder in `Mods/`, in lower case, in the
+    /// order they load (the original's `Dir`).
+    pub fn available_mods(&self) -> Vec<String> {
+        let mut names: Vec<String> = Vec::new();
+        for path in self.list("Mods") {
+            let mut parts = path.split('/').skip(1);
+            if let (Some(name), Some(file), None) = (parts.next(), parts.next(), parts.next())
+                && file.ends_with(".ini")
+                && names.last().is_none_or(|n| n != name)
+            {
+                names.push(name.to_owned());
+            }
+        }
+        names
+    }
+
+    /// Chooses the player mods that [`crate::params::Params::load`] takes in (none by default),
+    /// in any order and case; those there are not are left out.
+    pub fn set_mods(&mut self, wanted: &[String]) {
+        self.mods = self.available_mods().into_iter().filter(|m| wanted.iter().any(|w| w.to_lowercase() == *m)).collect();
+    }
+
+    pub fn mods(&self) -> &[String] {
+        &self.mods
     }
 
     pub fn insert(&mut self, path: &str, data: Vec<u8>) {
@@ -73,9 +101,18 @@ impl Files {
     }
 }
 
+/// The form paths are compared in. A path the data gives from the game's own folder
+/// (`.\Mods\…`) is so wherever it would have gone (`Images/Persos/.\Mods\…`), and the
+/// original's mods, shipped aside in `Mods\Vrac`, are where their files say (`Mods\<mod>`).
 pub fn key(path: &str) -> String {
     let p = path.replace('\\', "/").to_lowercase();
+    let p = match p.rfind("/./") {
+        Some(i) => &p[i + 3..],
+        None => p.strip_prefix("./").unwrap_or(&p),
+    };
     let p = p.trim_start_matches('/');
+    let unpacked = p.strip_prefix("mods/vrac/").map(|rest| format!("mods/{rest}"));
+    let p = unpacked.as_deref().unwrap_or(p);
     match p.strip_suffix(".bmp") {
         Some(stem) => format!("{stem}.png"),
         None => p.to_owned(),

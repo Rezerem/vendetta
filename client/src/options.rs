@@ -88,6 +88,9 @@ pub struct Options {
     pub summons: Option<f64>,
     /// `recharge=off`: objects do not recharge (the original's "Délais de rechargement").
     pub no_recharge: bool,
+    /// `mods=magie_effigique+sylpack`: the player mods, by their folder in `Mods` (its spaces
+    /// as `_`), sorted.
+    pub mods: Vec<String>,
     /// `perf`: show where the time goes (see `perf.rs`).
     pub perf: bool,
     /// `new`: a new world, not the saved one (the page then takes `new` out of the address).
@@ -119,7 +122,8 @@ pub struct Options {
     /// percent-encoded `race:f|m:file,file…` (the race from 0, in `Parametres_Races.ini`'s
     /// order; the look's files as `Files` lists them), then optionally `:` and what it kept
     /// from its earlier games (`sim::stats::Progress::text`), then `:` and the treasures it
-    /// chose (`1,4`: ranks in its race's from 1, as the original's `Tresor1`); an empty one
+    /// chose (`1,4`: ranks in its race's from 1, as the original's `Tresor1`, mods' left out,
+    /// which go by their `mod_id`); an empty one
     /// for none.
     pub characters: Vec<Option<sim::world::CharacterSetup>>,
     /// `stats=saved`: in network play, the characters come with what they kept from their
@@ -184,6 +188,11 @@ impl Options {
                 "rebuild" => o.rebuild_elsewhere = value.eq_ignore_ascii_case("elsewhere"),
                 "summons" => o.summons = positive(value).map(|v| v.min(200.0)),
                 "recharge" => o.no_recharge = value.eq_ignore_ascii_case("off"),
+                "mods" => {
+                    o.mods = value.split('+').filter(|m| !m.is_empty()).map(|m| percent_decode(m).replace('_', " ").to_lowercase()).collect();
+                    o.mods.sort();
+                    o.mods.dedup();
+                }
                 "stats" => o.saved_stats = value.eq_ignore_ascii_case("saved"),
                 "paths" => o.greedy_paths = value.eq_ignore_ascii_case("greedy"),
                 "chase" => o.direct_chase = value.eq_ignore_ascii_case("direct"),
@@ -255,7 +264,7 @@ impl Options {
         // In network play every copy of the world must be the same: no cheats.
         if o.me.is_some() {
             let me = o.me;
-            o = Options { size: o.size, seed: o.seed, speed: o.speed, fiefs: o.fiefs, villagers: o.villagers, ring_roads: o.ring_roads, closed_edges: o.closed_edges, world: o.world, shape: o.shape, original_land: o.original_land, scattered_towns: o.scattered_towns, waiting_monsters: o.waiting_monsters, greedy_paths: o.greedy_paths, direct_chase: o.direct_chase, rebuild_elsewhere: o.rebuild_elsewhere, summons: o.summons, no_recharge: o.no_recharge, players: o.players, names: o.names, characters: o.characters, saved_stats: o.saved_stats, perf: o.perf, touch: o.touch, me, room: o.room, resume: o.resume, ..Default::default() };
+            o = Options { size: o.size, seed: o.seed, speed: o.speed, fiefs: o.fiefs, villagers: o.villagers, ring_roads: o.ring_roads, closed_edges: o.closed_edges, world: o.world, shape: o.shape, original_land: o.original_land, scattered_towns: o.scattered_towns, waiting_monsters: o.waiting_monsters, greedy_paths: o.greedy_paths, direct_chase: o.direct_chase, rebuild_elsewhere: o.rebuild_elsewhere, summons: o.summons, no_recharge: o.no_recharge, mods: o.mods, players: o.players, names: o.names, characters: o.characters, saved_stats: o.saved_stats, perf: o.perf, touch: o.touch, me, room: o.room, resume: o.resume, ..Default::default() };
             o.new = true;
         }
         o
@@ -342,6 +351,9 @@ impl Options {
         if more != NO_MORE {
             key += &more;
         }
+        if !self.mods.is_empty() {
+            key += &format!(" mods {}", self.mods.join("+"));
+        }
         key
     }
 }
@@ -373,8 +385,10 @@ fn character(s: &str) -> Option<sim::world::CharacterSetup> {
     };
     let look = parts.next()?.split(',').filter(|f| !f.is_empty()).map(str::to_owned).collect();
     let progress = parts.next().filter(|p| !p.is_empty()).and_then(sim::stats::Progress::parse);
-    let treasures = parts.next().map(|t| t.split(',').filter_map(|k| k.parse::<usize>().ok()?.checked_sub(1)).collect());
-    Some(sim::world::CharacterSetup { race, female, look, progress, treasures })
+    let treasures = parts.next();
+    let mod_treasures = treasures.unwrap_or("").split(',').filter(|k| !k.is_empty() && k.parse::<usize>().is_err()).map(str::to_owned).collect();
+    let treasures = treasures.map(|t| t.split(',').filter_map(|k| k.parse::<usize>().ok()?.checked_sub(1)).collect());
+    Some(sim::world::CharacterSetup { race, female, look, progress, treasures, mod_treasures })
 }
 
 /// Undoes `encodeURIComponent` (`%XX` bytes, UTF-8).
@@ -409,6 +423,9 @@ mod tests {
         assert_eq!(c.treasures, Some(vec![0, 3]));
         let none = character("6:m:a.png::").unwrap();
         assert_eq!((none.progress, none.treasures), (None, Some(vec![])));
+        let more = character("6:m:a.png:O=magie~2.5:2,sylpack/pelle").unwrap();
+        assert_eq!(more.progress.map(|p| p.mod_objects), Some(vec![("magie".to_owned(), 2.5)]));
+        assert_eq!((more.treasures, more.mod_treasures), (Some(vec![1]), vec!["sylpack/pelle".to_owned()]));
         assert_eq!(character("6:m:a.png:r=1").unwrap().treasures, None);
     }
 

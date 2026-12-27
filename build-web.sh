@@ -42,17 +42,17 @@ ln -sfn ../assets dist/assets
 python3 -I tools/scenarios.py assets
 # The translations beyond the original's French and English (see tools/translate.py).
 python3 -I tools/translate.py apply assets
+# The mods' images, for assets converted before these were made transparent.
+cargo run --release -q -p assetconv -- mods assets
 # The playable races, for the page's character window (see sim/examples/races.rs), versioned
 # like the game.
-cargo run --release -q -p sim --example races assets >dist/races.json
-races=$(sha256sum dist/races.json | cut -c1-16)
-sed -i "s|\"races.json\"|\"races.json?v=$races\"|" dist/index.html
-grep -q "races.json?v=$races" dist/index.html
-# The tables of the menu "Documents".
-cargo run --release -q -p sim --example races assets documents >dist/documents.json
-documents=$(sha256sum dist/documents.json | cut -c1-16)
-sed -i "s|\"documents.json\"|\"documents.json?v=$documents\"|" dist/index.html
-grep -q "documents.json?v=$documents" dist/index.html
+# and the tables of the menu "Documents", for every choice of mods.
+data=
+for name in $(cargo run --release -q -p sim --example races assets dist); do
+    data="$data${data:+,}\"$name\":\"$(sha256sum "dist/$name" | cut -c1-16)\""
+done
+sed -i "s|const dataVersions = {/\* build-web.sh \*/};|const dataVersions = {$data};|" dist/index.html
+grep -q 'const dataVersions = {"races.json"' dist/index.html
 # The victory and defeat banner, redrawn in every language (see tools/banner_text.py).
 python3 -I tools/banner_text.py build assets
 # The files the game loads as it starts, in a few bundles (see bundle.py), and their index,
