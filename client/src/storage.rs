@@ -88,6 +88,18 @@ fn from_menus() -> bool {
     session(|s| s.options.is_some())
 }
 
+/// What the profile keeps the game under, for a player on this computer: `solo`, `solo/2`, or
+/// `net:` and the room.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn game(seat: usize) -> String {
+    let room = session(|s| s.options.as_ref().and_then(|o| o.split('&').find_map(|o| o.strip_prefix("room=")).map(str::to_owned)));
+    match room {
+        Some(room) => format!("net:{room}"),
+        None if seat == 0 => "solo".to_owned(),
+        None => format!("solo/{}", seat + 1),
+    }
+}
+
 /// Whether the in-game menu is to be drawn, and for the first time since it opened.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn menu_frame() -> Option<bool> {
@@ -329,7 +341,7 @@ pub fn progress(text: &str, new_game: bool, seat: usize, frags: [i64; 3], deaths
     {
         // (a game started by the menus is one of their character's)
         if from_menus() {
-            crate::menu::profile::earned(text, new_game, seat);
+            crate::menu::profile::earned(text, new_game, &game(seat));
             crate::menu::reports::write(text, [frags[0], frags[1], frags[2], deaths], seat);
         }
     }

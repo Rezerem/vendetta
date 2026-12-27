@@ -31,9 +31,14 @@ pub fn mod_names(mods: &[String]) -> String {
 }
 
 impl Character {
+    /// As in `characters=`, as it was made, without what it earned.
+    pub fn as_new(&self) -> String {
+        format!("{}:{}:{}", self.race, if self.female { "f" } else { "m" }, self.look.join(","))
+    }
+
     /// As in `characters=`, with what it earned and the treasures it chose.
     pub fn as_option(&self) -> String {
-        let mut text = format!("{}:{}:{}", self.race, if self.female { "f" } else { "m" }, self.look.join(","));
+        let mut text = self.as_new();
         if !self.progress.is_empty() || self.treasures.is_some() {
             text += &format!(":{}", self.progress);
         }

@@ -196,11 +196,15 @@ name = "client"
 version = "0.1.0"
 dependencies = [
  "fontdue",
+ "futures-util",
  "gif",
  "macroquad",
  "serde",
  "serde_json",
+ "server",
  "sim",
+ "tokio",
+ "tokio-tungstenite 0.28.0",
  "zip",
 ]
 

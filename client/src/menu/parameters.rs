@@ -75,7 +75,7 @@ pub const RULES: [(&str, &str, &str, [&str; 2]); 8] = [
     ("rebuild", "elsewhere", "Nouvelle maison", ["aussi à la place de l'ancienne", "ailleurs seulement (l'original)"]),
 ];
 
-const SHAPES: [(&str, &str); 7] = [
+pub const SHAPES: [(&str, &str); 7] = [
     ("", "au hasard"),
     ("free", "libre"),
     ("continent", "un continent"),
@@ -84,7 +84,7 @@ const SHAPES: [(&str, &str); 7] = [
     ("highlands", "des hautes terres"),
     ("rivers", "des fleuves"),
 ];
-const COAST: (&str, &str) = ("coast", "une côte");
+pub const COAST: (&str, &str) = ("coast", "une côte");
 
 impl Setup {
     /// The original's two rules, as start options: they also hold for a game gone on with.
@@ -274,7 +274,7 @@ impl Menus {
         if self.p.language != was.language {
             self.set_font();
         }
-        if self.p.setup.mods != was.setup.mods {
+        if self.mods_wanted() != self.mods_shown {
             self.use_mods();
         }
         self.check();
@@ -392,7 +392,7 @@ impl Parameters {
                 let (min, max) = crate::options::SPEEDS;
                 pen.slider(u, id("options-speed", 0), &t("Vitesse :"), &mut p.setup.speed, (min, max, 1), true, |v| v.to_string());
                 if pen.button(u, &t("Rétablir les réglages d'origine")) {
-                    p.setup = Setup { tab: p.setup.tab, ..Setup::default() };
+                    p.setup = Setup { tab: p.setup.tab, game: p.setup.game, ..Setup::default() };
                     p.show = Show::default();
                 }
                 pen.text(u, &t("Rétablit aussi les réglages des onglets, une fois validé par OK."), 0.0);
@@ -476,7 +476,8 @@ impl Parameters {
             "network" => {
                 let r = pen.pair(u, &t("Votre nom"));
                 u.field(id("player-name", 0), r, &mut p.player_name, 24);
-                pen.text(u, &t("Pas encore dans cette version."), 0.0);
+                pen.text(u, &t("Le serveur se lance et s'arrête dans l'onglet Multijoueur, « En ligne »."), 0.0);
+                pen.text(u, &t("Pour jouer par Internet, celui qui crée la partie redirige le port 8766 (TCP) de sa box vers son ordinateur, et donne son adresse publique."), 0.0);
             }
             "advanced" => {
                 pen.check(u, &mut p.setup.god, &t("Invincible"), true, false);

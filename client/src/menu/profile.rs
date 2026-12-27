@@ -27,11 +27,15 @@ pub struct Profile {
     pub save_name: String,
     /// The options of the game in progress.
     pub last: String,
-    /// By game ("solo", "solo/2"), its character and what it had when last saved.
+    /// By game (`storage::game`), its character and what it had when last saved.
     pub records: BTreeMap<String, Record>,
     pub show: Show,
     /// The player's name in network play.
     pub player_name: String,
+    pub duo: Duo,
+    /// The address of the server, as last typed; the last room.
+    pub address: String,
+    pub room: Room,
     /// What the player says of the scenarios, by their path, and of the saved game.
     pub notes: BTreeMap<String, String>,
     pub save_note: String,
@@ -71,10 +75,41 @@ impl Default for Profile {
             records: BTreeMap::new(),
             show: Show::default(),
             player_name: String::new(),
+            duo: Duo::default(),
+            address: String::new(),
+            room: Room::default(),
             notes: BTreeMap::new(),
             save_note: String::new(),
         }
     }
+}
+
+/// Playing with others: the original's "Mode 2 joueurs", or online.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Duo {
+    pub online: bool,
+    pub on: bool,
+    /// Two pictures, even when the characters are near each other.
+    pub apart: bool,
+    /// The second player's character.
+    pub second: String,
+}
+
+impl Default for Duo {
+    fn default() -> Duo {
+        Duo { online: false, on: false, apart: true, second: String::new() }
+    }
+}
+
+/// The last network game, to take one's place back in it (see the `server` crate).
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Room {
+    pub code: String,
+    pub token: String,
+    /// The server's address as typed; empty: this computer's own.
+    pub address: String,
 }
 
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
@@ -168,6 +203,8 @@ pub enum Tab {
 #[serde(default)]
 pub struct Setup {
     pub tab: Tab,
+    /// The last way to play by oneself, which two on this computer play too.
+    pub game: Tab,
     /// A map made by hand, not a land by chance.
     pub load: bool,
     pub map: String,
@@ -224,6 +261,7 @@ impl Default for Setup {
         let first = |i: usize| (i == 0) as usize;
         Setup {
             tab: Tab::World,
+            game: Tab::World,
             load: false,
             map: String::new(),
             scenario: String::new(),
@@ -300,9 +338,8 @@ pub fn change<T>(f: impl FnOnce(&mut Profile) -> T) -> T {
 
 /// What a game tells of its character (see `storage::progress`): the character gets what came
 /// since the last time.
-pub fn earned(text: &str, new_game: bool, seat: usize) {
-    let game = if seat == 0 { "solo".to_owned() } else { format!("solo/{}", seat + 1) };
-    change(|p| add_earned(p, &game, text, new_game));
+pub fn earned(text: &str, new_game: bool, game: &str) {
+    change(|p| add_earned(p, game, text, new_game));
 }
 
 fn add_earned(p: &mut Profile, game: &str, text: &str, new_game: bool) {

@@ -1,6 +1,6 @@
 //! The left side: a tab per way to play, and the options of the game they start.
 
-use super::profile::{Record, Tab};
+use super::profile::{Character, Record, Tab};
 use super::ui::{self, Entry, FACE, Font, GREY, INK, NOTE, PAPER, RED, id};
 use super::{Menus, encoded, plain};
 use crate::menu::profile::Army;
@@ -43,12 +43,7 @@ impl Menus {
             Tab::World | Tab::Battle => self.world_page(tab == Tab::Battle),
             Tab::Scenario => self.scenario_page(),
             Tab::Saved => self.saved_page(),
-            Tab::Multi => {
-                let text = self.t("Pas encore dans cette version.");
-                let title = self.t("Partie multijoueur");
-                self.ui.frame(Rect::new(12.0, 62.0, 677.0, 43.0), &title);
-                self.ui.text(21.0, 81.0, &text, GREY, Font::Normal);
-            }
+            Tab::Multi => self.multi_page(),
         }
     }
 
@@ -70,6 +65,9 @@ impl Menus {
 
     pub(super) fn open_tab(&mut self, tab: Tab) {
         self.p.setup.tab = tab;
+        if matches!(tab, Tab::World | Tab::Battle | Tab::Scenario | Tab::Saved) {
+            self.p.setup.game = tab;
+        }
         self.dirty = true;
     }
 
@@ -410,7 +408,8 @@ impl Menus {
             lines.extend(map);
         }
         if let Some(r) = self.p.records.get("solo").filter(|r| !r.character.is_empty()) {
-            lines.push(format!("{} : {}", self.t("Personnage"), r.character));
+            let second = self.p.records.get("solo/2").map_or(String::new(), |r| format!(", {}", r.character));
+            lines.push(format!("{} : {}{second}", self.t("Personnage"), r.character));
         }
         if !self.p.save_note.is_empty() {
             lines.extend([String::new(), self.p.save_note.clone()]);
@@ -467,7 +466,7 @@ impl Menus {
     // --- playing
 
     pub(super) fn can_play(&self) -> bool {
-        match self.p.setup.tab {
+        match self.game_tab() {
             Tab::World | Tab::Battle => true,
             Tab::Scenario => !self.p.setup.scenario.is_empty(),
             Tab::Saved => self.has_save,
@@ -480,6 +479,10 @@ impl Menus {
         if !self.can_play() {
             return;
         }
+        // (as the original, which goes to the last way to play)
+        self.open_tab(self.game_tab());
+        self.leave_room();
+        self.hear();
         if self.p.setup.tab == Tab::Saved {
             // (two rules hold for a saved game too)
             let kept = self.p.last.split('&').filter(|o| !o.starts_with("summons=") && !o.starts_with("recharge=")).map(str::to_owned);
@@ -493,25 +496,38 @@ impl Menus {
             let text = format!("{} {}", self.t("Ce personnage vient d'un mod désactivé (Options > Mods) :"), super::characters::mod_names(&c.mods));
             return self.tell(text);
         }
+        let second = self.second();
         let mut options = self.options();
         if let Some(c) = &chosen {
-            // it plays in the first people of its team
+            // each plays in the first people of its team
             let s = &self.p.setup;
-            let place = match s.tab {
-                Tab::World => s.peoples[..self.fiefs() as usize].iter().enumerate().position(|(k, p)| (if k == 0 { 1 } else { p.team }) == c.team.max(1)),
-                Tab::Battle => (c.team == 2).then_some(1),
-                _ => None,
+            let place = |c: &Character| {
+                let place = match s.tab {
+                    Tab::World => s.peoples[..self.fiefs() as usize].iter().enumerate().position(|(k, p)| (if k == 0 { 1 } else { p.team }) == c.team.max(1)),
+                    Tab::Battle => (c.team == 2).then_some(1),
+                    _ => None,
+                };
+                place.unwrap_or(0) + 1
             };
-            if let Some(k) = place.filter(|&k| k > 0) {
-                options.push(format!("players={}", k + 1));
+            let all: Vec<&Character> = [c].into_iter().chain(&second).collect();
+            let each = |f: &dyn Fn(&Character) -> String| all.iter().map(|c| f(c)).collect::<Vec<_>>().join("+");
+            if second.is_some() || place(c) > 1 {
+                options.push(format!("players={}", each(&|c| place(c).to_string())));
             }
-            options.push(format!("names={}", encoded(&c.name)));
-            options.push(format!("characters={}", encoded(&c.as_option())));
+            if second.is_some() {
+                options.push(format!("screens={}", if self.p.duo.apart { "2" } else { "joined" }));
+            }
+            options.push(format!("names={}", each(&|c| encoded(&c.name))));
+            options.push(format!("characters={}", each(&|c| encoded(&c.as_option()))));
         }
         self.p.last = options.join("&");
         self.p.save_name.clear();
         self.p.save_note.clear();
         self.p.records.insert("solo".into(), Record { character: chosen.map_or(String::new(), |c| c.name), last: None });
+        self.p.records.remove("solo/2");
+        if let Some(c) = second {
+            self.p.records.insert("solo/2".into(), Record { character: c.name, last: None });
+        }
         self.dirty = true;
         self.start = Some(format!("{}&new", self.p.last));
     }

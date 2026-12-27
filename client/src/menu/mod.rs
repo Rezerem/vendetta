@@ -11,6 +11,7 @@ mod data;
 mod documents;
 mod exchange;
 pub mod ingame;
+mod multi;
 mod parameters;
 mod picker;
 pub mod profile;
@@ -98,7 +99,12 @@ pub struct Menus {
     /// The profile changed since it was last written.
     dirty: bool,
     data: Data,
+    /// The mods they are with.
+    mods_shown: Vec<String>,
     source: Source,
+    /// What every player of a network game has the same: the code's and the files' digest.
+    version: String,
+    lobby: multi::Lobby,
     /// The tables of the documents, once one is asked for.
     tables: Option<Documents>,
     /// The path of each file, by its `key`.
@@ -170,16 +176,22 @@ pub async fn run() {
     }
 }
 
-/// The data of the menus, where they come from, and the paths of the files.
-type Loaded = (Data, Source, HashMap<String, String>);
+/// The data of the menus, where they come from, the paths of the files, and `Menus::version`.
+type Loaded = (Data, Source, HashMap<String, String>, String);
 
 fn load() -> Result<Loaded, String> {
     let mut files = Files::new();
     let manifest = String::from_utf8(source::native::read("manifest.txt")?).map_err(|e| e.to_string())?;
     let mut paths = HashMap::new();
+    let mut digest = 0xcbf2_9ce4_8422_2325u64;
     for path in manifest.lines().filter_map(|l| l.split('\t').next()).filter(|p| !p.is_empty()) {
         if crate::assets::Manifest::is_data(path) || path.ends_with(".txt") {
-            files.insert(path, source::native::read(path)?);
+            let bytes = source::native::read(path)?;
+            // (whoever edits the rules plays with those who did the same)
+            for b in path.bytes().chain(bytes.iter().copied()) {
+                digest = (digest ^ b as u64).wrapping_mul(0x100_0000_01b3);
+            }
+            files.insert(path, bytes);
         }
         files.add_listing(path);
         paths.insert(key(path), path.to_owned());
@@ -187,7 +199,8 @@ fn load() -> Result<Loaded, String> {
     files.insert("manifest.txt", manifest.into_bytes());
     let mods = profile::get(|p| p.setup.mods.clone());
     let mut source = Source::new(files);
-    Ok((Data::load(&mut source, &mods)?, source, paths))
+    let version = format!("{}-{digest:016x}", env!("VENDETTA_RULES"));
+    Ok((Data::load(&mut source, &mods)?, source, paths, version))
 }
 
 /// How long an Ogg Vorbis file plays, in seconds, from its first and last pages.
@@ -218,7 +231,7 @@ fn gif_image(bytes: &[u8]) -> Option<Image> {
 }
 
 impl Menus {
-    fn new((data, source, paths): Loaded) -> Menus {
+    fn new((data, source, paths, version): Loaded) -> Menus {
         rand::srand((macroquad::miniquad::date::now() * 1000.0) as u64);
         let p = profile::get(Profile::clone);
         let mut tracks: Vec<String> = paths.values().filter(|p| p.starts_with("Musiques/Menu/") && p.ends_with(".ogg")).cloned().collect();
@@ -226,6 +239,9 @@ impl Menus {
         let mut menus = Menus {
             ui: take_ui(),
             making: p.characters.is_empty(),
+            mods_shown: p.setup.mods.clone(),
+            version,
+            lobby: multi::Lobby::default(),
             p,
             dirty: false,
             data,
@@ -258,6 +274,7 @@ impl Menus {
     fn back(&mut self) {
         self.ui = take_ui();
         self.p = profile::get(Profile::clone);
+        self.after_online();
         self.check();
         self.set_font();
         if reports::written() && self.p.show.report {
@@ -265,9 +282,10 @@ impl Menus {
         }
     }
 
-    /// The rules again, with the mods the player chose.
+    /// The rules again, with the mods the player chose, or those of the room.
     fn use_mods(&mut self) {
-        match Data::load(&mut self.source, &self.p.setup.mods) {
+        self.mods_shown = self.mods_wanted();
+        match Data::load(&mut self.source, &self.mods_shown) {
             Ok(data) => {
                 // (the arms of the mods before, which others now have the places of)
                 let own: HashSet<usize> = self.data.menu.objects.iter().filter(|o| o.id.is_empty()).map(|o| o.index).collect();
@@ -324,6 +342,7 @@ impl Menus {
         show_mouse(true);
         loop {
             window::update();
+            self.hear();
             clear_background(ui::DESK);
             self.ui.begin(SIZE, MAX_SCALE);
             self.draw();
@@ -359,6 +378,7 @@ impl Menus {
         self.ui.set_layer(INFO_LAYER);
         self.race_info();
         self.ui.set_layer(PARAMETERS_LAYER);
+        self.show_room_rules();
         self.show_parameters();
         self.ui.set_layer(DOCUMENT_LAYER);
         self.show_document();

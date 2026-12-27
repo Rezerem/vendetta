@@ -1,6 +1,6 @@
-//! Network play (see the `server` crate): the page holds the connection; orders go to the
-//! server instead of the world, and the world steps once per tick the server sends, with the
-//! orders of every player in it. Only in the browser.
+//! Network play (see the `server` crate): the page, or natively `link.rs`, holds the connection;
+//! orders go to the server instead of the world, and the world steps once per tick the server
+//! sends, with the orders of every player in it.
 
 use crate::lang::tr;
 use serde_json::{Value, json};
@@ -24,7 +24,7 @@ fn send(msg: &Value) {
         vendetta_net_send(text.as_ptr(), text.len())
     };
     #[cfg(not(target_arch = "wasm32"))]
-    let _ = text;
+    crate::link::send(text);
 }
 
 fn receive() -> Option<String> {
@@ -40,7 +40,7 @@ fn receive() -> Option<String> {
         String::from_utf8(bytes).ok()
     }
     #[cfg(not(target_arch = "wasm32"))]
-    None
+    crate::link::receive()
 }
 
 /// How often the world's digest is reported, in ticks.
@@ -147,7 +147,7 @@ impl Net {
                 }
                 Some("desync") => self.desync = self.desync.or(msg["tick"].as_u64()),
                 Some("closed") => self.closed = true,
-                // the page reconnected (see `index.html`): the orders sent meanwhile are lost
+                // reconnected (by the page or `link.rs`): the orders sent meanwhile are lost
                 Some("start") => {
                     self.since();
                     self.in_flight = 0;
@@ -162,6 +162,10 @@ impl Net {
                         self.online[k] = online;
                         self.notices.push(if online { format!("{name} {}", tr(["est revenu.", "is back.", "ha vuelto.", "が戻りました。", "回来了。"])) } else { format!("&{name} {}", tr(["s'est déconnecté.", "has disconnected.", "se ha desconectado.", "が切断されました。", "已断开连接。"])) });
                     }
+                }
+                // (coming back after the server was stopped, or too late)
+                Some("error") if matches!(msg["message"].as_str(), Some("partie introuvable" | "plus dans cette partie")) => {
+                    self.notices.push(tr(["&La partie n'existe plus sur le serveur.", "&The server no longer has this game.", "&El servidor ya no tiene esta partida.", "&サーバーにこのゲームはもうありません。", "&服务器上已没有该游戏。"]).to_owned());
                 }
                 Some("wait") => self.waiting = (msg["loaded"].as_u64().unwrap_or(0), msg["players"].as_u64().unwrap_or(0)),
                 _ => {}

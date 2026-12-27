@@ -8,6 +8,10 @@ mod hud;
 mod lang;
 mod layout;
 mod effects;
+#[cfg(not(target_arch = "wasm32"))]
+mod host;
+#[cfg(not(target_arch = "wasm32"))]
+mod link;
 mod speech;
 mod loading;
 #[cfg(not(target_arch = "wasm32"))]
@@ -472,6 +476,21 @@ async fn main() {
     play().await;
 }
 
+/// Whether the player gives up a game that has not begun, by Escape or closing the window
+/// (natively: the page has its own ways).
+fn gives_up() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    return false;
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        menu::window::update();
+        if is_quit_requested() {
+            storage::close();
+        }
+        storage::closing() || macroquad::input::is_key_pressed(KeyCode::Escape)
+    }
+}
+
 /// Loads and plays a game, until the player quits it (natively: the page is left instead).
 async fn play() {
     show_mouse(false);
@@ -488,6 +507,9 @@ async fn play() {
             screen.progress.message(&format!("&{}#{e}", lang::tr(["Erreur", "Error", "Error", "エラー", "错误"])));
             screen.draw();
             next_frame().await;
+            if gives_up() {
+                return;
+            }
         },
     };
     let mut net = options.me.map(|me| net::Net::new(&world, &options.players, &options.names, me, world.tick));
@@ -529,6 +551,9 @@ async fn play() {
             });
             screen.draw();
             next_frame().await;
+            if gives_up() {
+                return;
+            }
         }
         while net.backlog() > MAX_TICKS_PER_FRAME as usize {
             let start = perf::now();
@@ -541,6 +566,9 @@ async fn play() {
             screen.progress.message(&format!("{} {left} {}", lang::tr(["Rattrapage de la partie : encore", "Catching up with the game:", "Alcanzando la partida: quedan", "ゲームに追いついています：残り", "正在追赶游戏进度：还剩"]), lang::tr(["s de jeu…", "s of play left…", "s de juego…", "秒…", "秒…"])));
             screen.draw();
             next_frame().await;
+            if gives_up() {
+                return;
+            }
         }
     }
     screen.finish();

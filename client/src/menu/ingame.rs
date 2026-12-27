@@ -57,6 +57,10 @@ pub fn frame() {
     rounded(PANEL, 12.0, EDGE);
     rounded(Rect::new(PANEL.x + 3.0, PANEL.y + 3.0, PANEL.w - 6.0, PANEL.h - 6.0), 9.0, GROUND);
     u.centred(Rect::new(LEFT, 96.0, WIDTH, 26.0), "Menu", TEXT, Font::Title);
+    let (mut speed, network) = storage::speed();
+    if network {
+        u.centred(Rect::new(LEFT - 20.0, 121.0, WIDTH + 40.0, 14.0), &t("La partie continue : votre personnage attend."), TEXT, Font::Normal);
+    }
     let resume = u.button_in(Rect::new(LEFT, 140.0, WIDTH, 40.0), &t("Reprendre"), true, Font::HugeBold);
     if u.button_in(Rect::new(LEFT, 193.0, WIDTH, 40.0), &t("Quitter vers le menu"), true, Font::HugeBold) {
         storage::ask(MenuCommand::Quit);
@@ -109,8 +113,8 @@ pub fn frame() {
     u.check_mark(full, p.fullscreen, true, over);
 
     section(&u, 510.0, &t("Jeu"));
-    let (mut speed, network) = storage::speed();
-    u.text(LEFT, 541.0, &format!("{} : {speed}", t("Vitesse")), TEXT, Font::Huge);
+    let whose = if network { t(" (celle de la partie)") } else { String::new() };
+    u.text(LEFT, 541.0, &format!("{} : {speed}{whose}", t("Vitesse")), TEXT, Font::Huge);
     let (min, max) = crate::options::SPEEDS;
     if slider(&mut u, "speed", Rect::new(LEFT, 567.0, WIDTH, 16.0), &mut speed, (min, max, 1), !network) {
         storage::ask(MenuCommand::Speed(speed));

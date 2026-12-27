@@ -76,8 +76,8 @@ pub fn write(text: &str, counts: [i64; 4], seat: usize) {
         return;
     };
     let id = game.0[0].as_ref().map_or(start.id, |s| s.id);
-    let key = if seat == 0 { "solo" } else { "solo/2" };
-    let (record, name) = profile::get(|p| (p.show.record, p.records.get(key).map_or(String::new(), |r| r.character.clone())));
+    let key = crate::storage::game(seat);
+    let (record, name) = profile::get(|p| (p.show.record, p.records.get(&key).map_or(String::new(), |r| r.character.clone())));
     if !record || (now as u64).saturating_sub(id) < SHORTEST_MS {
         return;
     }

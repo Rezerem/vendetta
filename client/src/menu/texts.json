@@ -228,7 +228,16 @@
   "Vous dirigez un villageois tiré au sort.": "You lead a villager picked at random.",
   "Aucune compétence acquise.": "No skill acquired.",
   "MOYENNE": "AVERAGE",
-  "Un nom au hasard": "A random name"
+  "Un nom au hasard": "A random name",
+  "Joueur": "Player",
+  "Adresse du serveur": "Server address",
+  "cet ordinateur": "this computer",
+  "Entrez l'adresse du serveur.": "Enter the server's address.",
+  "Connexion…": "Connecting…",
+  "Connexion au serveur perdue.": "Connection to the server lost.",
+  "Version ou fichiers du jeu différents de ceux de la partie.": "Your version or files of the game differ from this game's.",
+  "Délais de rechargement pour les objets.": "Recharge times for objects.",
+  "Pour jouer par Internet, celui qui crée la partie redirige le port 8766 (TCP) de sa box vers son ordinateur, et donne son adresse publique.": "To play over the Internet, whoever creates the game forwards port 8766 (TCP) of their router to their computer, and gives their public address."
  },
  "ES": {
   "Vendetta est un jeu de rôle en 2D vu de dessus du début des années 2000, centré sur la construction, l'artisanat, le commerce et le combat, bien avant que Minecraft n'existe. Ceci est une adaptation récente pour le Web, avec quelques agréments en plus. Pour un jeu plus récent de l'auteur original, voyez": "Vendetta es un juego de rol en 2D con vista cenital de principios de los años 2000, centrado en la construcción, la artesanía, el comercio y el combate, antes de que existiera Minecraft. Esta es una adaptación reciente para la Web, con algunas mejoras añadidas. Para un juego más reciente del autor original, mira",
@@ -462,7 +471,16 @@
   "Vous dirigez un villageois tiré au sort.": "Diriges a un aldeano elegido al azar.",
   "Aucune compétence acquise.": "Ninguna habilidad adquirida.",
   "MOYENNE": "MEDIA",
-  "Un nom au hasard": "Un nombre al azar"
+  "Un nom au hasard": "Un nombre al azar",
+  "Joueur": "Jugador",
+  "Adresse du serveur": "Dirección del servidor",
+  "cet ordinateur": "este ordenador",
+  "Entrez l'adresse du serveur.": "Introduzca la dirección del servidor.",
+  "Connexion…": "Conectando…",
+  "Connexion au serveur perdue.": "Conexión con el servidor perdida.",
+  "Version ou fichiers du jeu différents de ceux de la partie.": "Su versión o sus archivos del juego difieren de los de la partida.",
+  "Délais de rechargement pour les objets.": "Tiempos de recarga para los objetos.",
+  "Pour jouer par Internet, celui qui crée la partie redirige le port 8766 (TCP) de sa box vers son ordinateur, et donne son adresse publique.": "Para jugar por Internet, quien crea la partida redirige el puerto 8766 (TCP) de su router a su ordenador y da su dirección pública."
  },
  "JA": {
   "Vendetta est un jeu de rôle en 2D vu de dessus du début des années 2000, centré sur la construction, l'artisanat, le commerce et le combat, bien avant que Minecraft n'existe. Ceci est une adaptation récente pour le Web, avec quelques agréments en plus. Pour un jeu plus récent de l'auteur original, voyez": "Vendetta は2000年代初頭の見下ろし型2Dロールプレイングゲームで、Minecraft が登場する前から建築・クラフト・交易・戦闘を中心にしていました。これはいくつかの改良を加えた、最近のWeb版です。原作者によるより新しいゲームはこちら：",
@@ -696,7 +714,16 @@
   "Vous dirigez un villageois tiré au sort.": "無作為に選ばれた村人を操作します。",
   "Aucune compétence acquise.": "習得した技能はありません。",
   "MOYENNE": "平均",
-  "Un nom au hasard": "ランダムな名前"
+  "Un nom au hasard": "ランダムな名前",
+  "Joueur": "プレイヤー",
+  "Adresse du serveur": "サーバーのアドレス",
+  "cet ordinateur": "このコンピューター",
+  "Entrez l'adresse du serveur.": "サーバーのアドレスを入力してください。",
+  "Connexion…": "接続中…",
+  "Connexion au serveur perdue.": "サーバーとの接続が切れました。",
+  "Version ou fichiers du jeu différents de ceux de la partie.": "ゲームのバージョンまたはファイルが、このゲームのものと異なります。",
+  "Délais de rechargement pour les objets.": "アイテムの再使用時間。",
+  "Pour jouer par Internet, celui qui crée la partie redirige le port 8766 (TCP) de sa box vers son ordinateur, et donne son adresse publique.": "インターネットで遊ぶには、ゲームを作成する人がルーターのポート8766（TCP）を自分のコンピューターに転送し、グローバルアドレスを伝えます。"
  },
  "ZH": {
   "Vendetta est un jeu de rôle en 2D vu de dessus du début des années 2000, centré sur la construction, l'artisanat, le commerce et le combat, bien avant que Minecraft n'existe. Ceci est une adaptation récente pour le Web, avec quelques agréments en plus. Pour un jeu plus récent de l'auteur original, voyez": "Vendetta 是一款2000年代初的俯视角2D角色扮演游戏，早在 Minecraft 出现之前就以建造、制作、交易和战斗为核心。这是最近为网页移植的版本，并加入了一些便利改进。原作者较新的游戏请看：",
@@ -930,6 +957,15 @@
   "Vous dirigez un villageois tiré au sort.": "您将操控一名随机选出的村民。",
   "Aucune compétence acquise.": "尚未习得技能。",
   "MOYENNE": "平均",
-  "Un nom au hasard": "随机名字"
+  "Un nom au hasard": "随机名字",
+  "Joueur": "玩家",
+  "Adresse du serveur": "服务器地址",
+  "cet ordinateur": "本机",
+  "Entrez l'adresse du serveur.": "请输入服务器地址。",
+  "Connexion…": "正在连接…",
+  "Connexion au serveur perdue.": "与服务器的连接已断开。",
+  "Version ou fichiers du jeu différents de ceux de la partie.": "你的游戏版本或文件与该游戏不同。",
+  "Délais de rechargement pour les objets.": "物品的充能时间。",
+  "Pour jouer par Internet, celui qui crée la partie redirige le port 8766 (TCP) de sa box vers son ordinateur, et donne son adresse publique.": "要通过互联网游玩，创建游戏的人需将路由器的8766端口（TCP）转发到自己的电脑，并告知其公网地址。"
  }
 }

@@ -198,7 +198,7 @@ impl Menus {
 
     /// The keys of the menus.
     pub(super) fn shortcuts(&mut self) {
-        let busy = self.sheet.is_some() || self.dialog.is_some() || self.note.is_some() || self.parameters.is_some() || self.picker.is_some();
+        let busy = self.sheet.is_some() || self.dialog.is_some() || self.note.is_some() || self.parameters.is_some() || self.picker.is_some() || self.room_rules_open();
         if busy || self.ui.listing() {
             return;
         }

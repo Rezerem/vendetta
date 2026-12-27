@@ -48,6 +48,7 @@ use axum::Router;
 use axum::extract::State;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::response::Response;
+use axum::serve::ListenerExt;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -247,6 +248,15 @@ pub fn app(dist: Option<PathBuf>) -> Router {
         Some(dir) => router.fallback_service(tower_http::services::ServeDir::new(dir)).layer(axum::middleware::from_fn(caching)),
         None => router,
     }
+}
+
+/// Serves the app on `listener`.
+pub async fn serve(listener: tokio::net::TcpListener, dist: Option<PathBuf>) -> std::io::Result<()> {
+    // ticks are small messages that must leave at once, not wait to be batched (Nagle)
+    let listener = listener.tap_io(|tcp| {
+        let _ = tcp.set_nodelay(true);
+    });
+    axum::serve(listener, app(dist)).await
 }
 
 /// The caching headers of `serve.py`: versioned requests (`?v=<hash>`) never change and are
