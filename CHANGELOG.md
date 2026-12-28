@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.4 (2026-12-28)
 
 - **Port of the online games' server**: chosen in the Multijoueur tab ("Numéro de port"), when the server is stopped, and kept for the next times. Left empty, it is 8766 as before, or another one if it is not free.
 
