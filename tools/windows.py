@@ -30,8 +30,11 @@ ASSETS, DIST = os.path.join(ROOT, "assets"), os.path.join(ROOT, "dist")
 # Fixed: the browser keeps characters and saved games by address.
 PORT = 8000
 # The server of online games is open to the local network, and serves the page to the others'
-# browsers; its port is fixed for the same reason (another one is taken if it is not free).
+# browsers. Its port is the one chosen in the page, else this one, always the same if it can (another
+# one is taken if it is not free).
 GAME_HOST, GAME_PORT = "0.0.0.0", 8766
+# Ports the browsers refuse to open, among those that can be chosen (1024 and up).
+BLOCKED_PORTS = {1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, *range(6665, 6670), 6679, 6697, 10080}
 SERVER = os.path.join(ROOT, "target", "release", "server.exe")
 PROFILE = os.path.join(os.environ["LOCALAPPDATA"], "VendettaWeb")
 
@@ -177,6 +180,22 @@ def lan_address():
     return next((a for a in routed + others if any(ipaddress.ip_address(a) in n for n in local)), None)
 
 
+class PortTaken(OSError):
+    """The port chosen for the server of online games cannot be used."""
+
+
+def port_free(port):
+    """Whether no program listens on `port` of this computer's own address: Windows would let the
+    server open it all the same, but the page would reach that program instead (its own server,
+    for PORT)."""
+    with socket.socket() as s:
+        try:
+            s.bind(("127.0.0.1", port))
+        except OSError:
+            return False
+    return True
+
+
 class GameServer:
     """The server of online games (server/), started when the page asks for it."""
 
@@ -188,20 +207,28 @@ class GameServer:
         running = self.process is not None and self.process.poll() is None
         return {"running": running, "port": self.port if running else None, "address": lan_address() if running else None}
 
-    def start(self):
+    def start(self, chosen=None):
+        """Starts it on the port `chosen`, and no other; without one, on the usual one or a free one."""
         with self.lock:
             if self.status()["running"]:
                 return
+            if chosen in BLOCKED_PORTS:
+                raise PortTaken(f"browsers refuse port {chosen}")
             with socket.socket() as s:
                 s.bind((GAME_HOST, 0))
                 free = s.getsockname()[1]
-            for port in (GAME_PORT, free):
+            for port in (chosen,) if chosen else (GAME_PORT, free):
+                if not port_free(port):
+                    continue
                 process = subprocess.Popen([SERVER, str(port), DIST, GAME_HOST], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
                 # it says so once it listens (nothing: it could not)
                 if process.stdout.readline():
                     self.process, self.port = process, port
                     return
                 process.wait()
+                process.stdout.close()
+            if chosen:
+                raise PortTaken(f"port {chosen} is taken")
             raise OSError("the server stopped at once")
 
     def stop(self):
@@ -218,7 +245,8 @@ game_server = GameServer()
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     """serve.py's caching headers, and the page's hold on the server of online games: GET
-    /game-server tells whether it runs, POST /game-server/start and /stop."""
+    /game-server tells whether it runs, POST /game-server/start (?port=N to choose its port) and
+    /stop."""
 
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".wasm": "application/wasm", ".js": "text/javascript"}
 
@@ -247,11 +275,21 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.answer(200, game_server.status()) if self.ours() else self.send_error(403)
 
     def do_POST(self):
-        action = {"/game-server/start": game_server.start, "/game-server/stop": game_server.stop}.get(self.path)
+        path, _, query = self.path.partition("?")
+        action = {"/game-server/start": game_server.start, "/game-server/stop": game_server.stop}.get(path)
         if not action or not self.ours():
             return self.send_error(403 if action else 404)
+        options = {}
+        port = urllib.parse.parse_qs(query).get("port")
+        if port and path == "/game-server/start":
+            if not re.fullmatch("[0-9]{4,5}", port[0]) or not 1024 <= int(port[0]) <= 65535:
+                return self.send_error(400)
+            options["chosen"] = int(port[0])
         try:
-            action()
+            action(**options)
+        except PortTaken as e:
+            print(f"game server: {e}", file=sys.stderr)
+            return self.answer(409, {**game_server.status(), "taken": True})
         except OSError as e:
             print(f"game server: {e}", file=sys.stderr)
             return self.answer(500, game_server.status())

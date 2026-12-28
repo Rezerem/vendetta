@@ -152,6 +152,8 @@
   @media (prefers-reduced-motion: reduce) { #lobby #duo-error { animation: none; } }
   #lobby #server .line { display: flex; align-items: center; gap: 8px; }
   #lobby #server-lan { margin-top: 6px; }
+  #lobby #server > label { display: flex; margin: 6px 0 0; }
+  #lobby #server-port { width: 80px; }
   #lobby #server-address { user-select: text; }
   #lobby #server .line span { flex: 1; }
   #lobby #server .line::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: #a0a0a0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4); }
@@ -641,6 +643,9 @@
       "Lancement du serveur…": "Starting the server…",
       "Arrêter le serveur": "Stop the server",
       "Le serveur n'a pas pu démarrer.": "The server could not start.",
+      "Numéro de port": "Port number",
+      "Le port doit être un nombre entre 1024 et 65535.": "The port must be a number between 1024 and 65535.",
+      "Ce port n'est pas disponible : choisissez-en un autre.": "This port is not available: choose another one.",
       "Le serveur n'est pas lancé : créez une partie.": "The server is not running: create a game.",
       "Joueurs": "Players",
       "Partie (choisie par l'hôte)": "Game (chosen by the host)",
@@ -889,6 +894,9 @@
       "Lancement du serveur…": "Iniciando el servidor…",
       "Arrêter le serveur": "Detener el servidor",
       "Le serveur n'a pas pu démarrer.": "No se pudo iniciar el servidor.",
+      "Numéro de port": "Número de puerto",
+      "Le port doit être un nombre entre 1024 et 65535.": "El puerto debe ser un número entre 1024 y 65535.",
+      "Ce port n'est pas disponible : choisissez-en un autre.": "Este puerto no está disponible: elija otro.",
       "Le serveur n'est pas lancé : créez une partie.": "El servidor no está en marcha: cree una partida.",
       "Joueurs": "Jugadores",
       "Partie (choisie par l'hôte)": "Partida (elegida por el anfitrión)",
@@ -1140,6 +1148,9 @@
       "Lancement du serveur…": "サーバーを起動中…",
       "Arrêter le serveur": "サーバーを停止",
       "Le serveur n'a pas pu démarrer.": "サーバーを起動できませんでした。",
+      "Numéro de port": "ポート番号",
+      "Le port doit être un nombre entre 1024 et 65535.": "ポートは1024から65535までの数字で指定してください。",
+      "Ce port n'est pas disponible : choisissez-en un autre.": "このポートは使用できません。別のポートを選んでください。",
       "Le serveur n'est pas lancé : créez une partie.": "サーバーが起動していません。ゲームを作成してください。",
       "Joueurs": "プレイヤー",
       "Partie (choisie par l'hôte)": "ゲーム（ホストが設定）",
@@ -1391,6 +1402,9 @@
       "Lancement du serveur…": "正在启动服务器…",
       "Arrêter le serveur": "停止服务器",
       "Le serveur n'a pas pu démarrer.": "服务器无法启动。",
+      "Numéro de port": "端口号",
+      "Le port doit être un nombre entre 1024 et 65535.": "端口必须是1024到65535之间的数字。",
+      "Ce port n'est pas disponible : choisissez-en un autre.": "此端口不可用：请选择其他端口。",
       "Le serveur n'est pas lancé : créez une partie.": "服务器未运行：请创建游戏。",
       "Joueurs": "玩家",
       "Partie (choisie par l'hôte)": "游戏（由房主设置）",
@@ -1620,6 +1634,7 @@
     <div id="online" hidden>
     <fieldset id="server" hidden><legend>Serveur</legend>
       <div class="line"><span id="server-state" role="status"></span><button type="button" class="push" id="server-stop">Arrêter le serveur</button></div>
+      <label>Numéro de port <input type="number" id="server-port" min="1024" max="65535" placeholder="8766"></label>
       <div id="server-lan" hidden><span>Depuis un autre ordinateur du réseau local :</span> <b id="server-address"></b></div></fieldset>
     <div id="enter">
       <fieldset><legend>Joueur</legend><label>Votre nom <input type="text" id="name" maxlength="24"></label></fieldset>
@@ -5702,6 +5717,20 @@
       showGame();
     };
     let starting = false;
+    // The port chosen for the server ("": the usual one), which it takes when it starts; while it
+    // runs, the field shows the one it has.
+    const portKey = "vendetta-port";
+    let chosenPort = "";
+    try {
+      chosenPort = localStorage.getItem(portKey) || "";
+    } catch (e) {}
+    $("server-port").addEventListener("input", () => {
+      chosenPort = $("server-port").value;
+      if (!$("server-port").checkValidity()) return;
+      try {
+        localStorage.setItem(portKey, chosenPort);
+      } catch (e) {}
+    });
     const showServer = () => {
       $("server").hidden = !gameServer;
       const state = starting ? "starting" : gameServer?.running ? "on" : "off";
@@ -5711,6 +5740,9 @@
       $("server-lan").hidden = !lanPage();
       if ($("server-address").textContent !== lanPage()) $("server-address").textContent = lanPage();
       $("server-stop").disabled = state !== "on";
+      const port = state === "on" ? String(gameServer.port) : chosenPort;
+      if ($("server-port").value !== port) $("server-port").value = port;
+      $("server-port").disabled = state !== "off";
       $("create").disabled = starting;
     };
     onLanguage.push(showServer);
@@ -5749,13 +5781,14 @@
       socket = null;
       if (old) old.close();
       if (first.t === "create" && gameServer) {
+        if (!$("server-port").checkValidity()) return fail(t("Le port doit être un nombre entre 1024 et 65535."));
         starting = true;
         showServer();
-        const done = await askServer("/start");
+        const done = await askServer("/start" + (chosenPort && "?port=" + Number(chosenPort)));
         starting = false;
         showServer();
         if (turn !== connects) return;
-        if (!done) return fail(t("Le serveur n'a pas pu démarrer."));
+        if (!done) return fail(t(gameServer?.taken ? "Ce port n'est pas disponible : choisissez-en un autre." : "Le serveur n'a pas pu démarrer."));
       } else {
         await askServer();
         if (turn !== connects) return;

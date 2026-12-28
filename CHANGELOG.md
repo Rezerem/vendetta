@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Port of the online games' server**: chosen in the Multijoueur tab ("Numéro de port"), when the server is stopped, and kept for the next times. Left empty, it is 8766 as before, or another one if it is not free.
+
 ## v1.3 (2026-12-28)
 
 - **Several characters in a game**: as in the original, all the characters selected in Charger personnage (Ctrl or Shift and a click, or the + on a touch screen) join the game, each in its team. The AI plays them, but for the one the player controls; the key ² (left of 1, with Shift for the previous one), or Déplacer > Changer de personnage on a touch screen, switches between them. Each keeps what it earns and has its line in the end-of-game report. Not in online games.
