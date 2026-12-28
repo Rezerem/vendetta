@@ -149,6 +149,11 @@ impl MessageLog {
         self.add(text.to_owned());
     }
 
+    /// The player has another character: what it has is not news.
+    pub fn forget(&mut self) {
+        self.seen = None;
+    }
+
     /// `Actualiser_Messages`, once a second: compares the player with what was seen.
     fn update(&mut self, world: &World, rules: &Rules, player: usize) {
         let p = &world.persos[player];

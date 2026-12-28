@@ -139,6 +139,8 @@ impl Net {
                         }
                         // an order counts only for its sender's own character
                         match serde_json::from_value::<Order>(o[1].clone()) {
+                            // (nobody switches to another player's)
+                            Ok(Order::Switch { .. }) => {}
                             Ok(order) if self.humans.get(k).copied().flatten() == Some(order.perso()) => orders.push(order),
                             _ => {}
                         }

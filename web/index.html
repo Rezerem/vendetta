@@ -232,6 +232,11 @@
   #options-pages p.sub { margin: 0 0 10px 22px; }
   #room-settings .mods { display: flex; flex-wrap: wrap; gap: 4px 12px; }
   #characters li.off:not([aria-selected=true]) { color: #909090; }
+  /* the one played first, among several */
+  #characters.several li.first { font-weight: bold; }
+  /* (without a keyboard, a tick adds one) */
+  #characters li .add { display: none; float: right; width: 22px; margin: -6px -6px -6px 0; padding: 6px 0; text-align: center; border-left: 1px solid #c0c0c0; }
+  @media (pointer: coarse) { #characters li .add { display: block; } }
   #options-tree { overflow: auto; background: #fff; border: 1px solid; border-color: #707070 #e0e0e0 #e0e0e0 #707070; padding: 4px; }
   #options-tree:focus-visible { outline: 1px dotted #000; }
   #options-tree ul { list-style: none; margin: 0; padding: 0; }
@@ -491,6 +496,10 @@
       "au hasard": "random",
       "Personnage": "Character",
       "Un villageois": "A villager",
+      "Sélectionnez un ou plusieurs personnages": "Select one or several characters",
+      "Ctrl ou Maj et un clic en ajoutent d'autres : ils jouent tous, tenus par l'IA, et la touche à gauche du 1 passe de l'un à l'autre.": "Ctrl or Shift and a click add others: they all play, controlled by the AI, and the key left of 1 switches between them.",
+      "Ajouter à la partie": "Add to the game",
+      "Il n'y a pas assez de place pour tous vos personnages dans le fief": "There is not enough room for all your characters in fief",
       "Nouveau personnage…": "New character…",
       "Nouveau personnage": "New character",
       "Modifier le personnage": "Edit the character",
@@ -722,6 +731,10 @@
       "au hasard": "al azar",
       "Personnage": "Personaje",
       "Un villageois": "Un aldeano",
+      "Sélectionnez un ou plusieurs personnages": "Seleccione uno o varios personajes",
+      "Ctrl ou Maj et un clic en ajoutent d'autres : ils jouent tous, tenus par l'IA, et la touche à gauche du 1 passe de l'un à l'autre.": "Ctrl o Mayús y un clic añaden otros: todos juegan, controlados por la IA, y la tecla a la izquierda del 1 pasa de uno a otro.",
+      "Ajouter à la partie": "Añadir a la partida",
+      "Il n'y a pas assez de place pour tous vos personnages dans le fief": "No hay sitio suficiente para todos sus personajes en el feudo",
       "Nouveau personnage…": "Nuevo personaje…",
       "Nouveau personnage": "Nuevo personaje",
       "Modifier le personnage": "Modificar el personaje",
@@ -956,6 +969,10 @@
       "au hasard": "ランダム",
       "Personnage": "キャラクター",
       "Un villageois": "村人",
+      "Sélectionnez un ou plusieurs personnages": "キャラクターを1人以上選択してください",
+      "Ctrl ou Maj et un clic en ajoutent d'autres : ils jouent tous, tenus par l'IA, et la touche à gauche du 1 passe de l'un à l'autre.": "Ctrl または Shift を押しながらクリックすると追加できます。全員が AI の操作で参加し、1 の左のキーで切り替えます。",
+      "Ajouter à la partie": "ゲームに追加",
+      "Il n'y a pas assez de place pour tous vos personnages dans le fief": "すべてのキャラクターを配置する空きがありません。領地",
       "Nouveau personnage…": "新しいキャラクター…",
       "Nouveau personnage": "新しいキャラクター",
       "Modifier le personnage": "キャラクターを編集",
@@ -1190,6 +1207,10 @@
       "au hasard": "随机",
       "Personnage": "角色",
       "Un villageois": "一名村民",
+      "Sélectionnez un ou plusieurs personnages": "选择一个或多个角色",
+      "Ctrl ou Maj et un clic en ajoutent d'autres : ils jouent tous, tenus par l'IA, et la touche à gauche du 1 passe de l'un à l'autre.": "按住 Ctrl 或 Shift 并点击可添加其他角色：他们都会参加游戏并由 AI 控制，按 1 左侧的键可切换角色。",
+      "Ajouter à la partie": "加入游戏",
+      "Il n'y a pas assez de place pour tous vos personnages dans le fief": "没有足够的位置容纳您的所有角色，领地",
       "Nouveau personnage…": "新角色…",
       "Nouveau personnage": "新角色",
       "Modifier le personnage": "编辑角色",
@@ -3079,7 +3100,7 @@
       const map = decoded(itemOf(items, "map"));
       const mode = scenario ? "Charger scénario" : items.includes("mode=battle") ? "Champ de bataille" : "Monde personnalisé";
       const records = progressRecords();
-      const character = [records.solo?.character, itemOf(items, "screens") && records["solo/2"]?.character].filter(Boolean).join(", ");
+      const character = soloCharacters(items, records).filter(Boolean).join(", ");
       const lines = [t(mode)];
       if (scenario) lines.push(scenario.split("/").pop().replace(/\.snr$/, ""));
       else if (map) lines.push(map);
@@ -3457,8 +3478,7 @@
       import: () => $("import-files").click(),
       "select-all": () => {
         openSide("load");
-        for (const c of characters) marked.add(c.name);
-        showSide();
+        mark(characters.map((c) => c.name));
       },
       about: () => {
         about.hidden = false;
@@ -3527,24 +3547,34 @@
       if (tab === "multi") openTab(lastGame);
       if (tab === "saved") {
         const records = progressRecords();
-        playing = { game: "solo", characters: [records.solo?.character ?? "", records["solo/2"]?.character ?? ""] };
+        playing = { game: "solo", characters: soloCharacters(lastItems(), records) };
         // (its report names what it has)
         useMods(modsOf(lastItems()));
         return begin([...lastItems().filter((o) => !/^(summons|recharge)=/.test(o)), ...savedRules(), "play"]);
       }
-      setWorld("save", null);
       // the hash's other options kept (e.g. `layout`)
       const ours = [...fields, ...setupFields];
       const others = hashItems().filter((o) => !ours.some((k) => o.startsWith(k + "=")) && !flags.includes(o) && !/^(play|new|names=|characters=|players=|screens=)/.test(o));
       const setup = items();
-      // the character plays in the first people of its team
+      // each character plays in the first people of its team with a villager left to replace
+      // (a scenario places them itself), the other ones selected as companions
       const second = secondCharacter();
+      const party = [chosenCharacter(), ...(second ? [second] : []), ...companions(second)];
       const teams = tab === "battle" ? ["1", "2"] : tab === "world" ? itemOf(setup, "teams").split("+") : [];
-      const places = [chosenCharacter(), ...(second ? [second] : [])].map((c) => Math.max(0, teams.indexOf(String(c?.team ?? 1))) + 1);
-      if (second || places[0] > 1) setup.push("players=" + places.join("+"));
+      const room = itemOf(setup, "citizens").split("+").map(Number);
+      const places = [];
+      for (const c of party) {
+        const team = Math.max(0, teams.indexOf(String(c?.team ?? 1)));
+        const at = tab === "scenario" ? 0 : teams.findIndex((t, i) => t === teams[team] && room[i] > 0);
+        if (at < 0) return alert(`${t("Il n'y a pas assez de place pour tous vos personnages dans le fief")} ${team + 1}.`);
+        room[at]--;
+        places.push(at + 1);
+      }
+      setWorld("save", null);
+      if (party.length > 1 || places[0] > 1) setup.push("players=" + places.join("+"));
       if (second) setup.push("screens=" + (duo.apart ? "2" : "joined"));
-      playing = { game: "solo", characters: [chosen, second?.name ?? ""] };
-      begin([...others, ...setup, ...characterItems(second), "play", "new"]);
+      playing = { game: "solo", characters: party.map((c) => c?.name ?? "") };
+      begin([...others, ...setup, ...characterItems(party), "play", "new"]);
     });
     // The window as big as the screen allows (the original's was made for 1024×768).
     // The options window: nothing holds before OK. The settings of the games are fields of the
@@ -3757,6 +3787,8 @@
         return {};
       }
     };
+    // who plays the solo game started with `items`, in the order of its `players=`
+    const soloCharacters = (items, records) => itemOf(items, "players").split("+").map((_, k) => records["solo" + (k ? "/" + (k + 1) : "")]?.character ?? "");
     // `b=1,2;s=…` (sim::stats::Progress::text) as {b: [1, 2], s: …}, and back
     // (`O` and `K`, the skills and kills of mods, as {id: number})
     const rawProgress = (text) =>
@@ -3819,7 +3851,8 @@
         return [];
       }
     };
-    // (by player on this computer; the second one's report goes with the first's)
+    // (by place in `players=`: the player, the second one if any, their companions; their
+    // reports go with the first's)
     const atStart = [];
     let reported = false;
     isGameReported = () => reported;
@@ -3840,7 +3873,9 @@
       const more = { skills: gainedMore("O", (xp) => levelsOf({ o: [xp] }, "o")[0]), kills: gainedMore("K", (n) => n) };
       const row = { name: character, counts: gained(counts, start.counts), levels, more, kills: gained(progress.k ?? [], start.progress.k ?? []) };
       const written = reports().find((r) => r.id === id);
-      const report = seat ? { ...written, id, second: row } : { id, ...row, second: written?.second };
+      const others = [...(written?.others ?? (written?.second ? [written.second] : []))];
+      if (seat) others[seat - 1] = row;
+      const report = seat ? { ...written, id, others } : { id, ...row, others };
       if (!report.levels) return;
       try {
         localStorage.setItem(reportsKey, JSON.stringify([report, ...reports().filter((r) => r.id !== report.id)].slice(0, MAX_REPORTS)));
@@ -3848,8 +3883,11 @@
       } catch (e) {}
     };
     gameProgress = (text, newGame, seat, counts) => {
-      const records = progressRecords();
-      const game = playing.game + (seat ? "/2" : "");
+      let records = progressRecords();
+      const solo = (key) => key === "solo" || key.startsWith("solo/");
+      // (a new game: the companions of the one before are not in it)
+      if (newGame && !seat && playing.game === "solo") records = Object.fromEntries(Object.entries(records).filter(([k]) => !solo(k)));
+      const game = playing.game + (seat ? "/" + (seat + 1) : "");
       let record = records[game];
       if (newGame || !record) record = { character: playing.characters[seat] ?? "", last: null };
       const c = characters.find((c) => c.name === record.character);
@@ -3871,14 +3909,14 @@
       record.last = text;
       writeReport(text, counts, record.character, seat);
       // the solo game's, and this one's
-      const kept = { solo: records.solo, "solo/2": records["solo/2"], [game]: record };
+      const kept = { ...Object.fromEntries(Object.entries(records).filter(([k]) => solo(k))), [game]: record };
       try {
         localStorage.setItem(progressKey, JSON.stringify(kept));
       } catch (e) {}
     };
     // (the saved game deleted)
     const forgetGame = () => {
-      const { solo, "solo/2": second, ...others } = progressRecords();
+      const others = Object.fromEntries(Object.entries(progressRecords()).filter(([k]) => k !== "solo" && !k.startsWith("solo/")));
       try {
         localStorage.setItem(progressKey, JSON.stringify(others));
         localStorage.removeItem(lastKey);
@@ -3887,6 +3925,10 @@
     const renamedCharacter = (from, to) => {
       const records = progressRecords();
       for (const r of Object.values(records)) if (r && r.character === from) r.character = to;
+      if (marked.delete(from)) {
+        marked.add(to);
+        saveMarked();
+      }
       if (duo.second === from) {
         duo.second = to;
         saveDuo();
@@ -3913,21 +3955,43 @@
       const r = race && races?.races.find((r) => r.index === Number(race));
       return r ? raceName(r, sex === "f") : "";
     };
-    // the chosen character and the second player's, if any, as start options (none: the
-    // villager as it is)
-    const characterItems = (second) => {
-      const all = [chosenCharacter(), second].filter(available);
-      const each = (f) => all.map((c) => encodeURIComponent(f(c))).join("+");
-      return all.length ? ["names=" + each((c) => c.name), "characters=" + each((c) => characterText(c, true))] : [];
+    // the characters playing on this computer as start options, the chosen one first (none:
+    // the villager as it is)
+    const characterItems = (party) => {
+      const each = (f) => party.map((c) => encodeURIComponent(available(c) ? f(c) : "")).join("+");
+      return party.some(available) ? ["names=" + each((c) => c.name), "characters=" + each((c) => characterText(c, true))] : [];
     };
     // The fields choosing a character: none, a saved one, or a new one (the window below).
     // What else follows the choice (the lobby, below).
     const onChosen = [];
-    // Those selected with it, to delete them together (`Sélectionner`, Ctrl or Shift and a click).
+    // Those selected with it (`Sélectionner`, Ctrl or Shift and a click): its companions in
+    // the games on this computer; also to export or delete them together.
+    const markedKey = "vendetta-selected";
     const marked = new Set();
+    try {
+      for (const name of JSON.parse(localStorage.getItem(markedKey)) || []) if (characters.some((c) => c.name === name)) marked.add(name);
+    } catch (e) {}
+    const saveMarked = () => {
+      try {
+        localStorage.setItem(markedKey, JSON.stringify([...marked]));
+      } catch (e) {}
+    };
+    const companions = (second) => characters.filter((c) => marked.has(c.name) && c.name !== chosen && c !== second && available(c));
+    // Selects `names` as well; with nobody to play yet, the first of them does.
+    const mark = (names) => {
+      const all = [...marked, ...names];
+      if (!chosenCharacter()) {
+        const first = all.find((n) => available(characters.find((c) => c.name === n)));
+        if (first) choose(first);
+      }
+      for (const name of all) marked.add(name);
+      saveMarked();
+      showSide();
+    };
     const choose = (name) => {
       chosen = name;
       marked.clear();
+      saveMarked();
       saveCharacters();
       showCharacters();
       for (const f of onChosen) f();
@@ -4300,14 +4364,22 @@
     const selected = () => characters.filter((c) => c.name === chosen || marked.has(c.name));
     $("characters").addEventListener("click", (e) => {
       const name = e.target.closest("li")?.dataset.value;
-      if (!name || !(e.ctrlKey || e.metaKey || e.shiftKey)) return;
+      if (!name || !(e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest(".add"))) return;
       e.stopPropagation();
       if (e.shiftKey) {
         const at = (n) => characters.findIndex((c) => c.name === n);
         const [from, to] = [Math.max(0, at(chosen)), at(name)].sort((a, b) => a - b);
-        for (const c of characters.slice(from, to + 1)) marked.add(c.name);
-      } else if (!marked.delete(name)) marked.add(name);
-      showSide();
+        mark(characters.slice(from, to + 1).map((c) => c.name));
+      } else if (name === chosen) {
+        // (left out: the next one selected plays instead)
+        const rest = [...marked].filter((n) => n !== name);
+        if (!rest.length) return;
+        choose("");
+        mark(rest);
+      } else if (marked.delete(name)) {
+        saveMarked();
+        showSide();
+      } else mark([name]);
     }, true);
     let lookOf = 0;
     // (standing, as in the window above)
@@ -4363,7 +4435,7 @@
           const table = make("table", { border: "1", width: "100%", cellSpacing: "0" });
           table.append(
             make("tr", {}, ...texts.heads.map((h, i) => cell([h.toLocaleUpperCase(locale)], i < CENTRED, true))),
-            ...[r, r.second].filter(Boolean).map((r) => make("tr", {}, ...cellsOf(r).map((lines, i) => cell(lines, i < CENTRED)))),
+            ...[r, ...(r.others ?? [r.second])].filter(Boolean).map((r) => make("tr", {}, ...cellsOf(r).map((lines, i) => cell(lines, i < CENTRED)))),
           );
           const date = new Date(r.id).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
           return [make("b", { textContent: date }), make("br"), make("br"), table, make("br")];
@@ -4862,8 +4934,15 @@
     }
     const showSide = () => {
       pickCharacter([["", t("Un villageois")], ...characters.map((c) => [c.name, c.name])], chosen);
+      $("characters").setAttribute("aria-multiselectable", true);
+      $("characters").setAttribute("aria-label", t("Sélectionnez un ou plusieurs personnages"));
+      const hint = t("Sélectionnez un ou plusieurs personnages") + ".\n" + t("Ctrl ou Maj et un clic en ajoutent d'autres : ils jouent tous, tenus par l'IA, et la touche à gauche du 1 passe de l'un à l'autre.");
+      $("characters").classList.toggle("several", selected().length > 1);
       for (const li of $("characters").children) {
+        li.title += "\n" + hint;
         if (marked.has(li.dataset.value)) li.setAttribute("aria-selected", true);
+        li.classList.toggle("first", li.dataset.value === chosen);
+        if (li.dataset.value && li.dataset.value !== chosen) li.append(make("span", { className: "add", textContent: marked.has(li.dataset.value) ? "✓" : "+", title: t("Ajouter à la partie") }));
         const c = characters.find((c) => c.name === li.dataset.value);
         if (!c || available(c)) continue;
         li.classList.add("off");

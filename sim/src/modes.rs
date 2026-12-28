@@ -102,7 +102,7 @@ impl World {
             let p = &mut self.persos[i];
             p.attack = p.bonus_max[4] as f64;
             p.defense = p.bonus_max[5] as f64;
-            if p.player || first == 0 || second == 0 {
+            if p.player && !p.ai || first == 0 || second == 0 {
                 continue;
             }
             let enemy = if i < first { first + i % second } else { (i - first) % first };

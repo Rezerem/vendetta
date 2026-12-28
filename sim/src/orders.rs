@@ -172,6 +172,9 @@ pub enum Order {
     AttackAllies { perso: usize },
     /// `PersoEffetTempEffacer`: end temporary effect `effect` (`EffetTemp_Effacer`).
     CancelEffect { perso: usize, effect: usize },
+    /// The key ²: the player leaves its character to the AI and takes over `to`, another of
+    /// those it selected for the game. Not in network play.
+    Switch { perso: usize, to: usize },
 }
 
 impl Order {
@@ -249,7 +252,8 @@ impl Order {
             | ArmyKill { perso, .. }
             | ArmyAi { perso, .. }
             | AttackAllies { perso }
-            | CancelEffect { perso, .. } => perso,
+            | CancelEffect { perso, .. }
+            | Switch { perso, .. } => perso,
         }
     }
 }
@@ -414,6 +418,17 @@ impl World {
             UseService { house, .. } => self.use_service(rules, house, perso)?,
             BecomeEmperor { .. } => self.change_emperor(rules, f, perso as i64, true),
             SetAi { ai, .. } => p.ai = ai,
+            Switch { to, .. } => {
+                let ours = |w: &World, i: usize| w.persos.get(i).is_some_and(|p| p.player);
+                if to == perso || !ours(self, perso) || !ours(self, to) {
+                    return Err(());
+                }
+                self.persos[perso].ai = true;
+                self.persos[to].ai = false;
+                if self.player == Some(perso) {
+                    self.player = Some(to);
+                }
+            }
             SetAttitude { attitude, .. } => {
                 p.attitude = attitude;
                 p.ai_order = 0;

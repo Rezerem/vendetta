@@ -76,7 +76,7 @@ pub struct Touch {
     /// The centre of the building being placed, in map pixels.
     pub(super) ghost: Option<(f32, f32)>,
     /// Demolishing the house waits for a confirmation.
-    demolishing: bool,
+    pub(super) demolishing: bool,
     /// Where the buttons that confirm or cancel the building or demolishing are, top-left.
     confirm: Option<[(i32, i32); 2]>,
 }
@@ -219,6 +219,12 @@ impl Hud {
                     let icon = Icon::Sheet { path: DEPLACEMENT.to_owned(), col: i as i32, row, size: 28 };
                     Entry { icon, caption: without_key(&self.strings.move_tips[i]).to_owned(), detail, enabled: true, on: false, tip }
                 })
+                // (the key ²)
+                .chain(self.next_character.iter().map(|name| {
+                    let caption = crate::lang::tr(["Changer de personnage", "Switch character", "Cambiar de personaje", "キャラクター切り替え", "切换角色"]).to_owned();
+                    let icon = Icon::Sheet { path: INFOS.to_owned(), col: 2, row: 0, size: 24 };
+                    Entry { icon, tip: caption.clone(), caption, detail: name.clone(), enabled: true, on: false }
+                }))
                 .collect(),
             Panel::Auto => Vec::new(),
             Panel::Windows => (0..8)
@@ -490,8 +496,10 @@ impl Hud {
             }
             Panel::Build => {}
             Panel::Move => {
-                let i = (0..18).filter(|&i| self.move_visible(world, player, i)).nth(k).unwrap_or(0);
-                self.move_order(world, player, i, false, orders);
+                match (0..18).filter(|&i| self.move_visible(world, player, i)).nth(k) {
+                    Some(i) => self.move_order(world, player, i, false, orders),
+                    None => self.switch_requested = 1,
+                }
                 self.touch.panel = None;
             }
             Panel::Auto => {}

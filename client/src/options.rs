@@ -108,7 +108,9 @@ pub struct Options {
     /// `advance=N`: the player's fief is N % into changing epoch.
     pub advance: Option<f64>,
     /// `players=1+1+3`: one human player per entry, in that fief (numbered from 1, as listed at
-    /// the bottom right); several may share a fief. One in the first fief by default.
+    /// the bottom right); several may share a fief. One in the first fief by default. Alone,
+    /// those past the player (or the two, see `two_screens`) are its companions: the AI plays
+    /// them until the player switches to them (the key ²).
     pub players: Vec<usize>,
     /// `screens=2`: the first two of `players` play on this computer, each on its half of the
     /// screen (the original's "Mode 2 joueurs"); `screens=joined`: which show a single picture

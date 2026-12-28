@@ -160,6 +160,23 @@ const WORLD_WORK_PER_CELL: u64 = 4;
 /// How far the mouse moves with its left button down (in CSS pixels) before it drags the map.
 const PAN_SLOP: f32 = 6.0;
 
+/// The characters of the people at this computer, with their places in `options.players`: by
+/// their names, which tell who is who in a game resumed too. One there was no room for is
+/// left out, but there is somebody for each of the `seats` as long as anybody is left.
+fn party(world: &World, options: &options::Options, seats: usize) -> Vec<(usize, usize)> {
+    let mut party: Vec<(usize, usize)> = Vec::new();
+    for k in 0..options.players.len().max(seats) {
+        let mut free = (0..world.persos.len()).filter(|&i| world.persos[i].player && !party.iter().any(|m| m.1 == i));
+        let name = options.names.get(k).filter(|n| !n.is_empty());
+        let found = match name {
+            Some(name) => free.clone().find(|&i| world.persos[i].name == *name),
+            None => free.clone().find(|&i| !options.names.contains(&world.persos[i].name)),
+        };
+        party.extend(found.or_else(|| free.next().filter(|_| k < seats)).map(|i| (k, i)));
+    }
+    party
+}
+
 /// Whether an order sends the character somewhere, or to act there: the camera then follows
 /// it again.
 fn sends_character(order: &Order) -> bool {
@@ -397,6 +414,9 @@ async fn load_game(progress: loading::Progress) -> Result<Loaded, String> {
     if !options.players.is_empty() {
         setup.players = options.players.clone();
     }
+    if options.me.is_none() {
+        setup.companions = setup.players.len().saturating_sub(if options.two_screens { 2 } else { 1 });
+    }
     setup.names = options.names.clone();
     setup.characters = options.characters.clone();
     if options.me.is_some() && !options.saved_stats {
@@ -475,21 +495,21 @@ async fn main() {
     };
     let mut net = options.me.map(|me| net::Net::new(&world, &options.players, &options.names, me, world.tick));
     let player = net.as_ref().and_then(|n| n.player()).or_else(|| world.persos.iter().position(|p| p.player)).unwrap();
-    // The second player at this computer: the next one (by its name, which tells who is who in
-    // a game resumed too), never the first.
+    // The characters played at this computer, with their places in `options.players`.
     let other = options.two_screens && options.me.is_none();
-    let players: Vec<usize> = {
-        let humans = || (0..world.persos.len()).filter(|&i| world.persos[i].player);
-        let named = |k: usize| options.names.get(k).filter(|n| !n.is_empty()).and_then(|n| humans().find(|&i| world.persos[i].name == *n));
-        let first = if other { named(0).unwrap_or(player) } else { player };
-        let second = || named(1).filter(|&i| i != first).or_else(|| humans().find(|&i| i != first));
-        std::iter::once(first).chain(other.then(second).flatten()).collect()
+    let party = if net.is_some() { vec![(0, player)] } else { party(&world, &options, if other { 2 } else { 1 }) };
+    // The second player, if any, keeps its own; the first one had `world.player` last.
+    let second = party.iter().find(|&&(k, _)| other && k == 1).map(|&(_, i)| i);
+    let first = match net {
+        Some(_) => player,
+        None => world.player.filter(|&i| Some(i) != second && party.iter().any(|m| m.1 == i)).unwrap_or(party[0].1),
     };
-    let player = players[0];
+    let players: Vec<usize> = std::iter::once(first).chain(second).collect();
+    let player = first;
     let report_progress = |world: &World, rules: &Rules, new_game: bool| {
-        for (seat, &player) in players.iter().enumerate() {
-            let p = &world.persos[player];
-            storage::progress(&p.progress(rules).text(), new_game, seat, p.frags, p.deaths);
+        for &(place, i) in &party {
+            let p = &world.persos[i];
+            storage::progress(&p.progress(rules).text(), new_game, place, p.frags, p.deaths);
         }
     };
     report_progress(&world, &rules, created);
@@ -577,6 +597,7 @@ async fn main() {
     let mut last_save = get_time();
     let mut save_size = 0;
     let split = players.len() > 1;
+    let touch_first = !split && storage::layout().or(options.touch).unwrap_or(storage::touch_screen());
     if split {
         controls::select(Device::Keyboard);
     }
@@ -593,6 +614,13 @@ async fn main() {
     // `Afficher_Conseil`: a tip to start with (not in the still scenes of the rendering tests).
     if !options::test_mode() && storage::shows(storage::Show::Messages) && storage::shows(storage::Show::Tip) {
         hud.add_tip(rand::gen_range(0.0, 1.0));
+    }
+    if created && net.is_none() && party.len() < options.players.len() {
+        // (a scenario's side: the page counts the places of the other worlds)
+        hud.add_notice(lang::tr(["&Il n'y a pas assez de place pour tous vos personnages.", "&There is not enough room for all your characters.", "&No hay sitio suficiente para todos sus personajes.", "&すべてのキャラクターを配置する空きがありません。", "&没有足够的位置容纳您的所有角色。"]));
+    }
+    if party.len() > players.len() && !touch_first {
+        hud.add_notice(lang::tr(["Touche ² (à gauche du 1) : changer de personnage.", "Key left of 1: switch character.", "Tecla a la izquierda del 1: cambiar de personaje.", "1 の左のキー：キャラクター切り替え。", "1 左侧的键：切换角色。"]));
     }
     // (two halves of the screen have scales of their own)
     let scales = || Scales::load(controls::key(if split { "settings-split" } else { "settings" }));
@@ -1053,6 +1081,28 @@ async fn main() {
                 hud.add_notice(&format!("{desync} {tick}{differ}"));
             }
         }
+        // Switching to another of the characters selected for the game (`Nopersos`), leaving the
+        // one played so far to the AI. Not to the second player's.
+        if net.is_none() {
+            let seated: Vec<usize> = seats.iter().map(|s| s.player).collect();
+            for Seat { player, hud, looking, .. } in &mut seats {
+                let free: Vec<usize> = party.iter().map(|m| m.1).filter(|i| i == player || !seated.contains(i)).collect();
+                let at = free.iter().position(|i| i == player).unwrap_or(0) as i32;
+                let to = |by: i32| free[(at + by).rem_euclid(free.len() as i32) as usize];
+                if let Some(to) = hud.take_switch_request().map(to).filter(|to| to != player) {
+                    hud.switch(&world, *player, to, &mut orders);
+                    orders.push(Order::Switch { perso: *player, to });
+                    hud.add_notice(&format!("{} {}", lang::tr(["Vous contrôlez", "You control", "Usted controla a", "操作中：", "您控制着"]), world.persos[to].name));
+                    *player = to;
+                    looking.cam = follow(&world, to, looking.view);
+                    looking.stepped_at = None;
+                }
+                hud.next_character = {
+                    let at = free.iter().position(|i| i == player).unwrap_or(0);
+                    (free.len() > 1).then(|| world.persos[free[(at + 1) % free.len()]].name.clone())
+                };
+            }
+        }
         // The in-game menu (the page's): it pauses a solo game, not a network one, where the
         // character stands still meanwhile. Quitting saves first.
         for seat in &mut seats {
@@ -1153,6 +1203,7 @@ async fn main() {
             storage::quit();
         }
         // The mood's music, every frame (`FrmMoteur2D.frm:426-438`).
+        let player = seats[0].player;
         let p = &world.persos[player];
         if world.victorious(p.team) {
             music.play(music::VICTOIRE, false);

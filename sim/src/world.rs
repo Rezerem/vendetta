@@ -159,6 +159,9 @@ pub struct WorldSetup {
     /// The human players' characters, in the order of `players`; a missing one, or one the
     /// rules do not allow, keeps the citizen as it is.
     pub characters: Vec<Option<CharacterSetup>>,
+    /// How many of `players`, the last ones, are companions: the other characters a player
+    /// selected, which the AI plays until the player switches to them ([`Order::Switch`]).
+    pub companions: usize,
 }
 
 /// A character a human player made to play as (the original's `Personnage`): it takes the
@@ -266,6 +269,7 @@ impl Default for WorldSetup {
             players: vec![0],
             names: Vec::new(),
             characters: Vec::new(),
+            companions: 0,
         }
     }
 }
@@ -338,6 +342,7 @@ impl World {
         let mut looks = Vec::new();
         let mut progressed = Vec::new();
         let mut treasures = Vec::new();
+        let mut companions = Vec::new();
         for (k, &fief) in setup.players.iter().enumerate() {
             let mut free = world.persos.iter().position(|p| p.fief == fief && !p.player);
             if scenario {
@@ -347,6 +352,9 @@ impl World {
             }
             if let Some(i) = free {
                 world.persos[i].player = true;
+                if k + setup.companions >= setup.players.len() {
+                    companions.push(i);
+                }
                 if let Some(name) = setup.names.get(k).filter(|n| !n.is_empty()) {
                     world.persos[i].name = name.clone();
                 }
@@ -386,8 +394,8 @@ impl World {
             }
             p.update_bonus(rules);
         }
-        for p in world.persos.iter_mut().filter(|p| p.player) {
-            p.ai = false;
+        for (i, p) in world.persos.iter_mut().enumerate().filter(|(_, p)| p.player) {
+            p.ai = companions.contains(&i);
         }
         if !scenario {
             for c in &mut world.castles {
@@ -678,7 +686,7 @@ impl World {
             }
         }
         self.update_decors();
-        // Victory (standard rules), for the first player: see [`World::victorious`].
+        // Victory (standard rules), for the first player (or who it switched to): see [`World::victorious`].
         let team = self.persos.get(self.player.unwrap_or(0)).map_or(0, |p| p.team);
         self.victory = self.victorious(team);
         // TODO: defeat, scenario victories; the player's automatic actions (`Actions_Automatiques`)

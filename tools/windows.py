@@ -75,6 +75,7 @@ def loader():
         'function(e){console.error("Failed to decode audio buffer",e)})',
         'function(x){console.error("Failed to decode audio buffer ("+s+" octets)",x),n.set(i,e.createBuffer(1,1,e.sampleRate))}).catch(function(){})',
     )
+    text = replace(text, 'case"Backquote":return 96', 'case"Backquote":return 313')
     attributes = "{antialias:false,alpha:false,depth:false,stencil:false,premultipliedAlpha:false}"
     for context in ("webgl", "webgl2"):
         text = replace(text, f'getContext("{context}")', f'getContext("{context}",{attributes})')

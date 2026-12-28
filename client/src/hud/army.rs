@@ -79,6 +79,10 @@ impl Army {
         Some(Ended { from: d.from, to: d.to, right: d.right, big: d.big })
     }
 
+    pub fn cancel_drag(&mut self) {
+        self.drag = None;
+    }
+
     /// The rectangle being dragged, in the mouse's pixels, and whether with the right button.
     pub fn dragging(&self) -> Option<((f32, f32), (f32, f32), bool)> {
         self.drag.map(|d| (d.from, d.to, d.right))

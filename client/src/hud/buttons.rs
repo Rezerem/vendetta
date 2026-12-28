@@ -656,6 +656,11 @@ impl Hud {
                 self.toggle_info(i);
             }
         }
+        // The key ², left of 1: the next of the characters selected for the game (Shift: the previous).
+        // (miniquad's browser version takes it for the apostrophe: the page's loader sends F24)
+        if is_key_pressed(KeyCode::GraveAccent) || is_key_pressed(KeyCode::F24) {
+            self.switch_requested = if shift { -1 } else { 1 };
+        }
         if is_key_pressed(KeyCode::Escape) {
             self.menu_requested = true;
         }

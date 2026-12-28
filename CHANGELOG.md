@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Several characters in a game**: as in the original, all the characters selected in Charger personnage (Ctrl or Shift and a click, or the + on a touch screen) join the game, each in its team. The AI plays them, but for the one the player controls; the key ² (left of 1, with Shift for the previous one), or Déplacer > Changer de personnage on a touch screen, switches between them. Each keeps what it earns and has its line in the end-of-game report. Not in online games.
+
 ## v1.2 (2026-12-27)
 
 - **Mods**: the original's three mods, each on or off in Options > Mods: SylPack (the centaur and the imp to play, the golem people, 25 objects), Magie effigique (the sculpture workshop and its ten effigies) and Magie shamanique (the grove, its bears and tigers). A saved game keeps its own; in a room, the host's hold for everyone. What characters earn from a mod is kept while it is off.

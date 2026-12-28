@@ -157,6 +157,12 @@ pub struct Hud {
     hovered_object: Option<usize>,
     /// `FileFabricationObjets`: crafting slots queued in the own workshop.
     craft_queue: Vec<usize>,
+    /// Those of the player's other characters, while it plays this one.
+    craft_queues: std::collections::HashMap<usize, Vec<usize>>,
+    /// The character the key ² would switch to, by name, if there is any.
+    pub next_character: Option<String>,
+    /// To switch to the next (1) or the previous (-1) character.
+    switch_requested: i32,
     /// Automatic restoring of the status bars.
     auto: bars::AutoRestore,
     /// Build buttons' (state, image), see `refresh_build_buttons`.
@@ -339,6 +345,9 @@ impl Hud {
             statistics: String::new(),
             auto: bars::AutoRestore::load(),
             craft_queue: Vec::new(),
+            craft_queues: Default::default(),
+            next_character: None,
+            switch_requested: 0,
             shortcuts: shortcuts::Shortcuts::load(objects),
             clocks: shortcuts::recharge_clocks(files),
             messages: messages::MessageLog::load(files, lang),
@@ -357,6 +366,30 @@ impl Hud {
             confirm: false,
             full_screen: false,
         }
+    }
+
+    /// Whether the player asked for the next (1) or the previous (-1) of its characters.
+    pub fn take_switch_request(&mut self) -> Option<i32> {
+        Some(std::mem::take(&mut self.switch_requested)).filter(|&by| by != 0)
+    }
+
+    /// The player goes from its character `from` to `to`: what was under way was for `from`.
+    pub fn switch(&mut self, world: &World, from: usize, to: usize, orders: &mut Vec<Order>) {
+        self.army.clear(world, from, orders);
+        self.army.cancel_drag();
+        let queue = std::mem::take(&mut self.craft_queue);
+        self.craft_queues.insert(from, queue);
+        self.craft_queue = self.craft_queues.remove(&to).unwrap_or_default();
+        self.placing = None;
+        self.radial = None;
+        self.confirm = false;
+        self.touch.demolishing = false;
+        self.touch.ghost = None;
+        self.build_cache.clear();
+        self.cache_tick = None;
+        self.windows.camera = None;
+        self.messages.forget();
+        self.follow_requested = true;
     }
 
     /// Another language's texts (see `new`), keeping everything else.

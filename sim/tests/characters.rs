@@ -170,3 +170,41 @@ fn arrow_keys() {
     // a bad direction is no order
     w.step(&rules, &[Order::Step { perso, dx: 2, dy: 0 }]);
 }
+
+/// Several characters selected for a game: the AI plays the companions until the player
+/// switches to one, and then the one it left.
+#[test]
+fn switches_between_companions() {
+    use sim::world::Order;
+    let Some((files, rules)) = load() else { return };
+    let races: Vec<usize> = (0..rules.races.len()).filter(|&r| rules.races[r].playable && !rules.races[r].no_female).take(3).collect();
+    let characters = races.iter().map(|&r| Some(character(&rules, r, true))).collect();
+    let names: Vec<String> = ["Alix", "Zoé", "Noa"].map(String::from).to_vec();
+    let setup = WorldSetup { seed: 3, names: names.clone(), characters, players: vec![0, 0, 1], companions: 2, ..Default::default() };
+    let mut w = World::create(&rules, &files, &setup).unwrap();
+    let at: Vec<usize> = names.iter().map(|n| w.persos.iter().position(|p| p.player && p.name == *n).unwrap()).collect();
+    assert_eq!(at.iter().map(|&i| (w.persos[i].race, w.persos[i].fief)).collect::<Vec<_>>(), [(races[0], 0), (races[1], 0), (races[2], 1)]);
+    let ai = |w: &World| at.iter().map(|&i| w.persos[i].ai).collect::<Vec<_>>();
+    assert_eq!((w.player, ai(&w)), (Some(at[0]), vec![false, true, true]));
+
+    // left alone, the player's character stays there and its companions find something to do
+    let start: Vec<_> = at.iter().map(|&i| (w.persos[i].x, w.persos[i].y)).collect();
+    let mut moved = [false; 3];
+    for _ in 0..600 {
+        w.step(&rules, &[]);
+        for k in 0..3 {
+            moved[k] |= (w.persos[at[k]].x, w.persos[at[k]].y) != start[k];
+        }
+    }
+    assert_eq!(moved, [false, true, true]);
+
+    w.step(&rules, &[Order::Switch { perso: at[0], to: at[2] }]);
+    assert_eq!((w.player, ai(&w)), (Some(at[2]), vec![true, true, false]));
+    // who is played is saved with the game
+    let mut w = World::load(&rules, &w.save()).unwrap();
+    assert_eq!((w.player, ai(&w)), (Some(at[2]), vec![true, true, false]));
+    // only to one of one's own
+    let stranger = w.persos.iter().position(|p| !p.player).unwrap();
+    w.step(&rules, &[Order::Switch { perso: at[2], to: stranger }, Order::Switch { perso: at[2], to: usize::MAX }]);
+    assert_eq!((w.player, ai(&w)), (Some(at[2]), vec![true, true, false]));
+}

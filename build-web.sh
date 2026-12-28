@@ -16,13 +16,16 @@ cp -f target/wasm32-unknown-unknown/release/client.wasm web/favicon.ico dist/
 # Its WebGL context is created with the defaults: antialiasing (a multisampled screen to
 # resolve every frame, useless for pixel art), transparency (blended with the page) and a depth
 # buffer (unused in 2D). Ask for none of them.
+# miniquad takes the key left of 1 (96) for the apostrophe: send it as F24 (see client/src/hud/buttons.rs).
 attributes='{antialias:false,alpha:false,depth:false,stencil:false,premultipliedAlpha:false}'
 sed -e 's/function i(){}register_plugin=function(e){e.env.ws_connect/var register_plugin;function i(){}register_plugin=function(e){e.env.ws_connect/' \
     -e 's/function(e){console.error("Failed to decode audio buffer",e)})/function(x){console.error("Failed to decode audio buffer ("+s+" octets)",x),n.set(i,e.createBuffer(1,1,e.sampleRate))}).catch(function(){})/' \
+    -e 's/case"Backquote":return 96/case"Backquote":return 313/' \
     -e "s/getContext(\"webgl\")/getContext(\"webgl\",$attributes)/; s/getContext(\"webgl2\")/getContext(\"webgl2\",$attributes)/" \
     "$(find ~/.cargo/registry/src -path '*macroquad-0.4.*/js/mq_js_bundle.js' | sort | tail -1)" >dist/mq_js_bundle.js
 grep -q 'var register_plugin;' dist/mq_js_bundle.js
 grep -q 'n.set(i,e.createBuffer(1,1,e.sampleRate))' dist/mq_js_bundle.js
+grep -q 'case"Backquote":return 313' dist/mq_js_bundle.js
 grep -q 'getContext("webgl",{antialias' dist/mq_js_bundle.js
 # Version the game and the loader by content, so a new build gets new URLs.
 wasm=$(sha256sum dist/client.wasm | cut -c1-16)
