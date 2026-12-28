@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.3 (2026-12-28)
 
 - **Several characters in a game**: as in the original, all the characters selected in Charger personnage (Ctrl or Shift and a click, or the + on a touch screen) join the game, each in its team. The AI plays them, but for the one the player controls; the key ² (left of 1, with Shift for the previous one), or Déplacer > Changer de personnage on a touch screen, switches between them. Each keeps what it earns and has its line in the end-of-game report. Not in online games.
 - **AI editor**: the original's (Options > Editer IAs, Ctrl+F). It changes the AIs of the villagers or makes new ones, as lists of actions for each age, with the original's manual; .ia files can be imported and exported. The new tab IA of a character chooses the one it follows when the player does not control it, or in automatic mode. Online games only use the game's own.
