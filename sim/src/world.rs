@@ -180,6 +180,9 @@ pub struct CharacterSetup {
     pub treasures: Option<Vec<usize>>,
     /// Those of the mods, by their `mod_id` (`treasures` only ranks the game's own).
     pub mod_treasures: Vec<String>,
+    /// `FichierIA`: the AI file it follows when the AI plays it (None, or one that does not
+    /// exist: drawn, as for the villagers).
+    pub ai: Option<String>,
 }
 
 impl CharacterSetup {
@@ -368,6 +371,10 @@ impl World {
                     }
                     p.change_race(rules, &mut world.rng, c.race, false);
                     p.female = c.female;
+                    if let Some(ai) = c.ai.as_ref().filter(|ai| rules.ais.iter().any(|a| a.player && a.name == ai.to_lowercase())) {
+                        p.choose_ai = true;
+                        p.ai_file.clone_from(ai);
+                    }
                     looks.push((i, look));
                     if let Some(progress) = &c.progress {
                         progressed.push((i, progress));

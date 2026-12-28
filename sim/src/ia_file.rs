@@ -148,6 +148,35 @@ pub fn load_all(files: &Files, buildings: &[BuildingType], epochs: usize) -> Res
     Ok(ais)
 }
 
+impl crate::rules::Rules {
+    /// Adds the AI files the player wrote (`Editer IAs`), as names and texts, to those of the
+    /// root folder; one with the name of such a file takes its place. Returns what is wrong
+    /// with those left out.
+    pub fn add_ais<'a>(&mut self, own: impl IntoIterator<Item = (&'a str, &'a str)>) -> Vec<String> {
+        let mut errors = Vec::new();
+        for (name, text) in own {
+            let name = name.to_lowercase();
+            let made = parse(&name, text, &self.buildings, self.epochs.len()).and_then(|ai| {
+                let within = |i: i64, len: usize| usize::try_from(i).is_ok_and(|i| i < len);
+                let known = |s: &Step| match *s {
+                    Step::Resource { resource, .. } | Step::EarnMoneyResource { resource, .. } => within(resource, self.resources.len()),
+                    Step::Object { object, .. } => within(object, self.objects.len()),
+                    _ => true,
+                };
+                if ai.epochs.iter().flat_map(|e| &e.steps).all(known) { Ok(ai) } else { Err(format!("{name}: unknown resource or object")) }
+            });
+            match (made, self.ais.iter().position(|a| a.name == name)) {
+                (Err(e), _) => errors.push(e),
+                // (not the emperor's, the apprentices'…)
+                (Ok(_), Some(i)) if !self.ais[i].player => errors.push(format!("{name}: the name of one of the game's")),
+                (Ok(ai), Some(i)) => self.ais[i] = AiFile { player: true, ..ai },
+                (Ok(ai), None) => self.ais.push(AiFile { player: true, ..ai }),
+            }
+        }
+        errors
+    }
+}
+
 /// `Charger_IA`: index of the AI file with this name (case-insensitive), -1 if none.
 pub fn find(ais: &[AiFile], name: &str) -> i64 {
     if name.is_empty() {

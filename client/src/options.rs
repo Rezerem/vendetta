@@ -125,8 +125,8 @@ pub struct Options {
     /// order; the look's files as `Files` lists them), then optionally `:` and what it kept
     /// from its earlier games (`sim::stats::Progress::text`), then `:` and the treasures it
     /// chose (`1,4`: ranks in its race's from 1, as the original's `Tresor1`, mods' left out,
-    /// which go by their `mod_id`); an empty one
-    /// for none.
+    /// which go by their `mod_id`; `-` for none chosen), then `:` and its AI file, without
+    /// `.ia`; an empty one for none.
     pub characters: Vec<Option<sim::world::CharacterSetup>>,
     /// `stats=saved`: in network play, the characters come with what they kept from their
     /// earlier games; otherwise they start like new ones (what they earn is still theirs, see
@@ -275,6 +275,16 @@ impl Options {
     /// The rules of the options window, over the data's.
     pub fn set_rules(&self, rules: &mut sim::rules::Rules) {
         rules.set_options(self.summons, !self.no_recharge);
+        // The player's own AIs, a JSON object of texts by name; in network play everyone has
+        // the game's only.
+        if self.me.is_none()
+            && let Some(own) = crate::storage::load("ais").and_then(|b| serde_json::from_slice::<std::collections::BTreeMap<String, String>>(&b).ok())
+        {
+            let own: Vec<(String, String)> = own.into_iter().map(|(name, text)| (format!("{name}.ia"), text)).collect();
+            for e in rules.add_ais(own.iter().map(|(n, t)| (n.as_str(), t.as_str()))) {
+                macroquad::prelude::warn!("{e}");
+            }
+        }
     }
 
     /// The setup screen's choices (see the page's menu), over those the caller has set.
@@ -378,7 +388,7 @@ fn clamp_size(v: usize) -> usize {
 
 /// A character of `characters=`, None when it is not one.
 fn character(s: &str) -> Option<sim::world::CharacterSetup> {
-    let mut parts = s.splitn(5, ':');
+    let mut parts = s.splitn(6, ':');
     let race = parts.next()?.parse().ok()?;
     let female = match parts.next()? {
         "f" => true,
@@ -387,10 +397,11 @@ fn character(s: &str) -> Option<sim::world::CharacterSetup> {
     };
     let look = parts.next()?.split(',').filter(|f| !f.is_empty()).map(str::to_owned).collect();
     let progress = parts.next().filter(|p| !p.is_empty()).and_then(sim::stats::Progress::parse);
-    let treasures = parts.next();
+    let treasures = parts.next().filter(|&t| t != "-");
+    let ai = parts.next().filter(|a| !a.is_empty()).map(|a| format!("{a}.ia"));
     let mod_treasures = treasures.unwrap_or("").split(',').filter(|k| !k.is_empty() && k.parse::<usize>().is_err()).map(str::to_owned).collect();
     let treasures = treasures.map(|t| t.split(',').filter_map(|k| k.parse::<usize>().ok()?.checked_sub(1)).collect());
-    Some(sim::world::CharacterSetup { race, female, look, progress, treasures, mod_treasures })
+    Some(sim::world::CharacterSetup { race, female, look, progress, treasures, mod_treasures, ai })
 }
 
 /// Undoes `encodeURIComponent` (`%XX` bytes, UTF-8).
@@ -429,6 +440,8 @@ mod tests {
         assert_eq!(more.progress.map(|p| p.mod_objects), Some(vec![("magie".to_owned(), 2.5)]));
         assert_eq!((more.treasures, more.mod_treasures), (Some(vec![1]), vec!["sylpack/pelle".to_owned()]));
         assert_eq!(character("6:m:a.png:r=1").unwrap().treasures, None);
+        let led = character("6:m:a.png::-:Fondeur d'or").unwrap();
+        assert_eq!((led.treasures, led.ai.as_deref()), (None, Some("Fondeur d'or.ia")));
     }
 
     #[test]

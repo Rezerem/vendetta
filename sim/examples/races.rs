@@ -8,7 +8,8 @@
 //! `mod_id`); the mods without which it is not playable (`mods`). Also the random names, male
 //! and female, what the setup screen's lists offer (`menu`, see [`menu`]), and what the window
 //! about the races tells of each (`info`, see [`race_info`]). Beside
-//! each, `documents.json` has the tables of the menu "Documents". Prints the names of the files.
+//! each, `documents.json` has the tables of the menu "Documents"; `ais.json` is for the editor of
+//! AIs (see [`ais`]). Prints the names of the files.
 
 #[path = "support/documents.rs"]
 mod documents;
@@ -322,11 +323,63 @@ fn race_info(files: &Files, folders: &[Language], langs: &[(String, Rules)]) -> 
     })
 }
 
+/// What the original's `FrmEditeurIA` works on, without mods (their objects' numbers depend on
+/// which are on):
+/// - `files`: the AIs of the root folder of `IAs/`, those villagers and the player follow, and
+///   `reserved`, the names of the others (without `.ia`);
+/// - `resources`, `buildings` and `objects`: what the lines of a file call them (`id`), their
+///   epoch, their name in each language, and an image;
+/// - `texts` and `manual`: by language, its captions and its help.
+fn ais(files: &Files) -> String {
+    let folders = languages(files);
+    let langs: Vec<(String, Rules)> = folders.iter().filter_map(|l| Rules::load(files, &l.folder).ok().map(|r| (l.suffix.clone(), r))).collect();
+    let first = &langs[0].1;
+    let named = |f: &dyn Fn(&Rules) -> String| by_suffix(langs.iter().map(|(s, r)| (s, r)), |r| quote(&f(r)));
+    let manifest = files.text("manifest.txt").unwrap_or_default();
+    let all: Vec<&str> = manifest.lines().filter_map(|l| l.split('\t').next()?.strip_prefix("IAs/")?.strip_suffix(".ia")).collect();
+    let own = list(all.iter().filter(|p| !p.contains('/')), |p| {
+        format!("{{\"name\":{},\"text\":{}}}", quote(p), quote(files.text(&format!("IAs/{p}.ia")).unwrap_or_default()))
+    });
+    let reserved = list(all.iter().filter_map(|p| p.rsplit_once('/')), |(_, name)| quote(name));
+    let line = |id: &str, epoch: i64, name: String, image: String| format!("{{\"id\":{},\"epoch\":{epoch},\"name\":{name},{}", quote(id), &image[1..]);
+    let resources = list(0..first.resources.len(), |i| {
+        let r = &first.resources[i];
+        line(&(i + 1).to_string(), r.epoch, named(&|l| l.resources[i].name.clone()), documents::image(&format!("Images/Ressources/{}", r.image)))
+    });
+    // (somewhere to work, or already asked for)
+    let steps = || first.ais.iter().flat_map(|a| &a.epochs).flat_map(|e| &e.steps);
+    let useful = |b: &sim::rules::BuildingType| b.factory || b.service > 0 || b.product >= 0 || steps().any(|s| matches!(s, sim::ia_file::Step::Building(k) if first.buildings[*k].id == b.id));
+    let buildings = list((0..first.buildings.len()).filter(|&i| useful(&first.buildings[i])), |i| {
+        let b = &first.buildings[i];
+        line(&b.id, b.epoch, named(&|l| l.buildings[i].name.clone()), "{\"image\":null}".to_owned())
+    });
+    // (made somewhere, or already asked for)
+    let asked: Vec<i64> = steps()
+        .filter_map(|s| if let sim::ia_file::Step::Object { object, .. } = s { Some(*object) } else { None })
+        .collect();
+    let made = |i: usize| first.buildings.iter().any(|b| b.factory && b.objects.contains(&i)) || asked.contains(&(i as i64));
+    let objects = list((0..first.objects.len()).filter(|&i| made(i)), |i| {
+        let o = &first.objects[i];
+        line(&(i + 1).to_string(), 0, named(&|l| l.objects[i].name.clone()), documents::image(&o.image))
+    });
+    let folder = |suffix: &str| folders.iter().find(|l| l.suffix == suffix).map_or("Francais", |l| l.folder.as_str());
+    let texts = by_suffix(langs.iter().map(|(s, _)| (s, s)), |suffix| {
+        let text = files.text(&format!("Donnees/{}/Fenetre_EditeurIA.ini", folder(suffix))).unwrap_or_default();
+        let pairs = text.lines().filter(|l| !l.starts_with([';', '#'])).filter_map(|l| l.split_once('='));
+        format!("{{{}}}", pairs.map(|(k, v)| format!("{}:{}", quote(k.trim()), quote(&caption(v)))).collect::<Vec<_>>().join(","))
+    });
+    let manual = by_suffix(langs.iter().map(|(s, _)| (s, s)), |suffix| {
+        quote(&files.text(&format!("Donnees/{}/Info_EditeurIA.txt", folder(suffix))).unwrap_or_default().replace("\r\n", "\n"))
+    });
+    format!("{{\"files\":{own},\"reserved\":{reserved},\"resources\":{resources},\"buildings\":{buildings},\"objects\":{objects},\"texts\":{texts},\"manual\":{manual}}}")
+}
+
 fn main() {
     let root = std::env::args().nth(1).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../assets").display().to_string());
     let out = std::env::args().nth(2).unwrap_or_else(|| "dist".to_owned());
     let mut files = Files::from_dir(Path::new(&root)).expect("converted assets");
     let mods = files.available_mods();
+    std::fs::write(Path::new(&out).join("ais.json"), ais(&files)).expect("writing the data");
     let playable = |files: &Files| -> Vec<bool> { Rules::load(files, "Francais").expect("rules").races.iter().map(|r| r.playable).collect() };
     let plain = playable(&files);
     // the races each mod makes playable
@@ -348,6 +401,7 @@ fn main() {
             println!("{name}");
         }
     }
+    println!("ais.json");
 }
 
 /// `races.json` and `documents.json` with the mods `files` has chosen; `needs`: the mods that

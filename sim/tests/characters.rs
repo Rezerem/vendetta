@@ -22,7 +22,7 @@ fn load() -> Option<(Files, Rules)> {
 /// A character of `race` and sex, with the last file of each of its lists.
 fn character(rules: &Rules, race: usize, female: bool) -> CharacterSetup {
     let look = rules.races[race].look_files[female as usize].iter().filter(|l| !l.is_empty()).map(|l| l.last().unwrap().clone()).collect();
-    CharacterSetup { race, female, look, progress: None, treasures: None, mod_treasures: Vec::new() }
+    CharacterSetup { race, female, look, progress: None, treasures: None, mod_treasures: Vec::new(), ai: None }
 }
 
 fn player(rules: &Rules, files: &Files, characters: Vec<Option<CharacterSetup>>) -> sim::perso::Perso {
@@ -207,4 +207,45 @@ fn switches_between_companions() {
     let stranger = w.persos.iter().position(|p| !p.player).unwrap();
     w.step(&rules, &[Order::Switch { perso: at[2], to: stranger }, Order::Switch { perso: at[2], to: usize::MAX }]);
     assert_eq!((w.player, ai(&w)), (Some(at[2]), vec![true, true, false]));
+}
+
+/// The player's own AI files: a character follows the one it was given, whatever becomes of
+/// the list of files between two sessions.
+#[test]
+fn follows_its_own_ai() {
+    let Some((files, plain)) = load() else { return };
+    let text = |last: &str| format!("#Mine\r\nEquiper_0\r\n\r\n{}#Fin\r\n", (1..=5).map(|a| format!("Age_{a}\r\n#\r\nRessource_1=5\r\n{last}\r\n\r\n")).collect::<String>());
+    let (patrol, work) = (text("Patrouiller"), text("Travailler"));
+    let mut rules = load().unwrap().1;
+    let bad = text("Objet_99999=1");
+    let errors = rules.add_ais([("Éclaireur.ia", patrol.as_str()), ("Mineur.ia", work.as_str()), ("Empereur.ia", work.as_str()), ("Faux.ia", bad.as_str())]);
+    assert_eq!((errors.len(), rules.ais.len()), (2, plain.ais.len() + 1));
+    let mine = rules.ais.len() - 1;
+    let changed = sim::ia_file::find(&rules.ais, "Mineur.ia") as usize;
+    assert!(rules.ais[changed].player && rules.ais[changed].comment == "Mine");
+
+    let race = (0..rules.races.len()).find(|&r| rules.races[r].playable).unwrap();
+    let mut c = character(&rules, race, false);
+    c.ai = Some("Éclaireur.ia".into());
+    let setup = WorldSetup { seed: 3, names: vec!["Alix".into(), "Zoé".into()], characters: vec![None, Some(c)], players: vec![0, 0], companions: 1, ..Default::default() };
+    let mut w = World::create(&rules, &files, &setup).unwrap();
+    let i = w.persos.iter().position(|p| p.name == "Zoé").unwrap();
+    assert_eq!((w.persos[i].choose_ai, w.persos[i].ai, w.persos[i].ai_index), (true, true, mine as i64));
+    for _ in 0..1500 {
+        w.step(&rules, &[]);
+    }
+    let save = w.save();
+    // the file at another place in the list, then gone: another one does
+    let mut later = load().unwrap().1;
+    later.add_ais([("Autre.ia", work.as_str()), ("Éclaireur.ia", patrol.as_str())]);
+    let w = World::load(&later, &save).unwrap();
+    assert_eq!(w.persos[i].ai_index, mine as i64 + 1);
+    let mut w = World::load(&plain, &save).unwrap();
+    assert!(plain.ais[w.persos[i].ai_index as usize].player);
+    for _ in 0..200 {
+        w.step(&plain, &[]);
+    }
+    // a name nobody has: drawn, as for the villagers (also in network play)
+    let w = World::create(&plain, &files, &setup).unwrap();
+    assert!(w.persos[i].choose_ai && w.persos[i].ai_index >= 0);
 }

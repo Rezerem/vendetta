@@ -28,6 +28,17 @@ impl World {
         if !consistent {
             return Err("save made with other game data".into());
         }
+        // The AI files by name: the player may have added some, or removed them, since (another
+        // one then does).
+        let players: Vec<usize> = (0..rules.ais.len()).filter(|&k| rules.ais[k].player).collect();
+        for (i, p) in world.persos.iter_mut().enumerate().filter(|(_, p)| p.choose_ai) {
+            p.ai_index = crate::ia_file::find(&rules.ais, &p.ai_file);
+            if p.ai_index < 0 && !players.is_empty() {
+                let k = players[i % players.len()];
+                p.ai_index = k as i64;
+                p.ai_file.clone_from(&rules.ais[k].name);
+            }
+        }
         world.terrain.builds = world.towns == crate::world::Towns::Compact;
         world.prepare_paths(rules);
         Ok(world)

@@ -26,7 +26,7 @@ fn or_dash(s: &str) -> String {
     quote(if s.is_empty() { "-" } else { s })
 }
 
-fn image(path: &str) -> String {
+pub fn image(path: &str) -> String {
     let path = path.replace('\\', "/");
     let stem = path.strip_suffix(".bmp").or(path.strip_suffix(".png")).unwrap_or(&path);
     format!("{{\"image\":{}}}", quote(&format!("{stem}.png").to_lowercase()))

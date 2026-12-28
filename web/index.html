@@ -201,7 +201,7 @@
   #menu .pick { display: flex; gap: 4px; min-width: 0; }
   #menu .pick select, #menu .pick input { flex: 1; min-width: 0; }
   /* windows over the menu: the rules, the options, the look of a character */
-  #menu .original, #character, #about, #world-note, #import { position: fixed; inset: 0; z-index: 6; display: flex; align-items: center;
+  #menu .original, #character, #about, #world-note, #import, #ais { position: fixed; inset: 0; z-index: 6; display: flex; align-items: center;
                     justify-content: center; background: rgba(0, 0, 0, 0.45); }
   #menu .window { background: #f0f0f0; border: 1px solid; border-color: #fff #555 #555 #fff; box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.6);
                   padding: 0 14px 12px; box-sizing: border-box; width: min(100%, 420px); max-height: 100%; overflow-y: auto; }
@@ -237,6 +237,35 @@
   /* (without a keyboard, a tick adds one) */
   #characters li .add { display: none; float: right; width: 22px; margin: -6px -6px -6px 0; padding: 6px 0; text-align: center; border-left: 1px solid #c0c0c0; }
   @media (pointer: coarse) { #characters li .add { display: block; } }
+  #load-character .ai { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  #load-character .ai .list { flex: 1 1 200px; height: 0; }
+  #load-character .ai .push { padding: 6px 2px; }
+  /* the editor of AIs (`FrmEditeurIA`) */
+  #menu #ais .window { width: min(100%, 900px); }
+  #ais h1 { display: flex; justify-content: space-between; align-items: center; }
+  #ais h1 .push { color: #000; padding: 0; width: 20px; height: 18px; line-height: 14px; }
+  #ais p { margin: 6px 0; line-height: 1.35; }
+  #ais .both { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 10px; }
+  #ais .files { display: flex; flex-direction: column; gap: 6px; }
+  #ais .files .list { flex: 1 1 260px; height: 0; }
+  #ais .files .own { font-weight: bold; }
+  #ais .files > div { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  #ais .files .push { padding: 4px 2px; }
+  #menu #ais label.comment { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; margin: 4px 0; }
+  #ais .steps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 8px; }
+  #menu #ais fieldset { margin: 6px 0 0; min-width: 0; }
+  #menu #ais-steps { height: 190px; }
+  #ais .steps .row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  #ais .steps .row .push { flex: 1; padding: 4px 6px; }
+  #ais-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+  #menu #ais-kinds label { display: flex; gap: 4px; margin: 3px 0; }
+  #menu #ais-kinds input { flex: none; width: auto; margin: 0; }
+  #menu #ais label.value { grid-template-columns: 90px minmax(0, 1fr); }
+  #ais-preview { display: flex; flex-wrap: wrap; align-items: center; min-height: 34px; }
+  #ais-preview img { image-rendering: pixelated; }
+  #ais-manual { height: 440px; white-space: pre-wrap; line-height: 1.4; }
+  #ais .buttons .push:first-child { margin-right: auto; }
+  @media (max-width: 700px) { #ais .both, #ais .steps { grid-template-columns: minmax(0, 1fr); } #ais .files .list { flex: none; height: 130px; } }
   #options-tree { overflow: auto; background: #fff; border: 1px solid; border-color: #707070 #e0e0e0 #e0e0e0 #707070; padding: 4px; }
   #options-tree:focus-visible { outline: 1px dotted #000; }
   #options-tree ul { list-style: none; margin: 0; padding: 0; }
@@ -497,6 +526,19 @@
       "Personnage": "Character",
       "Un villageois": "A villager",
       "Sélectionnez un ou plusieurs personnages": "Select one or several characters",
+      "Au hasard": "At random",
+      "Aucun personnage choisi.": "No character chosen.",
+      "L'IA que suit ce personnage quand vous ne le contrôlez pas, ou en mode automatique.": "The AI this character follows when you do not control it, or in automatic mode.",
+      "Rétablir l'original": "Restore the original",
+      "modifiée": "modified",
+      "Monter": "Move up",
+      "Descendre": "Move down",
+      "Ne pas enregistrer": "Don't save",
+      "Une IA porte déjà ce nom.": "There is already an AI with this name.",
+      "Ce fichier ne contient aucune IA :": "There is no AI in this file:",
+      "Cette époque doit se terminer par une action, et une seule, parmi :": "This age must end with one, and only one, of these actions:",
+      "Une époque ne peut demander qu'un seul bâtiment.": "An age can only ask for one building.",
+      "Les parties en ligne n'utilisent que les IA du jeu, sans vos modifications.": "Online games only use the game's AIs, without your changes.",
       "Ctrl ou Maj et un clic en ajoutent d'autres : ils jouent tous, tenus par l'IA, et la touche à gauche du 1 passe de l'un à l'autre.": "Ctrl or Shift and a click add others: they all play, controlled by the AI, and the key left of 1 switches between them.",
       "Ajouter à la partie": "Add to the game",
       "Il n'y a pas assez de place pour tous vos personnages dans le fief": "There is not enough room for all your characters in fief",
@@ -732,6 +774,19 @@
       "Personnage": "Personaje",
       "Un villageois": "Un aldeano",
       "Sélectionnez un ou plusieurs personnages": "Seleccione uno o varios personajes",
+      "Au hasard": "Al azar",
+      "Aucun personnage choisi.": "Ningún personaje elegido.",
+      "L'IA que suit ce personnage quand vous ne le contrôlez pas, ou en mode automatique.": "La IA que sigue este personaje cuando no lo controla, o en modo automático.",
+      "Rétablir l'original": "Restaurar el original",
+      "modifiée": "modificada",
+      "Monter": "Subir",
+      "Descendre": "Bajar",
+      "Ne pas enregistrer": "No guardar",
+      "Une IA porte déjà ce nom.": "Ya existe una IA con este nombre.",
+      "Ce fichier ne contient aucune IA :": "Este archivo no contiene ninguna IA:",
+      "Cette époque doit se terminer par une action, et une seule, parmi :": "Esta época debe terminar con una sola de estas acciones:",
+      "Une époque ne peut demander qu'un seul bâtiment.": "Una época solo puede pedir un edificio.",
+      "Les parties en ligne n'utilisent que les IA du jeu, sans vos modifications.": "Las partidas en línea solo usan las IA del juego, sin sus cambios.",
       "Ctrl ou Maj et un clic en ajoutent d'autres : ils jouent tous, tenus par l'IA, et la touche à gauche du 1 passe de l'un à l'autre.": "Ctrl o Mayús y un clic añaden otros: todos juegan, controlados por la IA, y la tecla a la izquierda del 1 pasa de uno a otro.",
       "Ajouter à la partie": "Añadir a la partida",
       "Il n'y a pas assez de place pour tous vos personnages dans le fief": "No hay sitio suficiente para todos sus personajes en el feudo",
@@ -970,6 +1025,19 @@
       "Personnage": "キャラクター",
       "Un villageois": "村人",
       "Sélectionnez un ou plusieurs personnages": "キャラクターを1人以上選択してください",
+      "Au hasard": "ランダム",
+      "Aucun personnage choisi.": "キャラクターが選択されていません。",
+      "L'IA que suit ce personnage quand vous ne le contrôlez pas, ou en mode automatique.": "操作していないとき、または自動モードのときにこのキャラクターが従うAI。",
+      "Rétablir l'original": "元に戻す",
+      "modifiée": "変更済み",
+      "Monter": "上へ",
+      "Descendre": "下へ",
+      "Ne pas enregistrer": "保存しない",
+      "Une IA porte déjà ce nom.": "同じ名前のAIが既にあります。",
+      "Ce fichier ne contient aucune IA :": "このファイルにはAIが含まれていません：",
+      "Cette époque doit se terminer par une action, et une seule, parmi :": "この時代は次の行動のうち1つだけで終わる必要があります：",
+      "Une époque ne peut demander qu'un seul bâtiment.": "1つの時代に建設できる建物は1つだけです。",
+      "Les parties en ligne n'utilisent que les IA du jeu, sans vos modifications.": "オンラインゲームでは、変更を加えていないゲーム標準のAIのみが使われます。",
       "Ctrl ou Maj et un clic en ajoutent d'autres : ils jouent tous, tenus par l'IA, et la touche à gauche du 1 passe de l'un à l'autre.": "Ctrl または Shift を押しながらクリックすると追加できます。全員が AI の操作で参加し、1 の左のキーで切り替えます。",
       "Ajouter à la partie": "ゲームに追加",
       "Il n'y a pas assez de place pour tous vos personnages dans le fief": "すべてのキャラクターを配置する空きがありません。領地",
@@ -1208,6 +1276,19 @@
       "Personnage": "角色",
       "Un villageois": "一名村民",
       "Sélectionnez un ou plusieurs personnages": "选择一个或多个角色",
+      "Au hasard": "随机",
+      "Aucun personnage choisi.": "未选择角色。",
+      "L'IA que suit ce personnage quand vous ne le contrôlez pas, ou en mode automatique.": "您不控制该角色时或在自动模式下，该角色遵循的 AI。",
+      "Rétablir l'original": "恢复原版",
+      "modifiée": "已修改",
+      "Monter": "上移",
+      "Descendre": "下移",
+      "Ne pas enregistrer": "不保存",
+      "Une IA porte déjà ce nom.": "已有同名的 AI。",
+      "Ce fichier ne contient aucune IA :": "此文件不包含任何 AI：",
+      "Cette époque doit se terminer par une action, et une seule, parmi :": "此时代必须以下列行动之一（且仅一个）结束：",
+      "Une époque ne peut demander qu'un seul bâtiment.": "每个时代只能要求建造一座建筑。",
+      "Les parties en ligne n'utilisent que les IA du jeu, sans vos modifications.": "在线游戏仅使用游戏自带的 AI，不包含您的修改。",
       "Ctrl ou Maj et un clic en ajoutent d'autres : ils jouent tous, tenus par l'IA, et la touche à gauche du 1 passe de l'un à l'autre.": "按住 Ctrl 或 Shift 并点击可添加其他角色：他们都会参加游戏并由 AI 控制，按 1 左侧的键可切换角色。",
       "Ajouter à la partie": "加入游戏",
       "Il n'y a pas assez de place pour tous vos personnages dans le fief": "没有足够的位置容纳您的所有角色，领地",
@@ -1447,7 +1528,7 @@
     <div><button type="button">Options</button><div class="drop">
       <button type="button" data-do="options"><span>Paramètres</span> (Ctrl+O)</button>
       <button type="button" id="bar-music"><span>Musique</span> (Ctrl+M)</button>
-      <hr><button type="button" disabled><span>Editer IAs</span> (Ctrl+F)</button></div></div>
+      <hr><button type="button" data-do="ais"><span>Editer IAs</span> (Ctrl+F)</button></div></div>
     <div><button type="button">Langue</button><div class="drop" id="bar-language">
       <select id="language" hidden>
         <option value="FR">Français</option>
@@ -1685,8 +1766,10 @@
       <div class="who"><div><ul class="list" id="characters"></ul><span id="character-count"></span></div>
         <fieldset class="details" id="character-details"></fieldset></div>
       <div class="more">
-        <div><div class="tabs"><button type="button" aria-selected="true" tabindex="-1">Apparence</button></div>
-          <div class="page look"><canvas id="character-look" width="24" height="32"></canvas>
+        <div><div class="tabs" id="look-tabs"><button type="button" role="tab" data-tab="look">Apparence</button><button type="button" role="tab" data-tab="ai">IA</button></div>
+          <div class="page ai" id="ai-page" hidden><ul class="list" id="character-ai"></ul>
+            <button type="button" class="push" data-do="ais">Editer IAs</button></div>
+          <div class="page look" id="look-page"><canvas id="character-look" width="24" height="32"></canvas>
             <button type="button" class="push" data-do="edit">Personnaliser</button>
             <button type="button" class="push" data-do="delete">Supprimer</button>
             <button type="button" class="push" data-do="export">Exporter</button>
@@ -1811,6 +1894,37 @@
     <p>Vendetta est un jeu de rôle en 2D vu de dessus du début des années 2000, centré sur la construction, l'artisanat, le commerce et le combat, bien avant que Minecraft n'existe. Ceci est une adaptation récente pour le Web, avec quelques agréments en plus. Pour un jeu plus récent de l'auteur original, voyez <a href="https://store.steampowered.com/app/397160/Aurora_Dusk_Steam_Age/" target="_blank" rel="noopener">Aurora Dusk: Steam Age</a></p>
     <p><a href="https://github.com/qsantos/vendetta" target="_blank" rel="noopener">github.com/qsantos/vendetta</a></p>
     <div class="buttons"><button type="button" class="push" id="about-close">Fermer</button></div>
+  </div></div>
+  <input type="file" id="ais-files" accept=".ia" multiple hidden>
+  <div id="ais" hidden><div class="window" role="dialog" aria-labelledby="ais-title">
+    <h1><span id="ais-title" data-text="FenetreTitre"></span><button type="button" class="push" id="ais-x" aria-label="Fermer">✕</button></h1>
+    <div class="text" id="ais-manual" tabindex="0" hidden></div>
+    <div id="ais-editor">
+     <p id="ais-warning"></p>
+     <div class="both">
+      <div class="files"><ul class="list" id="ais-list"></ul>
+       <div><button type="button" class="push" id="ais-new" data-text="BoutonNouveau"></button><button type="button" class="push" id="ais-copy" data-text="BoutonDuppliquer"></button>
+        <button type="button" class="push" id="ais-rename" data-text="BoutonRenommer"></button><button type="button" class="push" id="ais-delete"></button>
+        <button type="button" class="push" id="ais-import">Importer</button><button type="button" class="push" id="ais-export">Exporter</button></div></div>
+      <div>
+       <label class="comment"><span data-text="EtiquetteCommentaireGeneral"></span><input type="text" id="ais-comment" maxlength="300"></label>
+       <div class="tabs" id="ais-ages" role="tablist"></div>
+       <div class="page">
+        <label class="comment"><span>Commentaires</span><input type="text" id="ais-age-comment" maxlength="300"></label>
+        <div class="steps">
+         <fieldset><legend data-text="CadreListeActions"></legend><ul class="list" id="ais-steps"></ul>
+          <div class="row"><button type="button" class="push" id="ais-add" data-text="BoutonInsererAction"></button><button type="button" class="push" id="ais-remove" data-text="BoutonSupprimerAction"></button><button type="button" class="push" id="ais-up" aria-label="Monter">▲</button><button type="button" class="push" id="ais-down" aria-label="Descendre">▼</button></div></fieldset>
+         <fieldset><legend data-text="CadreEditer"></legend><div id="ais-kinds" role="radiogroup"></div>
+          <label class="value" id="ais-what"><span data-text="CadreDesignation"></span><select></select></label>
+          <label class="value" id="ais-quantity"><span data-text="CadreQuantite"></span><input type="number" min="1" max="30000"></label></fieldset>
+        </div>
+        <p class="error" id="ais-error"></p>
+        <fieldset><legend data-text="CadreApercu"></legend><div id="ais-preview"></div></fieldset>
+       </div>
+      </div>
+     </div>
+    </div>
+    <div class="buttons"><button type="button" class="push" id="ais-help" data-text="MenuAideManuel"></button><button type="button" class="push" id="ais-save" data-text="MenuFichierEnregistrer"></button><button type="button" class="push" id="ais-close">Fermer</button></div>
   </div></div>
   <input type="file" id="import-files" accept=".txt,text/plain" multiple hidden>
   <div id="import" hidden><div class="window" role="dialog" aria-labelledby="import-title">
@@ -2281,6 +2395,12 @@
       importObject.env.vendetta_stored_size = (kptr, klen) => {
         const key = UTF8ToString(kptr, klen);
         pendingRead = blobs.get(key);
+        // (the AIs the player wrote: see `ownAis`)
+        if (key === "ais") {
+          try {
+            pendingRead = new TextEncoder().encode(localStorage.getItem("vendetta-ais") || "");
+          } catch (e) {}
+        }
         return pendingRead ? pendingRead.length : 0;
       };
       // A precise clock for the #perf timings (macroquad's uses Date.now(), to the millisecond).
@@ -3948,7 +4068,9 @@
     // a character as in `characters=` (none: empty), with what it kept from its earlier games
     // and the treasures it chose (`treasures`: ranks from 1, or the id of a mod's; none kept: the
     // free ones)
-    const characterText = (c, progress) => (available(c) ? c.race + ":" + (c.female ? "f" : "m") + ":" + c.look.join(",") + (progress && (c.progress || c.treasures) ? ":" + (c.progress || "") : "") + (progress && c.treasures ? ":" + c.treasures.join(",") : "") : "");
+    const characterText = (c, progress) => (available(c) ? c.race + ":" + (c.female ? "f" : "m") + ":" + c.look.join(",") + (progress && (c.progress || c.treasures) ? ":" + (c.progress || "") : "") + (progress && c.treasures ? ":" + c.treasures.join(",") : "") + aiText(c, progress) : "");
+    // (after its progress and treasures, there or not)
+    const aiText = (c, progress) => (c.ai ? (progress && c.treasures ? "" : progress && c.progress ? ":-" : "::-") + ":" + c.ai : "");
     // the race of a character so written, in the language (none: empty)
     const raceOfText = (text) => {
       const [race, sex] = text.split(":");
@@ -4194,7 +4316,7 @@
       const error = !name ? "Entrez un nom." : taken ? "Un autre personnage possède déjà ce nom." : "";
       $("character-error").textContent = t(error);
       if (error) return;
-      const made = { name, race: race().index, mods: race().mods, female: draft.female, look: files(), progress: editing?.progress, team: editing?.team, treasures: editing?.race === race().index ? editing.treasures : undefined };
+      const made = { name, race: race().index, mods: race().mods, female: draft.female, look: files(), progress: editing?.progress, team: editing?.team, ai: editing?.ai, treasures: editing?.race === race().index ? editing.treasures : undefined };
       if (editing) {
         characters[characters.indexOf(editing)] = made;
         renamedCharacter(editing.name, name);
@@ -4566,13 +4688,13 @@
     }
     // The keys of the menu bar, while no window is over the menu (a document gives way to
     // another); a field keeps those it uses.
-    const control = { n: "new", a: "select-all", i: "best-0" };
+    const control = { n: "new", a: "select-all", i: "best-0", f: "ais" };
     for (const [name, key] of Object.entries(tabKeys)) control[key.toLowerCase()] = () => openTab(name);
     control.q = () => $("bar-quit").click();
     document.addEventListener("keydown", (e) => {
       if ($("menu").hidden || e.altKey) return;
       const plain = !e.ctrlKey && !e.shiftKey && !e.metaKey;
-      const free = [options, about, sheet, note, importing].every((w) => w.hidden);
+      const free = [options, about, sheet, note, importing, $("ais")].every((w) => w.hidden);
       if (plain && (e.key === "F5" || documentKeys[e.key])) {
         e.preventDefault();
         if (!free) return;
@@ -4661,6 +4783,7 @@
         ...(r.mods.length ? [`Mod = ${modNames(r.mods)}`] : []),
         `Sexe = ${c.female ? "Féminin" : "Masculin"}`,
         `Equipe = ${c.team ?? 1}`,
+        ...(c.ai ? [`IA = ${c.ai}`] : []),
         ...c.look.map((path, i) => `Apparence ${i + 1} = ${lookName(path)}`),
         "",
         "[Caractéristiques]",
@@ -4719,7 +4842,7 @@
       }
       const made = found.flatMap((s) => {
         const own = Object.fromEntries((s.personnage ?? []).map(([k, v]) => [plainText(k), v]));
-        for (const [k, , line] of s.personnage ?? []) if (!/^(nom|race|mod|sexe|equipe|apparence \d+)$/.test(plainText(k))) ignored.push(line);
+        for (const [k, , line] of s.personnage ?? []) if (!/^(nom|race|mod|sexe|equipe|ia|apparence \d+)$/.test(plainText(k))) ignored.push(line);
         const name = (own.nom ?? "").replace(/[\\/:*?"<>|.]/g, " ").replace(/\s+/g, " ").trim().slice(0, 24).trim();
         const r = races.races.find((r) => r.name.FR.some((n) => plainText(n) === plainText(own.race ?? "")));
         if (!name || !r) {
@@ -4760,6 +4883,10 @@
           else extra.push(id);
         }
         const c = { name, race: r.index, mods: r.mods, female, look, progress: progressText(p) || undefined, team: Math.min(MAX_PEOPLES, Math.max(1, Math.floor(number(own.equipe ?? "") || 1))) };
+        if (own.ia) {
+          c.ai = aiNames().find((n) => plainText(n) === plainText(own.ia));
+          if (!c.ai) ignored.push(`${name} : IA = ${own.ia}`);
+        }
         if (s.tresors) {
           const wanted = new Set();
           for (const [k, v, line] of s.tresors) {
@@ -4784,8 +4911,9 @@
     // The window of the import: tells `text`, resolves to which of the `answers` is picked
     // (the last one with Escape).
     const importing = $("import");
-    const ask = (text, answers) =>
+    const ask = (text, answers, title = "Importer des personnages") =>
       new Promise((resolve) => {
+        $("import-title").textContent = t(title);
         const done = (k) => {
           importing.hidden = true;
           importing.onkeydown = null;
@@ -4803,17 +4931,20 @@
         importing.hidden = false;
         $("import-buttons").lastElementChild.focus();
       });
+    const textOf = async (file) => {
+      const bytes = await file.arrayBuffer();
+      try {
+        return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      } catch (e) {
+        return new TextDecoder("windows-1252").decode(bytes);
+      }
+    };
     const importCharacters = async (files) => {
       if (!races || !importing.hidden) return;
       const [added, told] = [[], []];
+      await loadAis();
       for (const file of files) {
-        const bytes = await file.arrayBuffer();
-        let text;
-        try {
-          text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-        } catch (e) {
-          text = new TextDecoder("windows-1252").decode(bytes);
-        }
+        const text = await textOf(file);
         const { made, ignored, found } = readCharacters(text);
         if (!found) {
           told.push(`${t("Ce fichier ne contient aucun personnage :")} ${file.name}`);
@@ -4854,8 +4985,405 @@
     $("menu").addEventListener("drop", (e) => {
       if (!e.dataTransfer.files.length) return;
       e.preventDefault();
-      importCharacters([...e.dataTransfer.files]);
+      const files = [...e.dataTransfer.files];
+      const isAi = (f) => /\.ia$/i.test(f.name);
+      if (files.some(isAi)) importAis(files.filter(isAi));
+      if (!files.every(isAi)) importCharacters(files.filter((f) => !isAi(f)));
     });
+    // The AIs (`IAs/*.ia`, see sim/src/ia_file.rs): the game's, and those the player wrote, by
+    // name, as the text of their files; one with the name of one of the game's replaces it. The
+    // game reads them as `ais` (client/src/options.rs `set_rules`), for its villagers as well.
+    const ownKey = "vendetta-ais";
+    let ownAis = {};
+    try {
+      ownAis = JSON.parse(localStorage.getItem(ownKey)) || {};
+    } catch (e) {}
+    const saveAis = () => {
+      try {
+        localStorage.setItem(ownKey, JSON.stringify(ownAis));
+        return true;
+      } catch (e) {
+        alert(e.message);
+        return false;
+      }
+    };
+    // ais.json: the game's files, what they can ask for, and the original editor's texts (see
+    // sim/examples/races.rs)
+    let aiData = null;
+    let aiLoading = null;
+    const loadAis = () =>
+      (aiLoading ??= fetch(dataUrl("ais", []))
+        .then((r) => r.json())
+        .then((data) => (aiData = data))
+        .catch((e) => {
+          aiLoading = null;
+          console.warn("no AIs:", e);
+        }));
+    const isGameAi = (name) => !!aiData?.files.some((f) => f.name === name);
+    const aiNames = () => [...new Set([...(aiData?.files ?? []).map((f) => f.name), ...Object.keys(ownAis)])].sort((a, b) => a.localeCompare(b, "fr"));
+    const aiFile = (name) => ownAis[name] ?? aiData.files.find((f) => f.name === name)?.text ?? "";
+    // The actions, in the original's order: the start of their lines, their number among its
+    // captions (`ChoixAction`), what they are about and whether they have a quantity.
+    const AI_KINDS = [
+      ["GagnerArgent", 9, "buildings", true],
+      ["GagnerArgentRessource", 10, "resources", true],
+      ["Ressource", 1, "resources", true],
+      ["Batiment", 2, "buildings"],
+      ["Objet", 3, "objects", true],
+      ["Travailler", 4],
+      ["Patrouiller", 5],
+      ["Attaquer Ennemi", 6],
+      ["Attaquer Donjon", 7],
+      ["ChangerMode", 8, "modes"],
+    ].map(([key, caption, list, counted]) => ({ key, caption, list, counted: !!counted }));
+    const AI_ENDS = ["Travailler", "Patrouiller", "Attaquer Ennemi", "Attaquer Donjon"];
+    const AI_MODES = 14;
+    const AI_AGES = 5;
+    const kindOf = (step) => AI_KINDS.find((k) => k.key === step.key);
+    const aiThings = (list) => (list === "modes" ? Array.from({ length: AI_MODES }, (_, i) => ({ id: String(i + 1), label: aiCaption(`ListeMode(${i + 1})`) })) : aiData[list].map((o) => ({ ...o, label: o.name[language] ?? o.name.FR })));
+    const aiCaption = (key) => (aiData.texts[language]?.[key] ?? aiData.texts.FR[key] ?? "").trim();
+    // (none for a text with no age: it is not such a file)
+    const parseAi = (text) => {
+      const ai = { comment: "", ages: Array.from({ length: AI_AGES }, () => ({ comment: "", steps: [] })) };
+      const lines = text.replace(/^\ufeff/, "").split(/\r\n|\r|\n/);
+      if (lines[lines.length - 1] === "") lines.pop();
+      // (as the game, which never reads the last one)
+      lines.pop();
+      if (lines[0]?.startsWith("#")) ai.comment = lines.shift().slice(1);
+      let age = null;
+      for (const line of lines) {
+        const n = /^Age_(\d+)/.exec(line)?.[1];
+        if (n) age = ai.ages[n - 1] ?? null;
+        else if (!age) continue;
+        else if (line.startsWith("#")) age.comment = line.slice(1);
+        else if (AI_ENDS.includes(line)) age.steps.push({ key: line });
+        else {
+          const [, key, id, , quantity] = /^([A-Za-z]+)_([A-Za-z0-9]+)(=(\d+))?$/.exec(line.trim()) ?? [];
+          const kind = AI_KINDS.find((k) => k.key === key && k.list);
+          if (!kind || kind.counted !== (quantity !== undefined) || !aiThings(kind.list).some((o) => o.id === id)) continue;
+          age.steps.push({ key, id, ...(kind.counted ? { quantity: Number(quantity) } : {}) });
+        }
+      }
+      return lines.some((l) => /^Age_\d/.test(l)) ? ai : null;
+    };
+    // `Sauvegarder_IA`
+    const aiLine = (s) => s.key + (s.id ? "_" + s.id : "") + (s.quantity !== undefined ? "=" + s.quantity : "");
+    const aiTextOf = (ai) => {
+      const flat = (s) => s.replace(/\s+/g, " ").trim();
+      return ["#" + flat(ai.comment), "Equiper_0", "", ...ai.ages.flatMap((a, i) => [`Age_${i + 1}`, "#" + flat(a.comment), ...a.steps.map(aiLine), ""]), "#Fin", ""].join("\r\n");
+    };
+    const aiStepName = (s) => {
+      const kind = kindOf(s);
+      const thing = kind.list && aiThings(kind.list).find((o) => o.id === s.id)?.label;
+      switch (s.key) {
+        case "GagnerArgent":
+        case "GagnerArgentRessource":
+          return `${aiCaption("ListeGagnerArgent")} ${s.quantity} (${thing})`;
+        case "Ressource":
+          return `${aiCaption("ListeRessources")} ${s.quantity} ${thing}`;
+        case "Batiment":
+          return `${aiCaption("ListeBatiments")} ${thing}`;
+        case "Objet":
+          return `${aiCaption("ListeObjets")} ${thing}${s.quantity > 1 ? " × " + s.quantity : ""}`;
+        case "ChangerMode":
+          return thing;
+      }
+      return aiCaption({ Travailler: "ListeTravailler", Patrouiller: "ListePatrouiller", "Attaquer Ennemi": "ListeAttaquerEnnemi", "Attaquer Donjon": "ListeAttaquerChateau" }[s.key]);
+    };
+    // What the original's manual forbids, and makes characters stand still or go round in circles.
+    const aiFaults = ({ steps }) => {
+      const ends = steps.filter((s) => AI_ENDS.includes(s.key));
+      const out = [];
+      if (ends.length !== 1 || ends[0] !== steps[steps.length - 1]) out.push(t("Cette époque doit se terminer par une action, et une seule, parmi :") + " " + AI_ENDS.map((key) => aiStepName({ key })).join(", ") + ".");
+      if (steps.filter((s) => s.key === "Batiment").length > 1) out.push(t("Une époque ne peut demander qu'un seul bâtiment."));
+      return out;
+    };
+
+    // The editor ("Editer IAs"): the AI shown, as it is being changed.
+    const aiWindow = $("ais");
+    let editedAi = "";
+    let aiDraft = null;
+    let aiAge = 0;
+    let aiStep = 0;
+    const aiChanged = () => !!aiDraft && aiTextOf(aiDraft) !== aiTextOf(parseAi(aiFile(editedAi)));
+    const aiSteps = () => aiDraft.ages[aiAge].steps;
+    const saveAi = () => {
+      ownAis[editedAi] = aiTextOf(aiDraft);
+      return saveAis();
+    };
+    // Whether what is shown may go: saved, or given up.
+    const leaveAi = async () => {
+      if (!aiChanged()) return true;
+      const answer = await ask(`${editedAi}\n\n${aiCaption("MessageEnregistrementQuitter")}`, ["Enregistrer", "Ne pas enregistrer", "Annuler"], "Editer IAs");
+      return answer === 0 ? saveAi() : answer === 1;
+    };
+    const openAi = (name) => {
+      editedAi = name;
+      aiDraft = parseAi(aiFile(name));
+      aiStep = 0;
+      showAis();
+    };
+    const pickAi = listBox($("ais-list"), async (name) => {
+      if (name !== editedAi && (await leaveAi())) openAi(name);
+      $("ais-list").focus();
+    });
+    const pickStep = listBox($("ais-steps"), (k) => {
+      aiStep = Number(k);
+      showAiAge();
+    });
+    const showAis = () => {
+      for (const e of aiWindow.querySelectorAll("[data-text]")) e.textContent = aiCaption(e.dataset.text);
+      $("ais-warning").textContent = aiCaption("EtiquetteAttention") + " " + t("Les parties en ligne n'utilisent que les IA du jeu, sans vos modifications.");
+      pickAi(aiNames().map((n) => [n, n + (isGameAi(n) && ownAis[n] ? ` (${t("modifiée")})` : "")]), editedAi);
+      for (const li of $("ais-list").children) li.classList.toggle("own", li.dataset.value in ownAis);
+      const game = isGameAi(editedAi);
+      $("ais-rename").disabled = game;
+      $("ais-delete").disabled = !(editedAi in ownAis);
+      $("ais-delete").textContent = game ? t("Rétablir l'original") : aiCaption("BoutonSupprimer");
+      $("ais-comment").value = aiDraft.comment;
+      showAiAge();
+    };
+    const showAiAge = () => {
+      const age = aiDraft.ages[aiAge];
+      aiStep = Math.max(0, Math.min(aiStep, age.steps.length - 1));
+      $("ais-ages").replaceChildren(
+        ...aiDraft.ages.map((a, i) => {
+          const b = make("button", { type: "button", textContent: (names("epochs")[i] ?? String(i + 1)) + (aiFaults(a).length ? " ⚠" : "") });
+          b.setAttribute("role", "tab");
+          b.setAttribute("aria-selected", i === aiAge);
+          b.addEventListener("click", () => {
+            aiAge = i;
+            aiStep = 0;
+            showAiAge();
+          });
+          return b;
+        }),
+      );
+      $("ais-age-comment").value = age.comment;
+      pickStep(age.steps.map((s, i) => [String(i), aiStepName(s)]), String(aiStep));
+      const step = age.steps[aiStep];
+      const kind = step && kindOf(step);
+      $("ais-remove").disabled = !step;
+      $("ais-up").disabled = !step || aiStep === 0;
+      $("ais-down").disabled = !step || aiStep === age.steps.length - 1;
+      $("ais-kinds").replaceChildren(
+        ...AI_KINDS.map((k) => {
+          const radio = make("input", { type: "radio", name: "ai-kind", checked: k === kind, disabled: !step });
+          radio.addEventListener("change", () => {
+            const things = k.list && aiThings(k.list);
+            // (what both are about stays)
+            const id = things && (k.list === kind.list ? step.id : sorted(k.list, things)[0].id);
+            age.steps[aiStep] = { key: k.key, ...(things ? { id } : {}), ...(k.counted ? { quantity: k.key === "Objet" ? 1 : k.key === "Ressource" ? 20 : 100 } : {}) };
+            showAiAge();
+            $("ais-kinds").querySelector("input:checked").focus();
+          });
+          return make("label", {}, radio, make("span", { textContent: aiCaption(`ChoixAction(${k.caption})`) }));
+        }),
+      );
+      const select = $("ais-what").querySelector("select");
+      $("ais-what").style.visibility = kind?.list ? "" : "hidden";
+      select.replaceChildren(...(kind?.list ? sorted(kind.list, aiThings(kind.list)).map((o) => new Option(o.label, o.id)) : []));
+      select.value = step?.id ?? "";
+      $("ais-quantity").style.visibility = kind?.counted ? "" : "hidden";
+      $("ais-quantity").querySelector("input").value = step?.quantity ?? "";
+      showAiNotes();
+    };
+    const sorted = (list, things) => (list === "modes" ? things : [...things].sort((a, b) => a.label.localeCompare(b.label, language.toLowerCase())));
+    // what follows from the steps, but for the fields being typed in
+    const showAiNotes = () => {
+      const steps = aiSteps();
+      $("ais-error").textContent = aiFaults(aiDraft.ages[aiAge]).join(" ");
+      $("ais-save").disabled = !aiChanged();
+      urls.then((urls) => {
+        const shown = steps.filter((s) => ["Objet", "Ressource"].includes(s.key)).map((s) => [s, aiData[kindOf(s).list].find((o) => o.id === s.id)]);
+        if (steps === aiSteps()) $("ais-preview").replaceChildren(...shown.map(([s, o]) => make("img", { src: urls.get(o.image) ?? "", alt: aiStepName(s), title: aiStepName(s), width: 32, height: 32 })));
+      });
+    };
+    $("ais-comment").addEventListener("input", (e) => {
+      aiDraft.comment = e.target.value;
+      showAiNotes();
+    });
+    $("ais-age-comment").addEventListener("input", (e) => {
+      aiDraft.ages[aiAge].comment = e.target.value;
+      showAiNotes();
+    });
+    $("ais-what").querySelector("select").addEventListener("change", (e) => {
+      aiSteps()[aiStep].id = e.target.value;
+      showAiAge();
+    });
+    $("ais-quantity").querySelector("input").addEventListener("input", (e) => {
+      aiSteps()[aiStep].quantity = Math.min(30000, Math.max(1, Math.floor(Number(e.target.value)) || 1));
+      $("ais-steps").children[aiStep].textContent = aiStepName(aiSteps()[aiStep]);
+      showAiNotes();
+    });
+    $("ais-quantity").querySelector("input").addEventListener("change", () => showAiAge());
+    // A new action comes after the one selected, but before the one that ends the age.
+    $("ais-add").addEventListener("click", () => {
+      const steps = aiSteps();
+      const at = steps.length && !AI_ENDS.includes(steps[aiStep].key) ? aiStep + 1 : aiStep;
+      steps.splice(at, 0, steps.length ? { key: "Ressource", id: "1", quantity: 20 } : { key: "Travailler" });
+      aiStep = at;
+      showAiAge();
+    });
+    $("ais-remove").addEventListener("click", () => {
+      aiSteps().splice(aiStep, 1);
+      showAiAge();
+    });
+    const moveStep = (by) => {
+      const steps = aiSteps();
+      steps.splice(aiStep + by, 0, ...steps.splice(aiStep, 1));
+      aiStep += by;
+      showAiAge();
+    };
+    $("ais-up").addEventListener("click", () => moveStep(-1));
+    $("ais-down").addEventListener("click", () => moveStep(1));
+    // A name for a file, that no AI of the game or the player's has (`but`: its own).
+    const cleanAiName = (name) => name.replace(/\.ia$/i, "").replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40).trim();
+    const aiNameTaken = (name, but) => [...aiNames(), ...aiData.reserved].some((n) => n !== but && n.toLowerCase() === name.toLowerCase());
+    const freeAiName = (name) => {
+      while (aiNameTaken(name)) name += "+";
+      return name;
+    };
+    const askAiName = (message, name, but) => {
+      for (;;) {
+        const typed = prompt(message, name);
+        if (typed === null) return null;
+        name = cleanAiName(typed);
+        if (name && !aiNameTaken(name, but)) return name;
+        if (name) alert(t("Une IA porte déjà ce nom."));
+      }
+    };
+    const addAi = (name, text) => {
+      ownAis[name] = text;
+      if (saveAis()) openAi(name);
+      else delete ownAis[name];
+      showCharacterAi();
+    };
+    $("ais-new").addEventListener("click", async () => {
+      if (!(await leaveAi())) return;
+      const name = askAiName(aiCaption("MessageNouveau"), freeAiName(aiCaption("FichierNouveau")));
+      // (`Creer_IA_Vierge`)
+      if (name) addAi(name, aiTextOf({ comment: "", ages: Array.from({ length: AI_AGES }, () => ({ comment: "", steps: [{ key: "Travailler" }] })) }));
+      else openAi(editedAi);
+    });
+    $("ais-copy").addEventListener("click", async () => {
+      if (await leaveAi()) addAi(freeAiName(editedAi + aiCaption("SuffixeFichierDupplication")), aiFile(editedAi));
+    });
+    // The characters that follow `from` go on with `to`.
+    const moveFollowers = (from, to) => {
+      for (const c of characters) if (c.ai === from) c.ai = to;
+      saveCharacters();
+      showCharacterAi();
+    };
+    $("ais-rename").addEventListener("click", () => {
+      const name = askAiName(aiCaption("MessageRenommer"), editedAi, editedAi);
+      if (!name || name === editedAi) return;
+      const from = editedAi;
+      ownAis[name] = ownAis[from];
+      delete ownAis[from];
+      saveAis();
+      // (what was being changed still is)
+      editedAi = name;
+      moveFollowers(from, name);
+      showAis();
+    });
+    $("ais-delete").addEventListener("click", () => {
+      const game = isGameAi(editedAi);
+      if (!confirm(game ? `${t("Rétablir l'original")} : ${editedAi} ?` : `${aiCaption("MessageSupprimer1")} ${editedAi} ?`)) return;
+      const at = aiNames().indexOf(editedAi);
+      delete ownAis[editedAi];
+      saveAis();
+      if (!game) moveFollowers(editedAi, undefined);
+      openAi(game ? editedAi : aiNames()[Math.min(at, aiNames().length - 1)]);
+    });
+    $("ais-export").addEventListener("click", () => {
+      const a = make("a", { href: URL.createObjectURL(new Blob([aiTextOf(aiDraft)], { type: "text/plain" })), download: editedAi + ".ia" });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    });
+    const importAis = async (files) => {
+      if (!importing.hidden || !(await loadAis()) || !(await leaveAi())) return;
+      let last = null;
+      const wrong = [];
+      for (const file of files) {
+        const ai = parseAi(await textOf(file));
+        if (!ai) {
+          wrong.push(file.name);
+          continue;
+        }
+        last = freeAiName(cleanAiName(file.name) || aiCaption("FichierNouveau"));
+        ownAis[last] = aiTextOf(ai);
+      }
+      if (last && saveAis()) {
+        aiDraft = null;
+        await openAis(last);
+        showCharacterAi();
+      }
+      if (wrong.length) alert(`${t("Ce fichier ne contient aucune IA :")} ${wrong.join(", ")}`);
+    };
+    $("ais-import").addEventListener("click", () => $("ais-files").click());
+    $("ais-files").addEventListener("change", (e) => {
+      const files = [...e.target.files];
+      e.target.value = "";
+      if (files.length) importAis(files);
+    });
+    const showAiManual = (on) => {
+      $("ais-manual").hidden = !on;
+      $("ais-editor").hidden = on;
+      $("ais-manual").textContent = on ? aiData.manual[language] ?? aiData.manual.FR : "";
+      if (on) $("ais-manual").focus();
+    };
+    $("ais-help").addEventListener("click", () => showAiManual($("ais-manual").hidden));
+    $("ais-save").addEventListener("click", () => {
+      if (saveAi()) showAis();
+    });
+    const closeAis = async () => {
+      if (!$("ais-manual").hidden) return showAiManual(false);
+      if (!(await leaveAi())) return;
+      aiDraft = null;
+      aiWindow.hidden = true;
+      showCharacterAi();
+    };
+    for (const id of ["ais-x", "ais-close"]) $(id).addEventListener("click", closeAis);
+    aiWindow.addEventListener("keydown", (e) => e.key === "Escape" && closeAis());
+    // (the one of the character shown first)
+    const openAis = async (name) => {
+      if (!(await loadAis())) return;
+      aiWindow.hidden = false;
+      showAiManual(false);
+      const wanted = name ?? chosenCharacter()?.ai;
+      openAi(aiNames().includes(wanted) ? wanted : aiNames()[0]);
+      $("ais-list").focus();
+    };
+    actions.ais = () => openAis();
+    // The tab "IA" of a character: the one it follows (`FichierIA`), else one by chance.
+    let lookTab = "look";
+    const pickCharacterAi = listBox($("character-ai"), (name) => {
+      const c = chosenCharacter();
+      if (!c) return;
+      c.ai = name || undefined;
+      saveCharacters();
+      showCharacterAi();
+      for (const f of onChosen) f();
+    });
+    const showCharacterAi = () => {
+      for (const b of $("look-tabs").children) b.setAttribute("aria-selected", b.dataset.tab === lookTab);
+      $("ai-page").hidden = lookTab !== "ai";
+      $("look-page").hidden = lookTab !== "look";
+      if (lookTab !== "ai") return;
+      const c = chosenCharacter();
+      $("character-ai").title = t(c ? "L'IA que suit ce personnage quand vous ne le contrôlez pas, ou en mode automatique." : "Aucun personnage choisi.");
+      pickCharacterAi(c ? [["", t("Au hasard")], ...aiNames().map((n) => [n, n])] : [], c?.ai ?? "");
+    };
+    for (const b of $("look-tabs").children) {
+      b.addEventListener("click", () => {
+        lookTab = b.dataset.tab;
+        showCharacterAi();
+        loadAis().then(showCharacterAi);
+      });
+    }
+    onLanguage.push(() => aiWindow.hidden || showAis());
+
     // How the menu "Personnages > Compétences" shows them: their score (what each starts with
     // and its levels), their levels or their experience.
     const skillsKey = "vendetta-skills";
@@ -4979,6 +5507,7 @@
         drawLook([$("character-look")], null);
       }
       showSkills();
+      showCharacterAi();
       showDuo();
     };
     // what each of its characteristics starts with (`Parametres_Persos.ini`)

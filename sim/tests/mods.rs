@@ -132,7 +132,7 @@ fn progress_by_name() {
     assert_eq!(progress.text(), text);
     let lutin = r.races.iter().position(|r| r.name[0] == "Lutin").unwrap();
     let look = r.races[lutin].look_files[0].iter().map(|l| l[0].clone()).collect();
-    let c = CharacterSetup { race: lutin, female: false, look, progress: Some(progress), treasures: Some(vec![]), mod_treasures: vec![] };
+    let c = CharacterSetup { race: lutin, female: false, look, progress: Some(progress), treasures: Some(vec![]), mod_treasures: vec![], ai: None };
     let setup = WorldSetup { seed: 5, characters: vec![Some(c)], ..Default::default() };
     let w = World::create(&r, &files, &setup).unwrap();
     let p = &w.persos[w.player.unwrap()];
